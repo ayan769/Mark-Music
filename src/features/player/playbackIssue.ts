@@ -79,6 +79,15 @@ export function playbackIssue(stage: PlaybackStage, cause: unknown, fallback: st
   return {stage, message, code, ...(initialCode && initialCode !== code && isSystemCode(initialCode) ? {initialCode} : {}), occurredAt: new Date().toISOString()}
 }
 
+export function desktopAudioIssue(stage: 'audio-start' | 'audio-playback' | 'audio-control', element: HTMLAudioElement, cause: unknown, fallback: string): PlaybackIssue {
+  const name = cause && typeof cause === 'object' && 'name' in cause ? cause.name : undefined
+  if (name === 'NotAllowedError') return playbackIssue(stage, null, '系统阻止了自动播放，请手动点击播放', 'autoplay_blocked')
+  const code = element.error?.code ?? (name === 'NotSupportedError' ? 4 : name === 'AbortError' ? 1 : undefined)
+  if (code === 3) return playbackIssue('audio-decode', null, '音频解码失败，请尝试更换音质', 'html_media:3')
+  if (code === 1 || code === 2 || code === 4) return playbackIssue(stage, null, fallback, `html_media:${code}`)
+  return playbackIssue(stage, cause, fallback)
+}
+
 export function playbackDiagnosticStep(issue: PlaybackIssue): DiagnosticStep {
   switch (issue.stage) {
     case 'account':

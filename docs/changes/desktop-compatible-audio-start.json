@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "platforms": ["mac", "mac-intel", "windows", "windows-arm64", "linux-x64-deb", "linux-x64-appimage", "linux-arm64-deb", "linux-arm64-appimage"],
+  "summary": "桌面端在线音频起播失败时尝试一次兼容音源，保留播放位置并记录具体错误码。"
+}

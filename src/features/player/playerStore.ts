@@ -28,17 +28,18 @@ import {toTrack} from '../../services/collectionTrack'
 import {createPlayerSnapshotStorage} from './playerSnapshot'
 import {playbackPositionScope, readPlaybackCheckpoint, readPlaybackPosition, usablePlaybackPosition, writePlaybackPosition, type PlaybackCheckpoint} from './playbackPosition'
 import {automaticResumePolicy, automaticResumePosition, isCollectionPlayback, normalizeResumeThreshold, shouldResumeVideo, type ResumeThreshold} from './resumePolicy'
-import {preparePlaybackStart} from './playbackStart'
+import {playDesktopAudio, preparePlaybackStart} from './playbackStart'
 import {moveQueueTracks, reorderQueueTracks, type QueueReorderScope} from './queueGroups'
 import {replaceSeasonEntry} from './seasonQueue'
 import {isExpiredPlaybackSource, isConnectionError} from '../../services/userErrors'
-import {playbackDiagnosticStep, playbackIssue, type PlaybackIssue} from './playbackIssue'
+import {desktopAudioIssue, playbackDiagnosticStep, playbackIssue, type PlaybackIssue} from './playbackIssue'
 import {demoTracks} from '../library/demoTracks'
 import {createDesktopSleepTimer, noSleep, type SleepState} from './desktopSleepTimer'
 
 export type PlaybackStatus = 'idle' | 'resolving' | 'buffering' | 'playing' | 'paused' | 'error'
 export const playbackRates = [0.75, 1, 1.25, 1.5, 1.75, 2] as const
 export type RepeatMode = 'off' | 'all' | 'one'
+type PlaybackRefresh = boolean | {compatibleAudio: true; initialCode?: string}
 export type QueueSource = {
   origin?: 'linked-favorite'
   offlineOnly?: boolean
@@ -79,7 +80,7 @@ type PlayerState = {
   setRate: (rate: number) => Promise<void>
   shuffled: boolean
   repeatMode: RepeatMode
-  play: (track: Track, startAt?: number, refreshing?: boolean, checkpointAt?: number, originPlayback?: boolean, expired?: ReadonlySet<string>) => Promise<void>
+  play: (track: Track, startAt?: number, refreshing?: PlaybackRefresh, checkpointAt?: number, originPlayback?: boolean, expired?: ReadonlySet<string>) => Promise<void>
   playAll: (tracks: Track[]) => Promise<void>
   playFromList: (tracks: Track[], trackId: string, source?: QueueSource, startAt?: number, resumeCheckpoint?: boolean) => Promise<void>
   enqueue: (tracks: Track[]) => void
@@ -107,6 +108,7 @@ const shuffleItems = (tracks: Track[]) => tracks.map(track => ({id: track.id, ar
 let nativeAutonomousQueue = false
 let nativeQueuePending: Promise<unknown> = Promise.resolve()
 let audio: HTMLAudioElement | null = null
+let desktopStartup: AbortController | undefined
 let trackGainDb = 0
 const desktopGain = createOutputGain()
 let gainTimer: ReturnType<typeof setTimeout> | undefined
@@ -204,16 +206,23 @@ function switchCollectionContext(reference?: string) {
 
 const transportFailurePatterns = [/timed?\s*out|timeout/i, /缓冲超时|缓冲停滞|音频准备超时|音源已更新|请联网/, /音频(?:加载|播放|流加载).*失败|音频无法播放/, /片段.*(?:变化|更新|中断|不完整)/, /\b(?:403|410)\b/]
 
-function recoverPlayback(error: unknown) {
+function recoverPlayback(error: unknown, startup?: {issue: PlaybackIssue; startAt?: number; checkpointAt?: number}) {
   const state = usePlayerStore.getState()
+  if (recoveryAttempted || !state.current || state.current.source.provider !== 'bilibili') return false
   const message = typeof error === 'string' ? error : String((error as {message?: string})?.message || '')
-  const transportFailure = isConnectionError(error) || transportFailurePatterns.some(pattern => pattern.test(message))
-  if (!transportFailure || recoveryAttempted || !state.current || state.current.source.provider !== 'bilibili') return false
+  const issue = startup?.issue ?? playbackIssue('audio-playback', error, '')
+  const desktopTransportFailure = !isMobile && (issue.code === 'html_media:2' || issue.code === 'audio_stalled')
+  const transportFailure = desktopTransportFailure || isConnectionError(error) || transportFailurePatterns.some(pattern => pattern.test(message))
+  if (!startup && !transportFailure) return false
   recoveryAttempted = true
-  const issue = playbackIssue('audio-playback', error, '')
-  diagnosticTrace(state.current, state.queueSource).emit('recovery', 'started', {initialCode: issue.code})
-  const position = state.status === 'resolving' || initialPositionPending ? requestedStartAt : usablePlaybackPosition(state.progressSeconds, state.durationSeconds)
-  void state.play(state.current, position, true)
+  const trace = diagnosticTrace(state.current, state.queueSource)
+  if (startup) trace.emit(playbackDiagnosticStep(issue), 'failed', {code: issue.code})
+  trace.emit('recovery', 'started', {initialCode: issue.code})
+  if (startup) void state.play(state.current, startup.startAt, {compatibleAudio: true, initialCode: issue.code}, startup.checkpointAt)
+  else {
+    const position = state.status === 'resolving' || initialPositionPending ? requestedStartAt : usablePlaybackPosition(state.progressSeconds, state.durationSeconds)
+    void state.play(state.current, position, true)
+  }
   return true
 }
 
@@ -344,7 +353,7 @@ async function resumeDesktopPlayback(track: Track, valid: () => boolean, explici
     if (pendingDesktopResume === paused) pendingDesktopResume = undefined
     if (paused()) await element.play()
   } catch (error) {
-    if (current()) usePlayerStore.setState({status: 'error', error: playbackIssue('audio-control', error, '恢复播放失败')})
+    if (current()) usePlayerStore.setState({status: 'error', error: desktopAudioIssue('audio-control', element, error, '恢复播放失败')})
   } finally {
     if (pendingDesktopResume === paused) pendingDesktopResume = undefined
   }
@@ -392,11 +401,7 @@ export function resetPlayerForAccount() {
   nativePositionObservedAt = undefined
   recoveryAttempted = false
   if (!isMobile) desktopSleep.cancel()
-  if (audio) {
-    audio.pause()
-    audio.removeAttribute('src')
-    audio.load()
-  }
+  unloadDesktopAudio()
   usePlayerStore.setState({shuffleState: undefined, playNextEntries: undefined, sleep: noSleep, current: null, queue: [], queueBase: [], queueOrigins: {}, queueSource: undefined, queueFeedback: undefined, queueOpen: false, queueReversed: false, status: 'paused', progressSeconds: 0, durationSeconds: 0, error: null})
   flushPlayerSnapshot()
   accountReset = (async () => {
@@ -433,10 +438,24 @@ if (typeof document !== 'undefined')
       flushPlayerSnapshot()
     }
   })
+function unloadDesktopAudio() {
+  const element = audio
+  if (desktopStartup) {
+    // Retire an interrupted element so its queued media events cannot reach the next attempt.
+    audio = null
+    desktopStartup.abort()
+    desktopStartup = undefined
+  }
+  if (!element) return
+  element.pause()
+  element.removeAttribute('src')
+  element.load()
+}
+
 function bindAudioEvents(element: HTMLAudioElement) {
   const on = (event: string, handler: () => void) =>
     element.addEventListener(event, () => {
-      if (audio === element) handler()
+      if (audio === element && loadedTrackId !== null) handler()
     })
   let stallTimer: ReturnType<typeof setTimeout> | undefined
   const clearStall = () => {
@@ -444,18 +463,19 @@ function bindAudioEvents(element: HTMLAudioElement) {
     stallTimer = undefined
   }
   on('waiting', () => {
-    if (stallTimer) return
-    const id = loadedTrackId,
-      position = audio?.currentTime || 0
+    if (element.paused) return
+    usePlayerStore.setState({status: 'buffering'})
+    if (desktopStartup || stallTimer) return
+    const request = playRequest,
+      position = element.currentTime
     stallTimer = setTimeout(() => {
       stallTimer = undefined
-      if (id && id === loadedTrackId && usePlayerStore.getState().status === 'buffering' && (audio?.currentTime || 0) < position + 0.1) {
+      if (audio === element && request === playRequest && loadedTrackId && usePlayerStore.getState().status === 'buffering' && element.currentTime < position + 0.1) {
         if (!recoverPlayback('Network error')) usePlayerStore.setState({status: 'error', error: playbackIssue('audio-buffer', null, '音频缓冲停滞，请重新播放', 'audio_stalled')})
       }
     }, 12000)
   })
   for (const event of ['playing', 'pause', 'emptied', 'error', 'ended']) element.addEventListener(event, clearStall)
-  on('waiting', () => usePlayerStore.setState({status: 'buffering'}))
   on('loadeddata', () => {
     const trace = playbackTrace
     if (trace && trace.id === loadedTrackId && !trace.firstData) {
@@ -464,10 +484,12 @@ function bindAudioEvents(element: HTMLAudioElement) {
     }
   })
   on('playing', () => {
+    if (element.paused) return
     observeDesktopPosition(element)
     usePlayerStore.setState({status: 'playing', error: null})
   })
   on('pause', () => {
+    if (desktopStartup || !element.paused) return
     const status = usePlayerStore.getState().status
     if (status === 'playing' || status === 'buffering') observeDesktopPosition(element)
     if (status !== 'resolving') usePlayerStore.setState({status: 'paused'})
@@ -490,10 +512,10 @@ function bindAudioEvents(element: HTMLAudioElement) {
   })
   on('ended', () => void usePlayerStore.getState().next(true))
   on('error', () => {
-    if (loadedTrackId === null || loadedTrackId !== usePlayerStore.getState().current?.id) return
-    if (audio?.error?.code === 2 && recoverPlayback({code: 'html_media:2', message: 'Network error'})) return
-    const mediaCode = audio?.error?.code
-    usePlayerStore.setState({status: 'error', error: playbackIssue(mediaCode === 3 ? 'audio-decode' : 'audio-playback', null, mediaCode === 3 ? '音频解码失败，请尝试更换音质' : '音频流加载失败，请重试', `html_media:${mediaCode}`)})
+    if (desktopStartup || !element.error || loadedTrackId !== usePlayerStore.getState().current?.id) return
+    const issue = desktopAudioIssue('audio-playback', element, null, '音频流加载失败，请重试')
+    if (issue.code === 'html_media:2' && recoverPlayback(issue)) return
+    usePlayerStore.setState({status: 'error', error: issue})
   })
 }
 function playerAudio() {
@@ -529,9 +551,10 @@ export const usePlayerStore = create<PlayerState>()(
         if (accountResetting) return
         if (!isMobile && desktopSleep.check()) return
         const visibilityEpoch = accountEpoch(),
+          pendingRequest = playRequest,
           sleepRevision = sleepPauseRevision
         if (!useContentVisibility.getState().session) await ensureVisibility()
-        if (accountResetting || visibilityEpoch !== accountEpoch() || sleepRevision !== sleepPauseRevision) return
+        if (accountResetting || visibilityEpoch !== accountEpoch() || sleepRevision !== sleepPauseRevision || (refreshing && pendingRequest !== playRequest)) return
         const offlineRequest = playRequest
         if (useOfflinePlayback.getState().offline) {
           await waitForOfflineLibrary()
@@ -574,13 +597,10 @@ export const usePlayerStore = create<PlayerState>()(
         nativePositionObservedAt = undefined
         initialPositionPending = false
         if (!isMobile) positionScope = playbackPositionScope()
-        if (audio) {
-          audio.pause()
-          audio.removeAttribute('src')
-          audio.load()
-        }
+        unloadDesktopAudio()
         if (!refreshing) playbackTrace = undefined
         const trace = diagnosticTrace(track, previous.queueSource)
+        if (playbackTrace?.trace === trace) playbackTrace.firstData = false
         trace.update({source: undefined, codec: undefined, requestedQuality: undefined, actualQuality: undefined})
         trace.emit('resolve', 'started')
         set({current: track, status: 'resolving', progressSeconds: 0, durationSeconds: track.durationSeconds, error: null, queueFeedback: undefined})
@@ -590,6 +610,9 @@ export const usePlayerStore = create<PlayerState>()(
         }
         let stage: 'audio-source' | 'audio-start' = 'audio-source'
         let recordingTrack = false
+        let desktopElement: HTMLAudioElement | undefined
+        let desktopOnline = false
+        const compatibleAudio = typeof refreshing === 'object' && refreshing.compatibleAudio
         try {
           if (track.resolveParts) {
             if (isMobile && previous.current) await controlMobileAudio('pause').catch(() => undefined)
@@ -633,7 +656,7 @@ export const usePlayerStore = create<PlayerState>()(
           const queueBase = uniqueTracks(representedByVideo ? updatedBase : [...updatedBase, storedTrack])
           set({current: storedTrack, queue, queueBase, durationSeconds: storedTrack.durationSeconds, progressSeconds: desktopSeekRevision !== seekRevision ? get().progressSeconds : 0})
           const [plan, accountSession] = await Promise.all([
-            getTrackPlaybackPlan(storedTrack, refreshing || previous.status === 'error', false, useOfflinePlayback.getState().offline),
+            getTrackPlaybackPlan(storedTrack, Boolean(refreshing) || previous.status === 'error', false, useOfflinePlayback.getState().offline, compatibleAudio),
             isMobile
               ? ensureNativeReady().then(async () => {
                   if (request !== playRequest) return undefined
@@ -665,7 +688,9 @@ export const usePlayerStore = create<PlayerState>()(
             await playMobileAudio(storedTrack, plan.url, position, get().volume, true, loadedCollectionRef, get().rate, false, plan.upgradeUrl, resumePolicy, plan.loudnessGainDb, trace.operation, accountSession, plan.source)
             return
           }
-          const element = playerAudio()
+          const element = (desktopElement = playerAudio())
+          const startup = (desktopStartup = new AbortController())
+          desktopOnline = plan.source === 'online' || plan.source === 'cache'
           initialPositionPending = position > 0
           trackGainDb = safeGainDb(plan.loudnessGainDb)
           applyDesktopOutput()
@@ -676,18 +701,26 @@ export const usePlayerStore = create<PlayerState>()(
             position = await preparePlaybackStart(
               element,
               duration => (desktopSeekRevision !== seekRevision ? get().progressSeconds : resumePolicy ? automaticResumePosition(position, duration, automaticResumePolicy(get().resumeThresholdSeconds, resumePolicy.durationSeconds, resumePolicy.collection)) : position),
-              () => request === playRequest,
+              () => request === playRequest && !startup.signal.aborted,
               Boolean(resumePolicy?.enabled && resumePolicy.thresholdSeconds > 0 && resumePolicy.durationSeconds <= 0)
             )
           else element.currentTime = 0
-          if (request !== playRequest) return
+          if (request !== playRequest || startup.signal.aborted) return
           initialPositionPending = false
           set({progressSeconds: position, ...(Number.isFinite(element.duration) && element.duration > 0 ? {durationSeconds: element.duration} : {})})
           if (plan.upgradeUrl) pendingDesktopUpgrade = {url: plan.upgradeUrl, startAt: position + 0.75, request, qualityIntent}
-          await element.play()
+          await playDesktopAudio(element, startup.signal)
+          if (desktopStartup === startup) desktopStartup = undefined
         } catch (error) {
-          if (request !== playRequest) return
-          const issue = playbackIssue(stage, error, '暂时无法播放这首歌，请重试')
+          if (request !== playRequest || (desktopElement && desktopElement !== audio)) return
+          const fallback = '暂时无法播放这首歌，请重试'
+          const issue = desktopElement ? desktopAudioIssue('audio-start', desktopElement, error, fallback) : playbackIssue(stage, error, fallback)
+          if (typeof refreshing === 'object' && refreshing.initialCode && refreshing.initialCode !== issue.code) issue.initialCode = refreshing.initialCode
+          if (desktopElement && desktopStartup) {
+            loadedTrackId = null
+            requestedStartAt = desktopSeekRevision !== seekRevision ? get().progressSeconds : startAt
+            unloadDesktopAudio()
+          }
           if (recordingTrack) trace.emit('track-record', 'failed', {code: issue.code})
           if (isExpiredPlaybackSource(error)) {
             trace.emit('source', 'skipped', {code: 'source_expired'})
@@ -728,7 +761,8 @@ export const usePlayerStore = create<PlayerState>()(
             await controlMobileAudio(action).catch(() => undefined)
             if (request !== playRequest) return
           }
-          if (!recoverPlayback(error)) set({status: 'error', error: issue})
+          const compatible = desktopOnline && !isPlaybackOffline() && ['html_media:2', 'html_media:3', 'html_media:4', 'audio_stalled', 'audio_prepare_failed'].includes(issue.code ?? '')
+          if (!recoverPlayback(desktopElement && issue.code ? issue : error, compatible ? {issue, startAt: requestedStartAt, checkpointAt} : undefined)) set({status: 'error', error: issue})
         }
       },
       playFromList: async (tracks, trackId, queueSource, startAt, resumeCheckpoint = false) => {
@@ -929,11 +963,12 @@ export const usePlayerStore = create<PlayerState>()(
           return
         }
         const element = playerAudio()
-        if (status === 'resolving') {
+        if (status === 'resolving' || desktopStartup) {
           ++playRequest
           loadedTrackId = null
           initialPositionPending = false
-          element.pause()
+          if (desktopStartup) unloadDesktopAudio()
+          else element.pause()
           set({status: 'paused'})
           return
         }
@@ -1113,9 +1148,10 @@ const desktopSleep = createDesktopSleepTimer(
     ++playRequest
     pendingDesktopUpgrade = undefined
     const state = usePlayerStore.getState()
-    if (state.status === 'resolving' || initialPositionPending) {
+    if (state.status === 'resolving' || initialPositionPending || desktopStartup) {
       loadedTrackId = null
       initialPositionPending = false
+      if (desktopStartup) unloadDesktopAudio()
     }
     if (state.status === 'playing' || state.status === 'buffering' || state.status === 'resolving') {
       controlScope.invalidate()
@@ -1178,7 +1214,7 @@ usePlayerStore.subscribe((state, previous) => {
     } else if (state.status === 'buffering' && previous.status === 'playing') {
       trace.emit('buffer', 'started')
     } else if (state.status === 'playing' && previous.status !== 'playing') {
-      trace.emit(previous.status === 'buffering' ? 'buffer' : 'start', 'succeeded')
+      trace.emit(previous.status === 'buffering' && !desktopStartup ? 'buffer' : 'start', 'succeeded')
       if (recoveryAttempted && previous.status !== 'paused') trace.emit('recovery', 'succeeded')
     }
   }
@@ -1646,6 +1682,12 @@ async function switchDesktopSource(url: string, valid: () => boolean, gainDb = t
     const previous = audio
     bindAudioEvents(candidate)
     audio = candidate
+    if (desktopStartup) {
+      desktopStartup.abort()
+      desktopStartup = undefined
+      initialPositionPending = false
+      pendingDesktopUpgrade = undefined
+    }
     previous?.pause()
     previous?.removeAttribute('src')
     previous?.load()

@@ -228,6 +228,7 @@ pub fn run() {
             interface::commands::library_save_track,
             interface::playback::track_playback_url,
             interface::playback::track_playback_plan,
+            interface::playback::compatible_playback_plan,
             interface::commands::playlist_rename,
             interface::commands::library_tracks,
             interface::commands::library_recent,

@@ -263,12 +263,8 @@ pub async fn track_playback_plan(
     .await
 }
 
-// Only the native mobile resolver calls this variant.
-#[cfg_attr(
-    not(any(target_os = "android", target_os = "ios", target_env = "ohos")),
-    allow(dead_code)
-)]
-pub(crate) async fn compatible_playback_plan(
+#[tauri::command]
+pub async fn compatible_playback_plan(
     database: State<'_, Database>,
     provider: State<'_, BilibiliProvider>,
     media_proxy: State<'_, MediaProxy>,

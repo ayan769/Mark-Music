@@ -1,3 +1,7 @@
+const startupTimeoutMs = 12000
+const preparationFailure = () => Object.assign(new Error('音频起始位置准备失败，请重试'), {code: 'audio_prepare_failed'})
+const startupTimeout = () => Object.assign(new Error('音频起播超时，请重试'), {code: 'audio_stalled'})
+
 // Initial positioning must finish before play(). Reusing this for a paused
 // player or an audio-quality handoff would incorrectly reapply resume policy.
 export async function preparePlaybackStart(element: HTMLAudioElement, choose: (duration: number) => number, valid: () => boolean, needsDuration = false) {
@@ -18,12 +22,13 @@ export async function preparePlaybackStart(element: HTMLAudioElement, choose: (d
         if (!valid()) finish(new Error('播放已取消'))
         else if (ready()) finish()
       }
-      const failed = () => finish(new Error('音频起始位置准备失败，请重试'))
-      const timer = setTimeout(failed, 12000),
+      const failed = () => finish(preparationFailure())
+      const timer = setTimeout(() => finish(startupTimeout()), startupTimeoutMs),
         check = setInterval(changed, 50)
       element.addEventListener(event, changed)
       element.addEventListener('error', failed)
-      changed()
+      if (element.error) failed()
+      else changed()
     })
   await wait('loadedmetadata', () => element.readyState >= 1 && (!needsDuration || (Number.isFinite(element.duration) && element.duration > 0)))
   if (!valid()) throw new Error('播放已取消')
@@ -34,4 +39,30 @@ export async function preparePlaybackStart(element: HTMLAudioElement, choose: (d
   }
   if (!valid()) throw new Error('播放已取消')
   return position
+}
+
+export function playDesktopAudio(element: HTMLAudioElement, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const finish = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', cancelled)
+      element.removeEventListener('error', failed)
+    }
+    const rejectStart = (error: unknown) => {
+      finish()
+      reject(error)
+    }
+    const cancelled = () => rejectStart(new Error('播放已取消'))
+    const failed = () => rejectStart(preparationFailure())
+    const timer = setTimeout(() => rejectStart(startupTimeout()), startupTimeoutMs)
+    signal.addEventListener('abort', cancelled)
+    element.addEventListener('error', failed)
+    if (signal.aborted) cancelled()
+    else if (element.error) failed()
+    else
+      element.play().then(() => {
+        finish()
+        resolve()
+      }, rejectStart)
+  })
 }

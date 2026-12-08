@@ -40,7 +40,7 @@ const output = await build({
       export const recordPlayedTrack = track => globalThis.testApi.record(track);
       export const getVideoParts = async () => ({ parts: [] });
       export const getTrackPlaybackUrl = (track, refresh) => globalThis.testApi.resolve(track, refresh);
-      export const getTrackPlaybackPlan = async (t,r,p,o) => globalThis.testApi.plan ? globalThis.testApi.plan(t,r,p,o) : ({url:await getTrackPlaybackUrl(t,r)});
+      export const getTrackPlaybackPlan = async (t,r,p,o,c) => globalThis.testApi.plan ? globalThis.testApi.plan(t,r,p,o,c) : ({url:await getTrackPlaybackUrl(t,r)});
     `
         }))
       }
@@ -98,6 +98,7 @@ function setup(snapshot) {
     async play() {
       this.paused = false
       this.plays++
+      if (globalThis.testApi.start) await globalThis.testApi.start(this)
       this.callbacks.playing?.()
     }
   }
@@ -967,6 +968,122 @@ test('retrying automatic source resolution retains the duration policy', async (
   listeners.pagehide()
 })
 
+test('a desktop startup timeout tries compatible audio once and keeps the most recent seek', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']})
+  const {store, audio, listeners} = setup()
+  const pending = deferred()
+  const plans = []
+  testApi.plan = async (_track, refresh, _online, _offline, compatible) => {
+    plans.push([refresh, compatible])
+    return {url: compatible ? 'local://compatible' : 'local://cached-proxy', source: 'online'}
+  }
+  testApi.start = element => (element.src === 'local://cached-proxy' ? pending.promise : undefined)
+
+  const playing = store.getState().play(track('1'), 12)
+  await new Promise(setImmediate)
+  assert.equal(audio[0].plays, 1)
+  store.getState().seek(37)
+  t.mock.timers.tick(12000)
+  await playing
+  await new Promise(setImmediate)
+
+  assert.deepEqual(plans, [
+    [false, false],
+    [true, true]
+  ])
+  assert.equal(audio[0].src, '')
+  assert.equal(audio[1].src, 'local://compatible')
+  assert.equal(audio[1].currentTime, 37)
+  assert.equal(store.getState().status, 'playing')
+
+  pending.resolve()
+  await new Promise(setImmediate)
+  audio[0].error = {code: 2}
+  audio[0].callbacks.error()
+  audio[0].callbacks.waiting()
+  t.mock.timers.tick(12000)
+  assert.equal(store.getState().status, 'playing')
+  assert.equal(store.getState().error, null)
+  assert.equal(plans.length, 2)
+  listeners.pagehide()
+})
+
+test('a desktop metadata error survives a rejected compatible start in the same diagnostic', async () => {
+  const {store, audio} = setup()
+  const plans = []
+  testApi.readyState = 0
+  testApi.plan = async (_track, _refresh, _online, _offline, compatible) => {
+    plans.push(compatible)
+    return {url: 'local://audio', source: 'online'}
+  }
+  testApi.start = () => {
+    throw new DOMException('https://media.example.invalid/private-path', 'NotSupportedError')
+  }
+
+  const playing = store.getState().play(track('1'), 32)
+  await new Promise(setImmediate)
+  audio[0].error = {code: 3, message: 'https://media.example.invalid/private-path'}
+  testApi.readyState = 3
+  audio[0].callbacks.error()
+  await playing
+  await new Promise(setImmediate)
+
+  assert.deepEqual(plans, [false, true])
+  assert.equal(store.getState().status, 'error')
+  const issue = store.getState().error
+  assert.equal(issue.stage, 'audio-start')
+  assert.equal(issue.code, 'html_media:4')
+  assert.equal(issue.initialCode, 'html_media:3')
+  assert.doesNotMatch(JSON.stringify(issue), /private-path/)
+})
+
+test('pausing during compatible source resolution discards the pending response', async () => {
+  const {store, audio} = setup()
+  const pending = deferred()
+  const recovering = deferred()
+  testApi.plan = async (_track, _refresh, _online, _offline, compatible) => {
+    if (compatible) {
+      recovering.resolve()
+      await pending.promise
+    }
+    return {url: 'local://audio', source: 'online'}
+  }
+  testApi.start = () => {
+    throw new DOMException('', 'NotSupportedError')
+  }
+
+  await store.getState().play(track('1'))
+  await recovering.promise
+  await store.getState().toggle()
+  pending.resolve()
+  await new Promise(setImmediate)
+
+  assert.equal(audio[0].src, '')
+  assert.equal(store.getState().status, 'paused')
+  assert.equal(store.getState().error, null)
+  assert.equal(
+    audio.reduce((plays, element) => plays + element.plays, 0),
+    1
+  )
+})
+
+test('a desktop autoplay rejection keeps its error code without retrying the source', async () => {
+  const {store} = setup()
+  const plans = []
+  testApi.plan = async (_track, _refresh, _online, _offline, compatible) => {
+    plans.push(compatible)
+    return {url: 'local://audio', source: 'online'}
+  }
+  testApi.start = () => {
+    throw new DOMException('', 'NotAllowedError')
+  }
+
+  await store.getState().play(track('1'))
+  assert.deepEqual(plans, [false])
+  assert.equal(store.getState().status, 'error')
+  assert.equal(store.getState().error.code, 'autoplay_blocked')
+})
+
 test('a failed local checkpoint read does not silently restart and replace the saved progress', async () => {
   const {store, audio, listeners} = setup()
   testApi.readPosition = async () => {
@@ -990,8 +1107,9 @@ test('pausing an initial seek never persists zero over the previous checkpoint, 
   audio[0].readyState = 1
   audio[0].callbacks.loadedmetadata()
   await pending
+  testApi.readyState = 1
   await store.getState().toggle()
-  assert.equal(audio[0].currentTime, 85)
+  assert.equal(audio[1].currentTime, 85)
   listeners.pagehide()
 })
 
