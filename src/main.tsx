@@ -5,7 +5,6 @@ import {installAccountQueryScope} from './services/queryKeys'
 import {FloatingLyricsUnlockWindow} from './features/lyrics/FloatingLyricsUnlockWindow'
 import {SubtitleController} from './features/lyrics/useBiliSubtitles'
 import {FloatingLyricsWindow} from './features/lyrics/FloatingLyricsWindow'
-import {installAuxiliaryIconTheme} from './services/extensionIconTheme'
 import {installTextScale} from './services/textScale'
 import {installMainWindowRuntime} from './app/mainWindowRuntime'
 import {StrictMode, useEffect} from 'react'
@@ -22,6 +21,7 @@ import {TrayPlayer} from './features/player/TrayPlayer'
 import './styles/global.css'
 import './styles/theme.css'
 import './styles/safe-area.css'
+import './features/search/explore.css'
 import './styles/mobile.css'
 import './styles/immersive.css'
 import './styles/comments.css'
@@ -61,8 +61,6 @@ function DiagnosticBoot() {
 const stopTextScale = installTextScale()
 import.meta.hot?.dispose(stopTextScale)
 const stopRuntime = floating || tray ? installAccountQueryScope(queryClient) : installMainWindowRuntime(queryClient)
-const stopAuxiliaryIcons = floating || tray ? installAuxiliaryIconTheme() : undefined
-if (stopAuxiliaryIcons) import.meta.hot?.dispose(stopAuxiliaryIcons)
 import.meta.hot?.dispose(stopRuntime)
 function mount() {
   createRoot(document.getElementById('root')!).render(
@@ -102,7 +100,6 @@ import './styles/media-features.css'
 import './styles/queue.css'
 import './styles/playlist-import.css'
 
-import './styles/recommendations.css'
 import './styles/mini-player.css'
 import './styles/playback-cache.css'
 import './styles/search-suggestions.css'
@@ -120,4 +117,3 @@ import './features/settings/diagnostics.css'
 
 // Reserve the desktop window controls' space after applying the page layouts.
 import './styles/desktop-titlebar.css'
-import './styles/extension-theme.css'

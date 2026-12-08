@@ -15,7 +15,7 @@
   border: 1.5px solid color-mix(in srgb, var(--muted) 52%, var(--line));
   border-radius: 5.5px;
   background-color: var(--base);
-  color: var(--extension-accent-foreground, #07131b);
+  color: #07131b;
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 110ms ease;
 }
@@ -24,7 +24,7 @@
 }
 :root[data-theme="light"]:not([data-layout="large"]) input[type="checkbox"]:not([data-native]) {
   background-color: var(--panel);
-  color: var(--extension-accent-foreground, var(--on-accent));
+  color: var(--on-accent);
 }
 :root:not([data-layout="large"]) input[type="checkbox"]:not([data-native]):hover:not(:disabled) {
   border-color: var(--checkbox-accent, var(--cyan));
@@ -502,11 +502,11 @@
 .qr-action-button.primary {
   background: var(--cyan);
   border-color: var(--cyan);
-  color: var(--extension-accent-foreground, #07131b);
+  color: #07131b;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--cyan) 24%, transparent);
 }
 :root[data-theme="light"] .qr-action-button.primary {
-  color: var(--extension-accent-foreground, var(--on-accent));
+  color: var(--on-accent);
 }
 .qr-action-button.primary:hover {
   filter: brightness(1.06);
@@ -801,7 +801,7 @@
   box-shadow: 0 2px 8px rgba(26, 48, 74, .09);
 }
 :root[data-theme="light"] .collection-primary {
-  color: var(--extension-accent-foreground, var(--on-accent));
+  color: var(--on-accent);
 }
 
 /* ==========================================================================

@@ -31,7 +31,7 @@ npm run android:large-screen                  # ARM64 + ARMv7
 npm run android:large-screen -- --target armv7 # 单架构诊断包
 ```
 
-输出位于 `artifacts/BiliMusic-版本号-Android-LargeScreen/`，通用包文件名包含 `universal`。APK 的最低系统版本为 Android 8.0，界面的兼容基线为 Chromium 66 的 Android System WebView。官网显示一个通用下载项，发布清单保留 ARM64、ARMv7 两条更新记录，供旧版客户端覆盖更新。
+输出位于 `artifacts/BiliMusic-版本号-Android-LargeScreen/`，通用包文件名包含 `universal`。APK 的最低系统版本为 Android 8.0，界面的兼容基线为 Chromium 66 的 Android System WebView。
 
 车机版启动时由原生界面读取系统实际启用的 WebView 版本。明确低于 66 时，弹窗提示当前版本和最低要求，关闭弹窗后退出本次启动。66 及以上直接进入应用。系统未提供可识别的版本号时，照常尝试启动。
 
@@ -46,7 +46,7 @@ Android 系统版本、系统 WebView 和应用 ABI 分别核验。车机回归�
 | `BiliMusicCarLegacy28` | Android 9 | 66.0.3359.158 | 1280 × 800 |
 | `BiliMusicCarLegacy29` | Android 10 | 74.0.3729.185 | 1280 × 720 |
 
-两套镜像均为 `system-images;android-<API>;default;arm64-v8a`，只运行 ARM64。官网旧包在两套镜像上均停留在启动画面。兼容包在两套镜像上通过覆盖安装、原生数据库调用和页面切换。使用搜索框查找 `BV1v5wyzBESJ`，进入详情并播放，原生播放器进度均超过 1 秒。
+两套镜像均为 `system-images;android-<API>;default;arm64-v8a`，只运行 ARM64。上游旧包在两套镜像上均停留在启动画面。兼容包在两套镜像上通过覆盖安装、原生数据库调用和页面切换。使用搜索框查找 `BV1v5wyzBESJ`，进入详情并播放，原生播放器进度均超过 1 秒。
 
 Android 9 镜像还复现了部分 B 站 AAC 音频播放进度停在 0 的问题。旧系统把分片 MP4 中的空编辑列表解释成了整首歌的填充数据。Android 8／9 车机在播放响应中将这种空编辑列表替换成同长度的填充块，原始缓存仍可按原字节范围读取。
 
@@ -72,7 +72,7 @@ node scripts/android-car-smoke.mjs emulator-5584 /path/to/signed-universal.apk \
 
 在 `ro.product.cpu.abilist` 包含 `armeabi-v7a` 的环境中，将 ABI 参数换成 `armeabi-v7a`，脚本会强制装载该库并核对 `primaryCpuAbi`。Apple Silicon 上的上述镜像仅提供 `arm64-v8a`。在 x86 主机上可使用支持 ARMv7 转译的 Android 9 系统镜像。比亚迪定制固件的渲染结果需结合实际设备验证。[Android 模拟器 ABI 说明](https://developer.android.com/studio/releases/emulator#30-0-0)
 
-默认 SDK 在 `~/Library/Android/sdk`，JDK 在 `~/Library/Java/JavaVirtualMachines/`。自定义位置可设置 `ANDROID_HOME`、`NDK_HOME`、`BILIMUSIC_ANDROID_JAVA_HOME`。本地 Release 包仍需签名；要覆盖官网版本，必须沿用原发布签名。
+默认 SDK 在 `~/Library/Android/sdk`，JDK 在 `~/Library/Java/JavaVirtualMachines/`。自定义位置可设置 `ANDROID_HOME`、`NDK_HOME`、`BILIMUSIC_ANDROID_JAVA_HOME`。本地 Release 包仍需签名；要覆盖现有版本，必须沿用原发布签名。
 
 ```sh
 npm ci
@@ -101,7 +101,7 @@ Release APK 会经过 R8 压缩。Rust 通过 JNI 按类名和方法名调用 `g
 
 原生存储用例覆盖 Android 9/10/15 的目录授权、权限撤销、公共下载发布、部分写入清理及越界路径拒绝。参考 [Android 文档与文件访问](https://developer.android.com/training/data-storage/shared/documents-files)和 [MediaStore 共享媒体](https://developer.android.com/training/data-storage/shared/media)。
 
-GitHub Actions 的 `android-build` 构建经过优化和符号剥离的 ARM64 Release 预览 APK，产物名为 `BiliMusic-Android-arm64-preview`，包含 APK 签名、体积及原生桥接类保留验证；避免发布包含大型调试符号的 APK。未运行模拟器或真机自动化测试。本仓库的预览包通过仓库 Secrets 使用固定预览签名，后续预览版可覆盖更新。早期 versionCode 10601 使用临时开发签名，首次更换为固定签名时需要卸载旧包，卸载会清除本地数据。Fork 仓库或未配置签名 Secrets 时会停止签名步骤，需配置自己的固定密钥；正式渠道必须妥善备份发布密钥。开发预览包不应直接替换官网正式发布版本。
+GitHub Actions 的 `android-build` 构建经过优化和符号剥离的 ARM64 Release 预览 APK，产物名为 `BiliMusic-Android-arm64-preview`，包含 APK 签名、体积及原生桥接类保留验证；避免发布包含大型调试符号的 APK。未运行模拟器或真机自动化测试。本仓库的预览包通过仓库 Secrets 使用固定预览签名，后续预览版可覆盖更新。早期 versionCode 10601 使用临时开发签名，首次更换为固定签名时需要卸载旧包，卸载会清除本地数据。Fork 仓库或未配置签名 Secrets 时会停止签名步骤，需配置自己的固定密钥；正式渠道必须妥善备份发布密钥。
 
 ## 体验时需留意
 

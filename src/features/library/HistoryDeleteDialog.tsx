@@ -1,14 +1,11 @@
 import {useEffect, useRef, useState, type ReactNode} from 'react'
 import type {Track} from '../../domain/track'
 import {accountEpoch} from '../../services/accountScope'
-import {checkHistoryDeletionScope, commandErrorMessage, removeHistoryRecords} from '../../services/desktopApi'
+import {commandErrorMessage, removeHistoryRecords} from '../../services/desktopApi'
 import {CollectionDialog} from '../../shared/CollectionDialog'
 
-type DeletionScope = {state: 'checking'} | {state: 'ready'; canSync: boolean} | {state: 'failed'; error: string}
-
 export function HistoryDeleteDialog({tracks, onClose, onDeleted, renderDialog}: {readonly tracks: Track[]; readonly onClose: () => void; readonly onDeleted: () => void; readonly renderDialog?: (body: ReactNode, close: () => void) => ReactNode}): ReactNode {
-  const [scope, setScope] = useState<DeletionScope>({state: 'checking'})
-  const [retry, setRetry] = useState(0)
+  const epoch = useRef(accountEpoch()).current
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const deleting = useRef(false)
@@ -19,28 +16,11 @@ export function HistoryDeleteDialog({tracks, onClose, onDeleted, renderDialog}: 
       alive.current = false
     }
   }, [])
-  useEffect(() => {
-    let current = true
-    const epoch = accountEpoch()
-    setScope({state: 'checking'})
-    checkHistoryDeletionScope()
-      .then(result => {
-        if (current && epoch === accountEpoch()) setScope({state: 'ready', ...result})
-      })
-      .catch(cause => {
-        if (current && epoch === accountEpoch()) setScope({state: 'failed', error: commandErrorMessage(cause)})
-      })
-    return () => {
-      current = false
-    }
-  }, [retry])
-
   const close = () => {
     if (!deleting.current) onClose()
   }
   const remove = async () => {
-    if (deleting.current || scope.state !== 'ready') return
-    const epoch = accountEpoch()
+    if (deleting.current || epoch !== accountEpoch()) return
     const current = () => alive.current && epoch === accountEpoch()
     deleting.current = true
     setBusy(true)
@@ -56,7 +36,7 @@ export function HistoryDeleteDialog({tracks, onClose, onDeleted, renderDialog}: 
     }
   }
 
-  const body = <HistoryDeletePanel count={tracks.length} scope={scope} busy={busy} error={error} onCancel={close} onRemove={() => void remove()} onRetry={() => setRetry(attempt => attempt + 1)} />
+  const body = <HistoryDeletePanel count={tracks.length} busy={busy} error={error} onCancel={close} onRemove={() => void remove()} />
   if (renderDialog) return <>{renderDialog(body, close)}</>
   return (
     <CollectionDialog title="删除播放记录" mobileSheet canClose={() => !deleting.current} onClose={close}>
@@ -65,21 +45,10 @@ export function HistoryDeleteDialog({tracks, onClose, onDeleted, renderDialog}: 
   )
 }
 
-export function HistoryDeletePanel({count, scope, busy, error, onCancel, onRemove, onRetry}: {readonly count: number; readonly scope: DeletionScope; readonly busy: boolean; readonly error: string; readonly onCancel: () => void; readonly onRemove: () => void; readonly onRetry: () => void}) {
+export function HistoryDeletePanel({count, busy, error, onCancel, onRemove}: {readonly count: number; readonly busy: boolean; readonly error: string; readonly onCancel: () => void; readonly onRemove: () => void}) {
   return (
     <>
       <p>从最近播放中删除 {count} 首歌曲？</p>
-      {scope.state === 'checking' && (
-        <p className="history-delete-scope" role="status">
-          正在读取同步设置…
-        </p>
-      )}
-      {scope.state === 'ready' && <p className="history-delete-scope">{scope.canSync ? '其他设备将在下次同步时移除。' : '仅删除本机播放记录。'}</p>}
-      {scope.state === 'failed' && (
-        <p role="alert" className="inline-error">
-          {scope.error}
-        </p>
-      )}
       {error && (
         <p role="alert" className="inline-error">
           {error}
@@ -89,15 +58,9 @@ export function HistoryDeletePanel({count, scope, busy, error, onCancel, onRemov
         <button type="button" className="collection-flat-button" data-dialog-autofocus disabled={busy} onClick={onCancel}>
           取消
         </button>
-        {scope.state === 'failed' ? (
-          <button type="button" className="collection-flat-button" onClick={onRetry}>
-            重试
-          </button>
-        ) : (
-          <button type="button" className="collection-flat-button action-danger" disabled={busy || scope.state !== 'ready'} onClick={onRemove}>
-            {busy ? '正在删除…' : '删除'}
-          </button>
-        )}
+        <button type="button" className="collection-flat-button action-danger" disabled={busy} onClick={onRemove}>
+          {busy ? '正在删除…' : '删除'}
+        </button>
       </footer>
     </>
   )

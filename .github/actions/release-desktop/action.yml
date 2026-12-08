@@ -1,5 +1,5 @@
 name: Build and verify a desktop release target
-description: Prepare a native desktop installer, signed updater where applicable, and release notices
+description: Prepare a native desktop installer and dependency notices
 inputs:
   target:
     description: Rust target triple
@@ -19,10 +19,6 @@ inputs:
   shared_frontend:
     description: Download the already built shared frontend
     default: 'false'
-  updater_key:
-    description: Tauri updater signing key
-  updater_password:
-    description: Tauri updater signing key password
 runs:
   using: composite
   steps:
@@ -97,22 +93,11 @@ runs:
     - name: Build published source for selected architecture
       shell: bash
       env:
-        BILIMUSIC_REQUIRE_PLUGIN_V4: '1'
         APPIMAGE_EXTRACT_AND_RUN: 1
         NO_STRIP: true
-        TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.updater_key }}
-        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.updater_password }}
       run: |
         for attempt in 1 2; do
-          if [ '${{ runner.os }}' != Linux ]; then
-            if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-              echo 'The release requires a Tauri updater signing key.'
-              exit 1
-            fi
-            npm run build:updater -- --ci --target ${{ inputs.target }} --config ci-bundle-config.json && exit 0
-          else
-            npm run tauri -- build --ci --target ${{ inputs.target }} --bundles ${{ inputs.bundle }} --config ci-bundle-config.json && exit 0
-          fi
+          npm run tauri -- build --ci --target ${{ inputs.target }} --bundles ${{ inputs.bundle }} --config ci-bundle-config.json && exit 0
           if [ "$attempt" = 2 ]; then exit 1; fi
           sleep 5
         done
@@ -133,7 +118,7 @@ runs:
         test "$(lipo -archs "$binary")" = "$expected"
         codesign --verify --deep --strict --verbose=2 "$app"
         test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$(node -p "require('./package.json').version")"
-    - name: Verify Windows ARM64 application and GUI subsystem
+    - name: Verify Windows application architecture and GUI subsystem
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
@@ -157,25 +142,6 @@ runs:
           printf '%s\n' "$depends" | tr ',' '\n' | awk '{print $1}' | grep -Fxq "$dependency"
         done
         ! ldd "$binary" | grep 'not found'
-    - name: Verify embedded plugin root and updater assets
-      shell: bash
-      env:
-        RELEASE_TARGET: ${{ inputs.target }}
-      run: |
-        node --input-type=module <<'JS'
-        import {readFileSync, readdirSync, statSync} from 'node:fs'
-        const root = process.env.BILIMUSIC_PLUGIN_DESKTOP_RECOVERY_PUBLIC_KEY
-        if (!root || Buffer.from(root, 'base64').length !== 32) throw Error('Invalid v4 plugin recovery root')
-        const directory = `src-tauri/target/${process.env.RELEASE_TARGET}/release`
-        const windows = process.platform === 'win32'
-        const binary = readFileSync(`${directory}/bilimusic-desktop${windows ? '.exe' : ''}`)
-        if (!binary.includes(root)) throw Error('V4 plugin recovery root missing from release binary')
-        if (process.platform === 'linux') process.exit(0)
-        const bundle = `${directory}/bundle/${windows ? 'nsis' : 'macos'}`
-        const suffix = windows ? '.exe' : '.app.tar.gz'
-        const files = readdirSync(bundle).filter(file => file.endsWith(suffix))
-        if (files.length !== 1 || !statSync(`${bundle}/${files[0]}.sig`).size) throw Error('Signed OTA package missing')
-        JS
     - name: Generate dependency notices and build provenance
       shell: bash
       run: |

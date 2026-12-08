@@ -1,51 +1,38 @@
 import {TextSizeSettings} from '../features/settings/TextSizeSettings'
-import {PluginThemeSetting} from '../features/settings/PluginThemeSetting'
-import {PluginIconThemeSetting} from '../features/settings/PluginIconThemeSetting'
 import {LocalDataSettings} from '../features/settings/LocalDataSettings'
 import {SettingsDisclosure} from '../features/settings/SettingsDisclosure'
 import {AndroidDownloadDestinationField} from '../features/downloads/AndroidDownloadDestination'
 import {isAndroid} from '../services/platform'
-import {PluginSettingsEntry} from '../features/settings/PluginSettings'
-import {ExtensionSettingsEntry} from '../features/settings/ExtensionsSettings'
 import {LoudnessSettings} from '../features/settings/LoudnessSettings'
 import {SystemTitleLyricsSettings} from '../features/settings/SystemTitleLyricsSettings'
 import {accountQueryKey, accountQueryFilter, resetAccountQueries} from '../services/queryKeys'
 import {useEffect, useState} from 'react'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 import {QRCodeSVG} from 'qrcode.react'
-import {Cloud, Download, HardDrive, LogOut, Moon, QrCode, Sun, UserRound} from '../shared/icons'
+import {Download, HardDrive, LogOut, Moon, QrCode, Sun, UserRound} from '../shared/icons'
 import {commandErrorMessage, generateLoginQr, getAccountProfile, inDesktopShell, logoutBilibili, pollLoginQr} from '../services/desktopApi'
 import type {QrLogin} from '../domain/account'
 import {resetPlayerForAccount} from '../features/player/playerStore'
 import {DiagnosticsSettings} from '../features/settings/DiagnosticsSettings'
-import {FeedbackSettings} from '../features/settings/FeedbackSettings'
-import {UpdateSettings} from '../features/settings/UpdateSettings'
 import {ResumeSettings} from '../features/settings/ResumeSettings'
 import {PlaybackCacheSettings} from '../features/settings/PlaybackCacheSettings'
-import {SyncSettings} from '../features/sync/SyncSettings'
 import {systemThemeSupported, useThemeStore} from '../services/theme'
 import {ThemeSystemIcon} from '../shared/ThemeSystemIcon'
-import {useSyncAttention} from '../services/syncAttention'
 import {LargeDialog} from './LargeDialog'
 import {Failure} from './Library'
 
-export function LargeSettings({onOpenExtensions, onOpenPluginSettings, loginRequested}: {readonly onOpenExtensions: () => void; readonly onOpenPluginSettings: () => void; readonly loginRequested: boolean}) {
+export function LargeSettings() {
   const themePreference = useThemeStore(s => s.preference),
     setTheme = useThemeStore(s => s.setTheme),
     followsSystem = systemThemeSupported()
-  const attention = useSyncAttention(s => s.library || s.statistics)
   const [size, setSize] = useState(() => Number(localStorage.getItem('large-ui-size')) || 1)
   const [lyrics, setLyrics] = useState(() => Number(localStorage.getItem('large-lyrics-size')) || 1)
   const [awake, setAwake] = useState(() => localStorage.getItem('large-keep-awake') === 'true')
   return (
     <>
-      <LargeAccount openRequest={Number(loginRequested)} />
+      <LargeAccount />
       <div className="large-settings-common">
-        <ExtensionSettingsEntry onOpen={onOpenExtensions} />
-        <PluginSettingsEntry onOpen={onOpenPluginSettings} />
-        <UpdateSettings large />
         <DiagnosticsSettings large />
-        <FeedbackSettings />
         <LocalDataSettings large />
         {isAndroid && (
           <SettingsDisclosure icon={<Download />} title="下载目录" description="管理下载音乐的保存文件夹">
@@ -53,16 +40,6 @@ export function LargeSettings({onOpenExtensions, onOpenPluginSettings, loginRequ
           </SettingsDisclosure>
         )}
       </div>
-      <details className="large-disclosure" open={attention ? true : undefined}>
-        <summary>
-          <Cloud />
-          <span>
-            <strong>云同步</strong>
-            <small>{attention || '在不同设备间同步音乐库与听歌记录'}</small>
-          </span>
-        </summary>
-        <SyncSettings embedded />
-      </details>
       <div className="large-settings-common">
         <ResumeSettings />
         <LoudnessSettings />
@@ -99,8 +76,6 @@ export function LargeSettings({onOpenExtensions, onOpenPluginSettings, loginRequ
             )}
           </div>
         </div>
-        <PluginThemeSetting large />
-        <PluginIconThemeSetting large />
         <div className="large-setting-row">
           <span>界面大小</span>
           <div className="large-options">
@@ -157,7 +132,7 @@ export function LargeSettings({onOpenExtensions, onOpenPluginSettings, loginRequ
   )
 }
 
-function LargeAccount({openRequest}: {readonly openRequest: number}) {
+function LargeAccount() {
   const client = useQueryClient(),
     profile = useQuery({queryKey: accountQueryKey('account'), queryFn: getAccountProfile, retry: false})
   const [open, setOpen] = useState(false),
@@ -165,13 +140,6 @@ function LargeAccount({openRequest}: {readonly openRequest: number}) {
     [revision, setRevision] = useState(0),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false)
-  const refetchProfile = profile.refetch
-  useEffect(() => {
-    if (!openRequest) return
-    setMessage('')
-    setOpen(true)
-    void refetchProfile()
-  }, [openRequest, refetchProfile])
   useEffect(() => {
     if (!open || profile.data?.loggedIn || !inDesktopShell) return
     let cancelled = false,
@@ -191,7 +159,6 @@ function LargeAccount({openRequest}: {readonly openRequest: number}) {
               await client.cancelQueries(accountQueryFilter)
               await resetAccountQueries(client)
               window.dispatchEvent(new Event('bilimusic-account-changed'))
-              window.dispatchEvent(new Event('bilimusic-sync-configured'))
               if (!cancelled) setOpen(false)
               return
             }
@@ -221,7 +188,6 @@ function LargeAccount({openRequest}: {readonly openRequest: number}) {
       await logoutBilibili()
       await resetAccountQueries(client)
       window.dispatchEvent(new Event('bilimusic-account-changed'))
-      window.dispatchEvent(new Event('bilimusic-sync-configured'))
       setOpen(false)
     } catch (e) {
       setMessage(commandErrorMessage(e))

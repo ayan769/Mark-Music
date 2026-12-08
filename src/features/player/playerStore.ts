@@ -1661,9 +1661,3 @@ async function switchDesktopSource(url: string, valid: () => boolean, gainDb = t
     }
   }
 }
-
-export async function prepareForApplicationUpdate() {
-  flushPosition()
-  flushPlayerSnapshot()
-  await positionWrite.catch(() => undefined)
-}

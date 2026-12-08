@@ -45,8 +45,8 @@ export function usePlaybackChapters(enabled: boolean) {
   useEffect(() => {
     if (!available) return
     const refresh = () => void client.invalidateQueries({queryKey: accountKeyAt(epoch, savedChaptersQuery, bvid, cid)})
-    window.addEventListener('bilimusic-library-synced', refresh)
-    return () => window.removeEventListener('bilimusic-library-synced', refresh)
+    window.addEventListener('bilimusic-library-reloaded', refresh)
+    return () => window.removeEventListener('bilimusic-library-reloaded', refresh)
   }, [available, bvid, cid, client, epoch])
 
   const native = official.data

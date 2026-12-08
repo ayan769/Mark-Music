@@ -1,7 +1,7 @@
 //! Imported song identity is a playlist slot, never a replacement Track identity.
 //! Registers own the slots. playlist_items is only their local playback projection.
 use super::library::TrackInput;
-use crate::sync::causal::{self, Candidate, Cell, Dot, Register};
+use crate::library_data::causal::{self, Candidate, Cell, Dot, Register};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -393,11 +393,11 @@ fn next_dot(c: &Connection) -> Result<Dot, String> {
     let mut seq = runtime(c, "sequence")?
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or(0);
-    let mut lease = crate::sync::actor::Lease::open(&root.join(&instance), &instance)?;
+    let mut lease = crate::library_data::actor::Lease::open(&root.join(&instance), &instance)?;
     if !lease.consistent(&BTreeMap::from([("imports".into(), seq)])) {
         instance = uuid::Uuid::new_v4().to_string();
         seq = 0;
-        lease = crate::sync::actor::Lease::open(&root.join(&instance), &instance)?;
+        lease = crate::library_data::actor::Lease::open(&root.join(&instance), &instance)?;
     }
     let next = seq.checked_add(1).ok_or("导入操作序号耗尽")?;
     lease.reserve("imports", seq, next)?;
@@ -696,21 +696,7 @@ pub fn migrate_archive(c: &Connection, playlist: &str) -> Result<(), String> {
     project(c)?;
     tx.commit().map_err(err)
 }
-pub fn migrate_all(c: &Connection) -> Result<(), String> {
-    init(c).map_err(err)?;
-    let mut q = c
-        .prepare("SELECT playlist_id FROM playlist_import_archives ORDER BY playlist_id")
-        .map_err(err)?;
-    let ids = q
-        .query_map([], |r| r.get::<_, String>(0))
-        .map_err(err)?
-        .collect::<rusqlite::Result<Vec<_>>>()
-        .map_err(err)?;
-    for id in ids {
-        migrate_archive(c, &id)?
-    }
-    Ok(())
-}
+#[cfg(test)]
 pub fn merge(c: &Connection, remote: &BTreeMap<String, Register>) -> Result<(), String> {
     init(c).map_err(err)?;
     for (key, r) in remote {
@@ -873,55 +859,6 @@ pub fn remove_missing(
         Cell::Value(serde_json::to_value(entry).map_err(err)?),
     )?;
     tx.commit().map_err(err)
-}
-
-/// Core membership is a compatibility mirror. Only a local slot operation may
-/// author its delta; receiving a slot is not another user operation.
-pub struct MirrorCapture {
-    owned: BTreeSet<(String, String)>,
-    dirty: BTreeSet<(String, String)>,
-}
-impl MirrorCapture {
-    pub fn new(c: &Connection, target: &str) -> Result<Self, String> {
-        init(c).map_err(err)?;
-        let cursor = runtime(c, &format!("mirror:{target}"))?
-            .and_then(|s| s.parse::<u64>().ok())
-            .unwrap_or(0);
-        let mut q = c
-            .prepare("SELECT playlist_id,track_id FROM imported_entry_owned")
-            .map_err(err)?;
-        let owned = q
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
-            .map_err(err)?
-            .collect::<rusqlite::Result<BTreeSet<_>>>()
-            .map_err(err)?;
-        let mut q = c
-            .prepare(
-                "SELECT playlist_id,track_id FROM imported_entry_mirror_intents WHERE revision>?1",
-            )
-            .map_err(err)?;
-        let dirty = q
-            .query_map([cursor], |r| Ok((r.get(0)?, r.get(1)?)))
-            .map_err(err)?
-            .collect::<rusqlite::Result<BTreeSet<_>>>()
-            .map_err(err)?;
-        Ok(Self { owned, dirty })
-    }
-    pub fn allow_item(&self, entity: &str) -> bool {
-        let Some((playlist, track)) = entity.strip_prefix("item:").and_then(|s| s.split_once('|'))
-        else {
-            return true;
-        };
-        let key = (playlist.to_string(), track.to_string());
-        !self.owned.contains(&key) || self.dirty.contains(&key)
-    }
-    pub fn remote_track(&self, id: &str) -> bool {
-        self.owned.iter().any(|(_, t)| t == id) && !self.dirty.iter().any(|(_, t)| t == id)
-    }
-}
-pub fn acknowledge_core(c: &Connection, target: &str) -> Result<(), String> {
-    let revision = runtime(c, "revision")?.unwrap_or_else(|| "0".into());
-    put_runtime(c, &format!("mirror:{target}"), &revision)
 }
 
 #[cfg(test)]
@@ -1304,8 +1241,6 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
-        let core = crate::sync::storage::export(&b, "42", false).unwrap();
-        crate::sync::storage::apply(&a, &core, false).unwrap();
         assert!(
             super::super::playlists::PlaylistRepository::tracks(&a, LIST)
                 .unwrap()

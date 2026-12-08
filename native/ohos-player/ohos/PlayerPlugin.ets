@@ -7,7 +7,6 @@ import { audio } from '@kit.AudioKit';
 import { image } from '@kit.ImageKit';
 import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
 import { preferences } from '@kit.ArkData';
-import { asset } from '@kit.AssetStoreKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
@@ -15,9 +14,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { webview } from '@kit.ArkWeb';
 import { Artwork } from './Artwork';
 import { AutomaticResumePolicy, playbackStartPosition } from './ResumePolicy';
-import { putWebDAV, WebDAVUpload } from './WebDAV';
 import { LocalBackupArgs, pickLocalBackup } from './LocalBackup';
-import { NeteaseLoginDialog } from './NeteaseLogin';
 import native from 'libbilimusic_lib.so';
 import { NativeQueue, QueueUpdate, QueueTrack, ResolveResult, NotificationLyricLine } from './NativeQueue';
 
@@ -29,7 +26,6 @@ interface Args {
   position?: number; volume?: number; playing?: boolean; collectionRef?: string;
   rate?: number; seamless?: boolean; action?: string; value?: number | string; accountSession?: string;
   keepSystemInsets?: boolean;
-  key?: string; remove?: boolean;
   automaticResume?: AutomaticResumePolicy; preserveSession?: boolean; request?: number;
 }
 interface PlaybackCapabilities {autonomousQueue: boolean; seamlessSourceSwitch: boolean; nativeSleepTimer: boolean; snapshotRebind: boolean}
@@ -44,7 +40,6 @@ interface LyricsPayload { lines?: NotificationLyricLine[]; biasMs?: number; subt
 interface LyricsResult { supported: boolean; enabled: boolean; reason?: string; fontSizeSupported?: boolean; lockSupported?: boolean }
 class EmptyResult {}
 interface BridgeError { message: string; code?: string }
-interface SecretResult { value?: string }
 interface WindowInsets { active: boolean; top: number; right: number; bottom: number; left: number }
 interface DiagnosticEnvironment {
   osVersion: string;
@@ -72,7 +67,7 @@ function mediaErrorCode(code?: number): string | undefined {
 }
 
 // Only Harmony system APIs live here. Search, playlists, lyrics, database and
-// account/WebDAV merge logic remain in the shared React + Rust application.
+// account logic live in the shared React and Rust application.
 export class PlayerPlugin {
   private engineInstanceId: string = util.generateRandomUUID(true);
   private queue: NativeQueue = new NativeQueue();
@@ -173,7 +168,6 @@ export class PlayerPlugin {
   private sessionActive: boolean = false;
   private sessionActivation: Promise<void> = Promise.resolve();
   private win: window.Window | null = null;
-  private neteaseLogin = new NeteaseLoginDialog();
   private lightTheme: boolean = false;
   private hiddenSystemBars = new Set<window.SpecificSystemBar>();
   private windowAppearanceTasks: Promise<void> = Promise.resolve();
@@ -383,14 +377,6 @@ export class PlayerPlugin {
 
   dispatch(raw: string): void {
     const request = JSON.parse(raw) as Request;
-    if (request.plugin === 'ohos-player' && request.command === 'netease_web_login') {
-      void this.openNeteaseLogin(request.id);
-      return;
-    }
-    if (request.plugin === 'ohos-player' && request.command === 'netease_web_login_cancel') {
-      this.neteaseLogin.cancel().then(() => native.tauriOhosPluginResponse(request.id, true, '{}'));
-      return;
-    }
     if (request.plugin === 'ohos-player' && request.command === 'diagnostic_environment') {
       const environment: DiagnosticEnvironment = {
         osVersion: deviceInfo.displayVersion,
@@ -418,11 +404,6 @@ export class PlayerPlugin {
     }
     if (request.plugin === 'ohos-player' && (request.command === 'exportLocalBackupToDirectory' || request.command === 'pickLocalBackupFromDirectory')) {
       this.localBackup(request);
-      return;
-    }
-    if (request.plugin === 'ohos-player' && request.command === 'webdav_put') {
-      // Uploads must not queue playback controls behind a slow connection.
-      this.upload(request);
       return;
     }
     if (request.plugin === 'ohos-player' && request.command === 'control') {
@@ -462,16 +443,6 @@ export class PlayerPlugin {
     });
   }
 
-  private async openNeteaseLogin(request: number): Promise<void> {
-    try {
-      if (!this.win || this.destroyed) throw new Error();
-      const result = await this.neteaseLogin.open(this.win, this.lightTheme);
-      native.tauriOhosPluginResponse(request, true, JSON.stringify(result));
-    } catch (_) {
-      native.tauriOhosPluginResponse(request, false, JSON.stringify({ message: '无法打开网易云登录页' } as BridgeError));
-    }
-  }
-
   private localBackupOpen: boolean = false;
 
   private async localBackup(request: Request): Promise<void> {
@@ -491,23 +462,12 @@ export class PlayerPlugin {
     }
   }
 
-  private async upload(request: Request): Promise<void> {
-    try {
-      if (this.destroyed) throw new Error('Ability is closed');
-      const result = await putWebDAV(JSON.parse(request.payload) as WebDAVUpload);
-      native.tauriOhosPluginResponse(request.id, true, JSON.stringify(result));
-    } catch (_) {
-      native.tauriOhosPluginResponse(request.id, false, JSON.stringify({ message: 'Invalid WebDAV upload' } as BridgeError));
-    }
-  }
-
   private async command(command: string, args: Args): Promise<Object> {
     if (command === 'lyrics') return this.lyrics(JSON.parse(args.data ?? '{}') as LyricsPayload);
     if (command === 'snapshot') return this.snapshot();
-    if (command === 'secret') return this.secret(args);
     if (command === 'observe_listening') { this.listeningObserved = true; return new EmptyResult(); }
     if (command === 'open_url') {
-      if (!args.url?.startsWith('https://bilimusic.cn/')) throw new Error('Unsupported URL');
+      if (args.url !== 'https://www.bilibili.com/') throw new Error('Unsupported URL');
       await this.context.startAbility({ action: 'ohos.want.action.viewData', uri: args.url }); return new EmptyResult();
     }
     if (command === 'play') { await this.play(args); return new EmptyResult(); }
@@ -1176,45 +1136,8 @@ export class PlayerPlugin {
     native.bilimusicOhosListening(JSON.stringify(sample));
   }
 
-  private async secret(args: Args): Promise<SecretResult> {
-    if (!args.key || (!args.key.startsWith('sync-') && !/^extension-[A-Za-z0-9_-]{43}$/.test(args.key))) {
-      throw new Error('Invalid credential key');
-    }
-    const encoder = new util.TextEncoder();
-    const query: asset.AssetMap = new Map();
-    query.set(asset.Tag.ALIAS, encoder.encodeInto(args.key));
-    if (args.remove) {
-      try { await asset.remove(query); }
-      catch (error) { if ((error as BusinessError).code !== asset.ErrorCode.NOT_FOUND) throw new Error(String(error)); }
-      return new EmptyResult();
-    }
-    if (typeof args.value === 'string') {
-      try {
-        const attributes: asset.AssetMap = new Map();
-        attributes.set(asset.Tag.SECRET, encoder.encodeInto(args.value));
-        await asset.update(query, attributes);
-      }
-      catch (error) {
-        if ((error as BusinessError).code !== asset.ErrorCode.NOT_FOUND) throw new Error(String(error));
-        const attributes: asset.AssetMap = new Map();
-        attributes.set(asset.Tag.ALIAS, encoder.encodeInto(args.key));
-        attributes.set(asset.Tag.SECRET, encoder.encodeInto(args.value));
-        attributes.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_FIRST_UNLOCKED);
-        await asset.add(attributes);
-      }
-      return new EmptyResult();
-    }
-    query.set(asset.Tag.RETURN_TYPE, asset.ReturnType.ALL);
-    try {
-      const entries = await asset.query(query);
-      if (entries.length === 0) return new EmptyResult();
-      return { value: util.TextDecoder.create('utf-8').decodeWithStream(entries[0].get(asset.Tag.SECRET) as Uint8Array) };
-    } catch (error) { if ((error as BusinessError).code === asset.ErrorCode.NOT_FOUND) return new EmptyResult(); throw new Error(String(error)); }
-  }
-
   async destroy(): Promise<void> {
     this.cancelResumeSeek();
-    await this.neteaseLogin.cancel();
     this.cancelResolution();
     this.mediaRevision += 1; this.cancelSourceSwitch?.(); this.cancelPreparation?.(); this.artwork.clear();
     clearTimeout(this.outputTimer);

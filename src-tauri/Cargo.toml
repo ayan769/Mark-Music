@@ -10,10 +10,6 @@ license = "MIT"
 name = "bilimusic_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
-[features]
-default = ["external-desktop-plugins"]
-external-desktop-plugins = []
-
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -24,12 +20,11 @@ base64 = "0.22"
 ring = "0.17"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
-tauri-plugin-notification = "2"
 tauri-plugin-store = "2"
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-semver = { version = "1", features = ["serde"] }
+semver = "1"
 thiserror = "2"
 rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "cookies", "stream", "gzip", "brotli", "deflate"] }
@@ -41,20 +36,16 @@ axum = "0.8"
 uuid = { version = "1", features = ["v4"] }
 quick-xml = "0.42"
 futures-util = "0.3"
-rquickjs = { version = "0.11.0", features = ["loader"] }
-zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 # Downloads write embedded tags on every platform, including the Android export copy.
 lofty = "0.25.5"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
-tauri-plugin-updater = "2"
 souvlaki = "0.9.3"
 walkdir = "2"
 
 [target.'cfg(all(not(target_env = "ohos"), any(target_os = "macos", target_os = "windows", target_os = "linux")))'.dependencies]
-arboard = { version = "3.7.0", default-features = false, features = ["image-data", "wayland-data-control"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 percent-encoding = "2"
 tauri = { version = "2", features = ["unstable"] }
@@ -74,13 +65,9 @@ libc = "0.2"
 percent-encoding = "2"
 wry = "0.57.4"
 
-[target.'cfg(any(target_os = "android", target_os = "ios", target_env = "ohos"))'.dependencies]
-rquickjs = { version = "0.11.0", features = ["bindgen"] }
-
 [target.'cfg(target_os = "ios")'.dependencies]
 tauri-plugin-ios-player = { path = "../native/ios-player", version = "0.1.0" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
-keyring = { version = "3", features = ["apple-native"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["CFCGTypes"] }
 percent-encoding = "2"
 wry = "0.57.4"
@@ -91,12 +78,10 @@ tauri-plugin-window-state = "=2.4.1"
 [target.'cfg(target_os = "macos")'.dependencies]
 # Keep the feature target-scoped. The Tauri config switch requires the feature
 # on the unconditional dependency and makes that manifest differ by platform.
-tauri = { version = "2", features = ["macos-private-api"] }
-keyring = { version = "3", features = ["apple-native"] }
+tauri = { version = "2", features = [] }
 objc2 = "0.6"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-keyring = { version = "3", features = ["windows-native"] }
 winreg = "0.55"
 webview2-com = "0.39"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }

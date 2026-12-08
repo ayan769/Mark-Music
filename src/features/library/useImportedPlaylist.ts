@@ -24,10 +24,10 @@ export function useImportedPlaylist(playlist?: Playlist) {
       void client.invalidateQueries({queryKey: accountQueryKey('imported-entries', playlist?.id)})
     }
     window.addEventListener('bilimusic-import-updated', refresh)
-    window.addEventListener('bilimusic-library-synced', refresh)
+    window.addEventListener('bilimusic-library-reloaded', refresh)
     return () => {
       window.removeEventListener('bilimusic-import-updated', refresh)
-      window.removeEventListener('bilimusic-library-synced', refresh)
+      window.removeEventListener('bilimusic-library-reloaded', refresh)
     }
   }, [enabled, playlist?.id, client])
   const entries = query.data?.entries || emptyEntries

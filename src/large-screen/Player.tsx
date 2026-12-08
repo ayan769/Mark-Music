@@ -52,7 +52,7 @@ export function LargeControls() {
   return (
     <div className="large-controls">
       <button className="large-icon" aria-label="上一首" disabled={!current} onClick={() => void usePlayerStore.getState().previous()}>
-        <ThemeControlIcon slot="previous">
+        <ThemeControlIcon>
           <SkipBack />
         </ThemeControlIcon>
       </button>
@@ -60,17 +60,17 @@ export function LargeControls() {
         {busy ? (
           <LoaderCircle className="spin" />
         ) : status === 'playing' ? (
-          <ThemeControlIcon slot="pause">
+          <ThemeControlIcon>
             <Pause fill="currentColor" />
           </ThemeControlIcon>
         ) : (
-          <ThemeControlIcon slot="play">
+          <ThemeControlIcon>
             <Play fill="currentColor" />
           </ThemeControlIcon>
         )}
       </button>
       <button className="large-icon" aria-label="下一首" disabled={!current} onClick={() => void usePlayerStore.getState().next()}>
-        <ThemeControlIcon slot="next">
+        <ThemeControlIcon>
           <SkipForward />
         </ThemeControlIcon>
       </button>
@@ -335,7 +335,7 @@ export function LargePlayer({
           </button>
           <ChapterTrigger model={chapters} variant="text" />
           <button aria-label="队列" onClick={onQueue}>
-            <ThemeControlIcon slot="queue" vectorSlot="list-video">
+            <ThemeControlIcon>
               <ListVideo />
             </ThemeControlIcon>
             <span>队列</span>

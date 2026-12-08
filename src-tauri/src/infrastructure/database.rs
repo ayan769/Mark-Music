@@ -15,7 +15,6 @@ impl Database {
     pub fn open(app: &AppHandle) -> Result<Self, Box<dyn std::error::Error>> {
         let data_dir = app.path().app_data_dir()?;
         std::fs::create_dir_all(&data_dir)?;
-        crate::sync::request_budget::initialize(&data_dir);
         let marker = data_dir.join("active-profile");
         let pending = data_dir.join("active-profile.tmp");
         let profile = std::fs::read_to_string(&marker).unwrap_or_default();
@@ -33,7 +32,7 @@ impl Database {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
         }
-        crate::sync::storage::init(&connection)?;
+        crate::library_data::init(&connection)?;
         Ok(Self(Mutex::new(connection), data_dir))
     }
 
@@ -67,7 +66,7 @@ impl Database {
         let path = profile_path(&self.1, &profile);
         let next = Connection::open(&path).map_err(|e| e.to_string())?;
         super::migrations::migrate(&next).map_err(|e| e.to_string())?;
-        crate::sync::storage::init(&next)?;
+        crate::library_data::init(&next).map_err(|e| e.to_string())?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

@@ -41,7 +41,7 @@ test('late lyric download cannot write into a newly selected account library', a
   }
 })
 
-test('lyric bias conflicts return the synchronized selection without announcing a local edit', async () => {
+test('lyric bias conflicts return the current selection without announcing a local edit', async () => {
   const events = []
   globalThis.window = {crypto: webcrypto, dispatchEvent: event => events.push(event.type)}
   const initial = {trackId: 'bilibili:BV1:1', provider: 'lrclib', biasMs: 0, writeToken: 'selected', accountSession: 'one'}
@@ -83,12 +83,12 @@ test('lyric bias conflicts return the synchronized selection without announcing 
   }
 })
 
-test('late sync metadata refresh cannot overwrite the next account player', async () => {
+test('late local metadata refresh cannot overwrite the next account player', async () => {
   globalThis.window = {crypto: webcrypto, dispatchEvent() {}}
   let finish,
     updates = 0
   mockIPC(command => {
-    assert.equal(command, 'sync_current_track')
+    assert.equal(command, 'library_get_track')
     return new Promise(resolve => {
       finish = resolve
     })
@@ -101,7 +101,7 @@ test('late sync metadata refresh cannot overwrite the next account player', asyn
   }
   try {
     const compiled = await build({
-      stdin: {contents: "export { refreshSyncedLibrary } from './src/features/sync/librarySync'; export { advanceAccountEpoch } from './src/services/accountScope'", resolveDir: process.cwd(), loader: 'ts'},
+      stdin: {contents: "export { refreshLocalLibrary } from './src/app/libraryRefresh'; export { advanceAccountEpoch } from './src/services/accountScope'", resolveDir: process.cwd(), loader: 'ts'},
       bundle: true,
       format: 'cjs',
       platform: 'node',
@@ -112,17 +112,22 @@ test('late sync metadata refresh cannot overwrite the next account player', asyn
           setup(builder) {
             builder.onResolve({filter: /playerStore$/}, () => ({path: 'player', namespace: 'mock'}))
             builder.onResolve({filter: /desktopApi$/}, () => ({path: 'api', namespace: 'mock'}))
-            builder.onResolve({filter: /playlistImport$/}, () => ({path: 'import-job', namespace: 'mock'}))
             builder.onLoad({filter: /.*/, namespace: 'mock'}, ({path}) => ({
-              contents: path === 'player' ? 'export const usePlayerStore={getState:()=>globalThis.accountRefreshTest}' : path === 'import-job' ? 'export const usePlaylistImport={getState:()=>({job:null})}' : 'export const inDesktopShell=false; export const fromStoredTrack=t=>t;'
+              contents:
+                path === 'player'
+                  ? 'export const usePlayerStore={getState:()=>globalThis.accountRefreshTest}'
+                  : `import {invoke} from '@tauri-apps/api/core'
+                   export const inDesktopShell=true, fromStoredTrack=t=>t, commandErrorMessage=String
+                   export const getLibraryTrack=trackId=>invoke('library_get_track',{trackId})`
             }))
+            builder.onResolve({filter: /^@tauri-apps\/api\/core$/, namespace: 'mock'}, args => ({path: args.path, external: true}))
           }
         }
       ]
     })
     const module = {exports: {}}
     new Function('require', 'module', 'exports', compiled.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports)
-    const pending = module.exports.refreshSyncedLibrary({invalidateQueries: async () => {}})
+    const pending = module.exports.refreshLocalLibrary({invalidateQueries: async () => {}})
     await new Promise(setImmediate)
     assert.equal(typeof finish, 'function')
     module.exports.advanceAccountEpoch()

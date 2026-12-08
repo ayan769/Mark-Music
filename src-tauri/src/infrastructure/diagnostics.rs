@@ -11,8 +11,6 @@ use tokio::sync::oneshot;
 use uuid::Uuid;
 
 const MAX_BYTES: usize = 512 * 1024;
-const PLUGIN_TRAFFIC_BYTES: usize = 24 * 1024;
-const PLUGIN_FAILURE_BYTES: usize = 64 * 1024;
 const MAX_AGE_MS: u64 = 48 * 60 * 60 * 1000;
 const FLUSH_INTERVAL: Duration = Duration::from_millis(400);
 
@@ -21,10 +19,8 @@ const FLUSH_INTERVAL: Duration = Duration::from_millis(400);
 pub enum Area {
     Playback,
     Video,
-    Sync,
     Download,
     Startup,
-    Plugin,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -46,8 +42,6 @@ pub enum Step {
     Transfer,
     Convert,
     Destination,
-    Exchange,
-    Backoff,
     Database,
     MediaProxy,
     NativeReady,
@@ -55,13 +49,6 @@ pub enum Step {
     WebviewProcess,
     ProcessExit,
     PreviousStartup,
-    PluginActivate,
-    PluginQueue,
-    PluginExecute,
-    PluginCapability,
-    PluginRender,
-    PluginDeactivate,
-    PluginExit,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -76,13 +63,6 @@ pub enum Outcome {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum Domain {
-    Library,
-    Statistics,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
 pub enum Source {
     Online,
     LocalDownload,
@@ -91,8 +71,6 @@ pub enum Source {
     Collection,
     Playlist,
     Imported,
-    Cloud,
-    Webdav,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -141,12 +119,6 @@ pub struct Input {
     pub cid: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bytes: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub domain: Option<Domain>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub plugin_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub plugin_version: Option<String>,
 }
 
 impl Default for Input {
@@ -169,9 +141,6 @@ impl Default for Input {
             bvid: None,
             cid: None,
             bytes: None,
-            domain: None,
-            plugin_id: None,
-            plugin_version: None,
         }
     }
 }
@@ -231,37 +200,6 @@ impl Input {
         self.actual_quality = self.actual_quality.filter(|value| *value <= 40000);
         self.http = self.http.filter(|value| (100..=599).contains(value));
         self.elapsed_ms = self.elapsed_ms.filter(|value| *value <= MAX_AGE_MS);
-        let plugin_step = matches!(
-            self.step,
-            Step::PluginActivate
-                | Step::PluginQueue
-                | Step::PluginExecute
-                | Step::PluginCapability
-                | Step::PluginRender
-                | Step::PluginDeactivate
-                | Step::PluginExit
-        );
-        if plugin_step != (self.area == Area::Plugin) {
-            return None;
-        }
-        if plugin_step {
-            use crate::infrastructure::plugins::{stable_plugin_version, valid_plugin_id};
-            let id = self.plugin_id.filter(|id| valid_plugin_id(id))?;
-            let version = self.plugin_version.filter(|version| {
-                version.len() <= 29
-                    && semver::Version::parse(version)
-                        .is_ok_and(|parsed| stable_plugin_version(&parsed))
-            })?;
-            return Some(Self {
-                code: self.code,
-                plugin_id: Some(id),
-                plugin_version: Some(version),
-                elapsed_ms: self.elapsed_ms,
-                ..Self::new(&self.operation, self.area, self.step, self.outcome)
-            });
-        }
-        self.plugin_id = None;
-        self.plugin_version = None;
         Some(self)
     }
 }
@@ -334,11 +272,6 @@ fn safe_code(value: &str) -> bool {
             | "transient_loss"
             | "focus_delayed"
             | "action_denied"
-            | "plugin_worker_exit"
-            | "plugin_timeout"
-            | "plugin_limit_exceeded"
-            | "plugin_failed"
-            | "plugin_busy"
     ) {
         return true;
     }
@@ -605,39 +538,13 @@ fn write_atomic(path: &Path, value: &impl Serialize) -> std::io::Result<()> {
 }
 
 fn trim(records: &mut VecDeque<(usize, Stored)>, bytes: &mut usize, now: u64) {
-    let mut plugin_traffic = 0usize;
-    let mut plugin_failures = 0usize;
     records.retain(|(size, item)| {
         let retain = item.record.at <= now && now - item.record.at < MAX_AGE_MS;
         if !retain {
             *bytes -= size;
-        } else if item.record.event.area == Area::Plugin {
-            if item.record.event.outcome == Outcome::Failed {
-                plugin_failures += size;
-            } else {
-                plugin_traffic += size;
-            }
         }
         retain
     });
-    if plugin_traffic > PLUGIN_TRAFFIC_BYTES || plugin_failures > PLUGIN_FAILURE_BYTES {
-        records.retain(|(size, item)| {
-            if item.record.event.area != Area::Plugin {
-                return true;
-            }
-            let (total, limit) = if item.record.event.outcome == Outcome::Failed {
-                (&mut plugin_failures, PLUGIN_FAILURE_BYTES)
-            } else {
-                (&mut plugin_traffic, PLUGIN_TRAFFIC_BYTES)
-            };
-            if *total <= limit {
-                return true;
-            }
-            *total -= size;
-            *bytes -= size;
-            false
-        });
-    }
     while *bytes > MAX_BYTES - 2 {
         if let Some((size, _)) = records.pop_front() {
             *bytes -= size;
@@ -1042,43 +949,6 @@ mod tests {
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].1.record.at, now);
         assert_eq!(bytes, MAX_BYTES / 2);
-    }
-
-    #[test]
-    fn plugin_traffic_keeps_space_for_failures_and_playback() {
-        let now = now_ms();
-        let mut records = VecDeque::new();
-        for (area, step, outcome) in [
-            (Area::Playback, Step::Decode, Outcome::Failed),
-            (Area::Plugin, Step::PluginExit, Outcome::Failed),
-        ]
-        .into_iter()
-        .chain(std::iter::repeat_n(
-            (Area::Plugin, Step::PluginExecute, Outcome::Succeeded),
-            600,
-        )) {
-            let mut input = Input::new(&operation(), area, step, outcome);
-            if area == Area::Plugin {
-                input.plugin_id = Some("author.tool".into());
-                input.plugin_version = Some("1.0.0".into());
-            }
-            let item = Stored {
-                profile: None,
-                record: Record {
-                    at: now,
-                    build: version(),
-                    event: input,
-                },
-            };
-            records.push_back((serialized_size(&item), item));
-        }
-        let mut bytes = records.iter().map(|(size, _)| size).sum();
-        trim(&mut records, &mut bytes, now);
-        assert_eq!(records[0].1.record.event.step, Step::Decode);
-        assert_eq!(records[1].1.record.event.step, Step::PluginExit);
-        assert!(
-            records.iter().skip(2).map(|(size, _)| size).sum::<usize>() <= PLUGIN_TRAFFIC_BYTES
-        );
     }
 
     #[tokio::test]

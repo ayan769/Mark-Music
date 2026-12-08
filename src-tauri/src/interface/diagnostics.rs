@@ -190,7 +190,7 @@ pub fn diagnostics_record(
             }
             return Ok(());
         }
-        Area::Startup | Area::Sync | Area::Download | Area::Plugin => return Err("诊断事件无效"),
+        Area::Startup | Area::Download => return Err("诊断事件无效"),
         _ => Some(checked_profile(
             &database,
             expected_account_session.as_deref().unwrap_or_default(),

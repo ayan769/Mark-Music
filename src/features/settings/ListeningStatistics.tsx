@@ -1,15 +1,13 @@
 import {accountQueryKey} from '../../services/queryKeys'
 import {accountEpoch} from '../../services/accountScope'
-import {reportSyncError} from '../../services/syncAttention'
 import {trackSubtitle} from '../../domain/sourceTitle'
-import {syncErrorMessage} from '../../services/userErrors'
 import {ListeningBars} from './ListeningBars'
 import {hydrateSourceTitles} from '../player/sourceTitles'
 import {listeningDuration, listeningTimeParts} from '../../shared/listeningDuration'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 import {useEffect, useRef, useState, type ReactNode} from 'react'
 import {invoke} from '@tauri-apps/api/core'
-import {CalendarDays, ChartNoAxesColumn, Cloud, Headphones, Info, Music2, RefreshCw} from '../../shared/icons'
+import {CalendarDays, ChartNoAxesColumn, Headphones, Info, Music2} from '../../shared/icons'
 import {ListSkeleton} from '../../shared/ListSkeleton'
 import {useListDataDuringNavigation, useListReveal} from '../../shared/useListMotion'
 import {getListeningStatistics, type ListeningPeriod, type ListeningPreferences} from '../../services/listeningStatistics'
@@ -23,7 +21,6 @@ import '../../styles/listening-statistics.css'
 import {listeningCalendar} from './listeningCalendar'
 
 const duration = listeningDuration
-const bytes = (value: number) => (value < 1048576 ? `${Math.round(value / 1024)} KB` : `${(value / 1048576).toFixed(1)} MB`)
 const tabs = [
   {id: 'week', label: '本周'},
   {id: 'month', label: '本月'},
@@ -203,14 +200,9 @@ function StatisticsPeriod({loading, ready, active, children}: {readonly loading:
 }
 
 function StatisticsBody() {
-  const [period, setPeriod] = useState<ListeningPeriod>('week'),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('')
+  const [period, setPeriod] = useState<ListeningPeriod>('week')
   const client = useQueryClient()
   const query = useQuery({queryKey: accountQueryKey('listening-statistics'), queryFn: getListeningStatistics, refetchInterval: 15000})
-  useEffect(() => {
-    window.dispatchEvent(new Event('bilimusic-statistics-sync-requested'))
-  }, [])
   const data = useListDataDuringNavigation(query.data, 'listening-statistics')
   const loading = query.isLoading || Boolean(query.data && !data)
   const top = data?.[period].top
@@ -242,40 +234,6 @@ function StatisticsBody() {
     thisYear = today.getUTCFullYear(),
     todayKey = dayKey(today)
   const daily = new Map(data?.daily.map(d => [d.day, d.seconds]) || [])
-  const enabled = !!data?.sync.enabled
-  const uid = data?.sync.uid
-  const synchronize = async () => {
-    const session = accountEpoch()
-    setBusy(true)
-    setError('')
-    try {
-      const synced = await invoke<boolean>('listening_sync')
-      if (session !== accountEpoch()) return
-      if (synced) reportSyncError('statistics', false)
-      await client.invalidateQueries({queryKey: accountQueryKey('listening-statistics')})
-    } catch (e) {
-      if (session !== accountEpoch()) return
-      reportSyncError('statistics', true, e)
-      setError(syncErrorMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  const configure = async () => {
-    if (!uid) return
-    setBusy(true)
-    setError('')
-    try {
-      await invoke('listening_sync_configure', {uid, enabled: !enabled})
-      await client.invalidateQueries({queryKey: accountQueryKey('listening-statistics')})
-      window.dispatchEvent(new Event('bilimusic-statistics-sync-requested'))
-    } catch (e) {
-      setError(syncErrorMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  const syncLabel = enabled ? (data?.sync.error ? '账号统计 · 同步待重试' : data?.sync.pending ? '账号统计 · 有待上传记录' : data?.sync.lastSuccess ? '账号统计 · 已同步' : '账号统计 · 等待同步') : data?.sync.paused ? '账号统计同步已暂停' : uid ? '尚未连接统计同步服务' : '未登录 · 仅保存在本机'
   const renderPeriod = (period: ListeningPeriod) => {
     const summary = data?.[period],
       top = summary?.top
@@ -283,9 +241,9 @@ function StatisticsBody() {
       return (
         <>
           {loading && <ListSkeleton label="正在读取听歌统计" />}
-          {(query.error || error) && (
+          {query.error && (
             <p role="alert" className="inline-error">
-              {error || commandErrorMessage(query.error)}
+              {commandErrorMessage(query.error)}
             </p>
           )}
         </>
@@ -306,11 +264,6 @@ function StatisticsBody() {
     const activeCalendarDays = data?.daily.filter(d => d.day.startsWith(String(chartYear)) && d.seconds > 0).length || 0
     return (
       <>
-        {error && (
-          <p role="alert" className="inline-error">
-            {error}
-          </p>
-        )}
         <section className="listening-overview" aria-label={`${labels[period]}聆听总览`}>
           <div className="listening-overview-heading">
             <span className="listening-icon">
@@ -409,53 +362,12 @@ function StatisticsBody() {
             </div>
           )}
         </section>
-        <div className="listening-sync">
-          <span className="listening-sync-icon">
-            <Cloud size={17} />
-          </span>
-          <div>
-            <strong>{syncLabel}</strong>
-            <small>
-              {enabled && data?.sync.lastSuccess
-                ? `上次同步 ${new Date(data.sync.lastSuccess).toLocaleString(undefined, {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})}`
-                : enabled
-                  ? `${data?.sync.provider === 'webdav' ? '坚果云' : 'BiliMusic 云'} · 汇总所有设备，约每 15 分钟自动同步`
-                  : data?.sync.paused
-                    ? '恢复后自动补传本机记录并合并其他设备统计'
-                    : '在云同步设置中连接服务，同账号各端使用同一服务和目录'}
-            </small>
-          </div>
-          {enabled && (
-            <button type="button" disabled={busy} onClick={() => void synchronize()} aria-label="同步听歌统计">
-              <RefreshCw size={15} className={busy ? 'spin' : ''} />
-              {busy ? '同步中' : '同步'}
-            </button>
-          )}
-        </div>
-        {enabled && data?.sync.error && (
-          <p className="inline-error" role="status">
-            {data.sync.error}
-          </p>
-        )}
         <details className="listening-explanation">
           <summary>
             <Info size={13} />
             统计说明
           </summary>
-          <p>
-            按实际播放时长统计，日期统一采用 UTC+8。同一 B
-            站账号的各端连接同一同步服务后，共享一份统计；坚果云还需使用同一坚果云账号和目录。汇总所有设备的聆听时长，多端同时播放分别累计。离线记录在联网后补传，未登录时的本机记录不会自动归入账号。有效播放次数从新版开始记录，暂停恢复不重复计次。旧数据计入累计；历史月榜仅包含可还原的明细。
-          </p>
-          {enabled && (
-            <p>
-              近 30 天同步估计上传 {bytes(data?.sync.uploadedBytes || 0)}，下载 {bytes(data?.sync.downloadedBytes || 0)}，包含失败尝试，不含网络协议开销。
-            </p>
-          )}
-          {uid && (data?.sync.provider || data?.sync.paused) && (
-            <button type="button" className="listening-sync-preference" disabled={busy} onClick={() => void configure()}>
-              {enabled ? '暂停账号统计同步' : '恢复账号统计同步'}
-            </button>
-          )}
+          <p>按本机保存的播放记录统计，日期统一采用 UTC+8。历史月榜包含可还原的明细。</p>
         </details>
       </>
     )

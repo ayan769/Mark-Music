@@ -9,11 +9,6 @@ on:
 permissions:
   contents: read
 
-env:
-  BILIMUSIC_PLUGIN_PUBLIC_KEY: ${{ vars.BILIMUSIC_PLUGIN_PUBLIC_KEY }}
-  BILIMUSIC_PLUGIN_DESKTOP_PUBLIC_KEY: ${{ vars.BILIMUSIC_PLUGIN_DESKTOP_PUBLIC_KEY }}
-  BILIMUSIC_PLUGIN_DESKTOP_RECOVERY_PUBLIC_KEY: ${{ vars.BILIMUSIC_PLUGIN_DESKTOP_RECOVERY_PUBLIC_KEY }}
-  BILIMUSIC_PLUGIN_RECOVERY_PUBLIC_KEY: ${{ vars.BILIMUSIC_PLUGIN_RECOVERY_PUBLIC_KEY }}
 jobs:
   checks:
     runs-on: macos-15
@@ -49,7 +44,6 @@ jobs:
             dist-large-screen/frontend-build.json
           if-no-files-found: error
       - run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
-      - run: rustfmt --check --edition 2024 src-tauri/src/infrastructure/plugins/permissions_generated.rs
       - run: npm run check:rust:lint
       - run: npm run test:rust
       - uses: taiki-e/install-action@v2

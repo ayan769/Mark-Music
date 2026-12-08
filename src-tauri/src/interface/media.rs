@@ -263,8 +263,6 @@ pub async fn record(
             .unwrap_or_default()
             .as_millis() as i64
     });
-    let state = app.state::<crate::sync::SyncState>();
-    let _gate = state.account_gate.lock().await;
     let db = app.state::<Database>();
     let mut c = db.0.lock().map_err(|_| "数据库正忙")?;
     if !playback_account_matches(&c, expected_session).map_err(|error| error.to_string())? {
@@ -282,7 +280,7 @@ pub async fn record(
         return Ok(());
     }
     let tx = c.transaction().map_err(|e| e.to_string())?;
-    crate::sync::statistics::record(
+    crate::library_data::statistics::record(
         &tx,
         &db.1,
         &active_profile,
@@ -319,7 +317,7 @@ pub fn listening_statistics(database: State<'_, Database>) -> Result<Value, Comm
         .0
         .lock()
         .map_err(|_| CommandError::database("数据库正忙"))?;
-    crate::sync::statistics::query(&c, &database.1, &profile(&database))
+    crate::library_data::statistics::query(&c, &database.1, &profile(&database))
         .map_err(CommandError::database)
 }
 
@@ -328,7 +326,7 @@ pub async fn listening_hydrate_tags(
     database: State<'_, Database>,
     provider: State<'_, BilibiliProvider>,
 ) -> Result<usize, CommandError> {
-    crate::sync::statistics::hydrate_tags(&database, &provider)
+    crate::library_data::statistics::hydrate_tags(&database, &provider)
         .await
         .map_err(CommandError::database)
 }

@@ -10,7 +10,7 @@ import {useEffect, useRef, useState} from 'react'
 import {commandErrorMessage, generateLoginQr, getAccountProfile, inDesktopShell, logoutBilibili, pollLoginQr} from '../../services/desktopApi'
 import {resolveVipBadge, type QrLogin} from '../../domain/account'
 
-export function AccountControl({expanded = false, openRequest = 0}: {readonly expanded?: boolean; readonly openRequest?: number}) {
+export function AccountControl({expanded = false}: {readonly expanded?: boolean}) {
   const client = useQueryClient()
   const profile = useQuery({queryKey: accountQueryKey('account'), queryFn: getAccountProfile, retry: false})
   const [open, setOpen] = useState(false)
@@ -21,13 +21,6 @@ export function AccountControl({expanded = false, openRequest = 0}: {readonly ex
   const [qrState, setQrState] = useState<'loading' | 'waiting' | 'confirmed' | 'expired' | 'error'>('loading')
   const [status, setStatus] = useState('')
   const [copied, setCopied] = useState(false)
-
-  const refetchProfile = profile.refetch
-  useEffect(() => {
-    if (!openRequest) return
-    setOpen(true)
-    void refetchProfile()
-  }, [openRequest, refetchProfile])
 
   useEffect(() => {
     if (!open || profile.data?.loggedIn || !inDesktopShell) return
@@ -54,7 +47,6 @@ export function AccountControl({expanded = false, openRequest = 0}: {readonly ex
               await client.cancelQueries(accountQueryFilter)
               await resetAccountQueries(client)
               window.dispatchEvent(new Event('bilimusic-account-changed'))
-              window.dispatchEvent(new Event('bilimusic-sync-configured'))
               return
             }
             if (cancelled) return
@@ -105,7 +97,6 @@ export function AccountControl({expanded = false, openRequest = 0}: {readonly ex
       await logoutBilibili()
       await client.cancelQueries(accountQueryFilter)
       await resetAccountQueries(client)
-      window.dispatchEvent(new Event('bilimusic-sync-configured'))
       setOpen(false)
     } catch (cause) {
       setStatus(commandErrorMessage(cause))
@@ -138,7 +129,7 @@ export function AccountControl({expanded = false, openRequest = 0}: {readonly ex
         {expanded && (
           <span>
             <strong>{profile.data?.loggedIn ? profile.data.name : '登录 B站账号'}</strong>
-            <small>{loggedIn ? `UID ${account?.userId}` : '导入收藏夹与同步自己的音乐资料'}</small>
+            <small>{loggedIn ? `UID ${account?.userId}` : '导入收藏夹与订阅合集'}</small>
             {badges}
           </span>
         )}
@@ -210,7 +201,7 @@ export function AccountControl({expanded = false, openRequest = 0}: {readonly ex
                   )}
                 </div>
                 {isMobile && qr && <small className="qr-mobile-tip">也可截图二维码，在哔哩哔哩 App「扫一扫」中从相册识别登录。</small>}
-                <small className="qr-login-note">登录用于收藏夹导入、评论与点赞。连接同步服务后，同一账号可汇总各设备的听歌统计。</small>
+                <small className="qr-login-note">登录用于收藏夹导入、评论与点赞。</small>
               </div>
             ) : (
               <div className="qr-login">

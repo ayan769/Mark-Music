@@ -58,7 +58,7 @@ test('cache hydration repairs old queue and current titles without changing queu
   const track = old()
   globalThis.titleState = {current: track, queue: [track]}
   globalThis.titleIpc = async cmd => {
-    assert.equal(cmd, 'sync_current_track')
+    assert.equal(cmd, 'library_get_track')
     return stored
   }
   await api.hydrateSourceTitles([track.id], client, true)
@@ -117,7 +117,7 @@ test('source hydration repairs legacy first-frame artwork in unsaved queues and 
     const track = {...old(), coverUrl}
     globalThis.titleState = {current: track, queue: [track]}
     globalThis.titleIpc = async cmd =>
-      cmd === 'sync_current_track' ? null : {bvid: track.source.bvid, title: context.videoTitle, coverUrl: 'https://bili.test/cover.jpg', parts: [{cid: track.source.cid, page: 1, title: context.partTitle, durationSeconds: 240, coverUrl: 'https://bili.test/cover.jpg', firstFrameUrl: 'https://bili.test/first.jpg'}]}
+      cmd === 'library_get_track' ? null : {bvid: track.source.bvid, title: context.videoTitle, coverUrl: 'https://bili.test/cover.jpg', parts: [{cid: track.source.cid, page: 1, title: context.partTitle, durationSeconds: 240, coverUrl: 'https://bili.test/cover.jpg', firstFrameUrl: 'https://bili.test/first.jpg'}]}
     await api.hydrateSourceTitles([track.id], client, true)
     const expected = coverUrl.includes('first.jpg') ? 'https://bili.test/cover.jpg' : coverUrl
     assert.equal(titleState.current.coverUrl, expected)

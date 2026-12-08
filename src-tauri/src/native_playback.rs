@@ -191,7 +191,7 @@ fn visibility_allowed(
     for scope in scopes {
         let scope = scope.as_str().ok_or("播放来源无效")?;
         if scope.is_empty()
-            || crate::sync::visibility::allowed(
+            || crate::library_data::visibility::allowed(
                 c,
                 track["source"]["bvid"].as_str().unwrap_or_default(),
                 track["source"]["cid"].as_i64().unwrap_or_default(),
@@ -287,11 +287,11 @@ async fn resolve_inner(
 ) -> Result<Value, CommandError> {
     let expected_session = payload["accountSession"].as_str();
     let mut track = payload["track"].clone();
-    // Check briefly under the account gate; sync network requests must not block playback.
-    let sync = app.state::<crate::sync::SyncState>();
-    let gate = sync.account_gate.lock().await;
-    let profile = validate_scope(app, payload["profile"].as_str(), expected_session, &current)?;
-    drop(gate);
+    let account_transition = &crate::interface::account::ACCOUNT_TRANSITION;
+    let profile = {
+        let _gate = account_transition.lock().await;
+        validate_scope(app, payload["profile"].as_str(), expected_session, &current)?
+    };
     let mut trace = Trace::for_profile(app, profile.clone(), Area::Playback);
     if let Some(id) = payload["diagnosticId"].as_str() {
         trace.event.operation = id.to_owned();
@@ -353,7 +353,7 @@ async fn resolve_inner(
                 {
                     Ok(Ok(video)) => video,
                     Ok(Err(error)) => {
-                        let _gate = sync.account_gate.lock().await;
+                        let _gate = account_transition.lock().await;
                         validate_scope(app, Some(&profile), expected_session, &current)?;
                         let error = CommandError::audio_source(error);
                         if error.code == "source_expired" {
@@ -362,7 +362,7 @@ async fn resolve_inner(
                         return Err(error);
                     }
                     Err(_) => {
-                        let _gate = sync.account_gate.lock().await;
+                        let _gate = account_transition.lock().await;
                         validate_scope(app, Some(&profile), expected_session, &current)?;
                         return Err(CommandError::new("source_timeout", "获取分 P 超时", true));
                     }
@@ -398,7 +398,7 @@ async fn resolve_inner(
                         })
                     })
                     .collect();
-                let _gate = sync.account_gate.lock().await;
+                let _gate = account_transition.lock().await;
                 validate_scope(app, Some(&profile), expected_session, &current)?;
                 let db = app.state::<Database>();
                 let c =
@@ -419,7 +419,6 @@ async fn resolve_inner(
             }
         }
     }
-    let gate = sync.account_gate.lock().await;
     validate_scope(app, Some(&profile), expected_session, &current)?;
     if track["source"]["provider"] == "bilibili"
         && track["source"]["cid"].as_i64().unwrap_or_default() <= 0
@@ -445,7 +444,6 @@ async fn resolve_inner(
                     .map_err(|_| CommandError::database("数据库正忙"))?;
             LibraryRepository::get(&connection, &entry_id).map_err(CommandError::database)?
         };
-        drop(gate);
         if let Some(record) = existing {
             record
         } else {
@@ -459,7 +457,7 @@ async fn resolve_inner(
                 .state::<BilibiliProvider>()
                 .video_pagelist(&source.bvid)
                 .await;
-            let _gate = sync.account_gate.lock().await;
+            let _gate = account_transition.lock().await;
             validate_scope(app, Some(&profile), expected_session, &current)?;
             let pages = match pages {
                 Ok(pages) => pages,
@@ -485,7 +483,7 @@ async fn resolve_inner(
             if !visibility_allowed(&connection, &payload, &track).map_err(CommandError::database)? {
                 return Ok(visibility_skip(&entry_id));
             }
-            // A concurrent sync may already have restored this record and its overrides.
+            // Another library operation can save the track and its overrides during hydration.
             match LibraryRepository::get(&connection, &entry_id).map_err(CommandError::database)? {
                 Some(record) => record,
                 None => LibraryRepository::upsert(&mut connection, &source)
@@ -493,12 +491,10 @@ async fn resolve_inner(
             }
         }
     } else {
-        let record = library_record_play(
+        library_record_play(
             app.state::<Database>(),
             input(&track).map_err(CommandError::validation)?,
-        )?;
-        drop(gate);
-        record
+        )?
     };
     trace.event.bvid = Some(stored.bvid.clone());
     trace.event.cid = u64::try_from(stored.cid).ok();
@@ -528,7 +524,7 @@ async fn resolve_inner(
         )
         .await
     };
-    let _gate = sync.account_gate.lock().await;
+    let _gate = account_transition.lock().await;
     validate_scope(app, Some(&profile), expected_session, &current)?;
     let plan = match plan {
         Ok(plan) => plan,
@@ -575,7 +571,7 @@ async fn resolve_inner(
         imported_presentation(&c, &mut track).map_err(CommandError::database)?;
     }
     // Select the saved checkpoint here, but apply duration policy only after
-    // AVPlayer has read this video's real media duration. No cloud read is needed.
+    // AVPlayer has read this video's real media duration. Use that duration for the saved position.
     let explicit = payload["position"]
         .as_f64()
         .filter(|p| refresh && p.is_finite() && *p >= 0.0);
@@ -834,17 +830,17 @@ mod visibility_tests {
                 .unwrap();
         let actor = uuid::Uuid::new_v4().to_string();
         for (index, rule) in fixture["rules"].as_array().unwrap().iter().enumerate() {
-            let dot = crate::sync::causal::Dot {
+            let dot = crate::library_data::causal::Dot {
                 actor: actor.clone(),
                 seq: index as u64 + 1,
             };
-            let mut seen = crate::sync::causal::Context::default();
+            let mut seen = crate::library_data::causal::Context::default();
             seen.insert(&dot);
-            let register = crate::sync::causal::Register {
+            let register = crate::library_data::causal::Register {
                 seen,
-                values: vec![crate::sync::causal::Candidate {
+                values: vec![crate::library_data::causal::Candidate {
                     dot,
-                    cell: crate::sync::causal::Cell::Value(rule["hidden"].clone()),
+                    cell: crate::library_data::causal::Cell::Value(rule["hidden"].clone()),
                 }],
             };
             c.execute(

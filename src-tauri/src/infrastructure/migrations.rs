@@ -33,13 +33,12 @@ pub fn migrate(c: &Connection) -> rusqlite::Result<()> {
         // Idempotent creation plus column inspection recognizes those variants.
         c.execute_batch(include_str!("../../migrations/0001_initial.sql"))?;
         super::repositories::collections::separate_legacy_folders(c)?;
-        crate::sync::storage::init(c).map_err(|_| rusqlite::Error::InvalidQuery)?;
+        crate::library_data::init(c)?;
         c.execute_batch("CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
             INSERT OR IGNORE INTO schema_migrations(version) VALUES(2);
             PRAGMA user_version=2;")?;
     }
     if version < 3 {
-        c.execute_batch(include_str!("../../migrations/0003_sync_v2.sql"))?;
         c.execute_batch(
             "INSERT OR IGNORE INTO schema_migrations(version) VALUES(3); PRAGMA user_version=3;",
         )?;
@@ -49,7 +48,9 @@ pub fn migrate(c: &Connection) -> rusqlite::Result<()> {
         if !has_created {
             c.execute_batch("ALTER TABLE collection_folders ADD COLUMN created_at TEXT;")?;
         }
-        c.execute_batch(include_str!("../../migrations/0004_sync_runtime.sql"))?;
+        c.execute_batch(include_str!(
+            "../../migrations/0004_collection_folder_order.sql"
+        ))?;
         c.execute_batch(
             "INSERT OR IGNORE INTO schema_migrations(version) VALUES(4); PRAGMA user_version=4;",
         )?;

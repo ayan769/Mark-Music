@@ -94,7 +94,7 @@ export function startOfflinePlayback(load: () => Promise<Track[]>) {
     'bilimusic-account-changing': accountChanging,
     'bilimusic-account-changed': accountChanged,
     'bilimusic-offline-files-changed': refresh,
-    'bilimusic-library-synced': refresh
+    'bilimusic-library-reloaded': refresh
   }
   for (const [type, handler] of Object.entries(handlers)) window.addEventListener(type, handler)
   document.addEventListener('visibilitychange', visibilityChanged)

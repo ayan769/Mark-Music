@@ -44,58 +44,8 @@ pub async fn diagnostic_environment<R: Runtime>(
 }
 
 // Called from Rust only so the authenticated session never crosses the web IPC.
-pub async fn netease_web_login<R: Runtime>(
-    app: &tauri::AppHandle<R>,
-) -> Result<Option<(String, String)>, String> {
-    let result: Value = app
-        .state::<Native<R>>()
-        .0
-        .run_mobile_plugin_async("netease_web_login", serde_json::json!({}))
-        .await
-        .map_err(|_| "无法打开网易云登录页".to_owned())?;
-    match result["status"].as_str() {
-        Some("cancelled") => Ok(None),
-        Some("timeout") => Err("网易云登录等待超时，请重试".into()),
-        Some("authorized") => {
-            let music_u = result["musicU"]
-                .as_str()
-                .filter(|value| !value.is_empty())
-                .ok_or_else(|| "网易云未返回登录状态".to_owned())?;
-            let csrf = result["csrf"].as_str().unwrap_or_default();
-            Ok(Some((music_u.to_owned(), csrf.to_owned())))
-        }
-        _ => Err("无法打开网易云登录页".into()),
-    }
-}
 
-pub async fn cancel_netease_web_login<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), String> {
-    app.state::<Native<R>>()
-        .0
-        .run_mobile_plugin_async::<Value>("netease_web_login_cancel", serde_json::json!({}))
-        .await
-        .map(|_| ())
-        .map_err(|_| "无法关闭网易云登录页".to_owned())
-}
 
-pub fn secret<R: Runtime>(
-    app: &tauri::AppHandle<R>,
-    key: &str,
-    value: Option<&str>,
-    remove: bool,
-) -> Result<Option<String>, String> {
-    let result: serde_json::Value = app
-        .state::<Native<R>>()
-        .0
-        .run_mobile_plugin(
-            "secret",
-            serde_json::json!({ "key": key, "value": value, "remove": remove }),
-        )
-        .map_err(|_| "无法访问鸿蒙安全存储")?;
-    Ok(result
-        .get("value")
-        .and_then(|v| v.as_str())
-        .map(str::to_owned))
-}
 
 pub async fn observe_listening<R: Runtime>(
     app: &tauri::AppHandle<R>,
@@ -123,16 +73,6 @@ pub async fn open_url<R: Runtime>(app: &tauri::AppHandle<R>, url: &str) -> Resul
         .map_err(|e| e.to_string())
 }
 
-pub async fn put_webdav<R: Runtime>(
-    app: &tauri::AppHandle<R>,
-    url: &str,
-    authorization: String,
-    body_base64: String,
-) -> Result<Value, String> {
-    app.state::<Native<R>>().0.run_mobile_plugin_async::<Value>(
-        "webdav_put", serde_json::json!({ "url": url, "authorization": authorization, "bodyBase64": body_base64 }),
-    ).await.map_err(|_| "鸿蒙同步上传接口暂不可用，请重新打开应用后重试".into())
-}
 
 pub async fn resolved<R: Runtime>(app: &tauri::AppHandle<R>, request: u32, data: String) -> Result<(), String> {
     app.state::<Native<R>>().0.run_mobile_plugin_async::<Value>("resolved",serde_json::json!({"request":request,"data":data})).await.map(|_|()).map_err(|e|e.to_string())

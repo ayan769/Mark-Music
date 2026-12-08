@@ -12,11 +12,6 @@ pub(crate) use audio::prefer_progressive_startup;
 use audio::*;
 #[path = "bilibili_extras.rs"]
 mod bilibili_extras;
-#[cfg(any(not(feature = "external-desktop-plugins"), test))]
-#[path = "bilibili_feed.rs"]
-mod feed;
-#[cfg(any(not(feature = "external-desktop-plugins"), test))]
-pub use feed::FeedPage;
 #[path = "bilibili_requests.rs"]
 mod requests;
 #[path = "bilibili_wbi.rs"]
@@ -1842,61 +1837,6 @@ impl BilibiliProvider {
 
     fn api_url(&self, path: &str) -> Url {
         Url::parse(&format!("{API_ORIGIN}{path}")).expect("static API URL")
-    }
-
-    #[cfg(any(not(feature = "external-desktop-plugins"), test))]
-    pub(crate) async fn hot_search(
-        &self,
-        limit: usize,
-    ) -> Result<serde_json::Value, ProviderError> {
-        let mut url = self.api_url("/x/web-interface/search/square");
-        url.query_pairs_mut()
-            .append_pair("limit", &limit.to_string())
-            .append_pair("platform", "web");
-        self.get_data_with_priority(url, RequestPriority::Background)
-            .await
-    }
-
-    #[cfg(any(desktop, target_os = "ios", target_os = "android", target_env = "ohos"))]
-    pub(crate) async fn application_read(
-        &self,
-        path: &str,
-        query: std::collections::BTreeMap<String, String>,
-        authenticated: bool,
-        signed_query: bool,
-    ) -> Result<serde_json::Value, ProviderError> {
-        let (epoch, session) = self.request_session().await;
-        if authenticated && session.is_none() {
-            return Err(ProviderError::NotAuthenticated);
-        }
-        let mut url = self.api_url(path);
-        if signed_query {
-            let salt = self.wbi_salt(authenticated).await?;
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
-            let signed = wbi::signed_query(
-                query
-                    .iter()
-                    .map(|(key, value)| (key.as_str(), value.clone()))
-                    .collect(),
-                now,
-                &salt,
-            );
-            url.set_query(Some(&signed));
-        } else {
-            url.query_pairs_mut().extend_pairs(query);
-        }
-        self.check_request_epoch(epoch)?;
-        let priority = if authenticated {
-            RequestPriority::Foreground
-        } else {
-            RequestPriority::Background
-        };
-        let data = self.get_data_with_priority(url, priority).await?;
-        self.check_request_epoch(epoch)?;
-        Ok(data)
     }
 
     async fn get_data<T: DeserializeOwned>(&self, url: Url) -> Result<T, ProviderError> {

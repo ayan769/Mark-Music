@@ -15,11 +15,6 @@ const output = await build({
     {
       name: 'harmony-system',
       setup(b) {
-        // ArkUI declarative views are compiled by DevEco, outside the Node player harness.
-        b.onResolve({filter: /^\.\/NeteaseLogin$/}, args => ({path: args.path, namespace: 'harmony-ui'}))
-        b.onLoad({filter: /.*/, namespace: 'harmony-ui'}, () => ({
-          contents: 'export class NeteaseLoginDialog { async open() { return { status: "cancelled" } } async cancel() {} }'
-        }))
         b.onResolve({filter: /^(@kit\.|libbilimusic_lib)/}, args => ({path: args.path, namespace: 'harmony'}))
         b.onLoad({filter: /.*/, namespace: 'harmony'}, args => ({
           contents:
@@ -38,7 +33,6 @@ const output = await build({
       export const audio = globalThis.ohosTest.audio;
       export const avSession = globalThis.ohosTest.avSession;
       export const backgroundTaskManager = globalThis.ohosTest.background;
-      export const asset = globalThis.ohosTest.asset;
       export const preferences = {getPreferencesSync:()=>({getSync:()=>false,putSync(){},flush:async()=>{}})};
       export const fileIo = { readTextSync: () => globalThis.ohosTest.scope };
       export const fileUri = {};
@@ -57,11 +51,9 @@ function setup() {
     samples = [],
     replies = [],
     background = [],
-    secrets = new Map(),
     metadata = [],
     pixels = [],
-    artworkRequests = [],
-    uploads = []
+    artworkRequests = []
   const mediaControls = new Map(),
     sessionActivation = []
   let player
@@ -114,9 +106,6 @@ function setup() {
       return new TextEncoder().encode(value)
     }
   }
-  const tags = {ALIAS: 1, SECRET: 2, ACCESSIBILITY: 3, RETURN_TYPE: 4}
-  const key = q => new TextDecoder().decode(q.get(tags.ALIAS))
-  const missing = () => Object.assign(new Error('missing'), {code: 24000002})
   const h = (globalThis.ohosTest = {
     scope: '123',
     networkOnline: () => true,
@@ -179,30 +168,6 @@ function setup() {
       async stopBackgroundRunning() {
         background.push('stop')
       }
-    },
-    asset: {
-      Tag: tags,
-      Accessibility: {DEVICE_FIRST_UNLOCKED: 1},
-      ReturnType: {ALL: 1},
-      ErrorCode: {NOT_FOUND: 24000002},
-      async update(q, attrs) {
-        if (!secrets.has(key(q))) {
-          throw missing()
-        }
-        secrets.set(key(q), attrs.get(tags.SECRET))
-      },
-      async add(q) {
-        secrets.set(key(q), q.get(tags.SECRET))
-      },
-      async query(q) {
-        if (!secrets.has(key(q))) {
-          throw missing()
-        }
-        return [new Map([[tags.SECRET, secrets.get(key(q))]])]
-      },
-      async remove(q) {
-        if (!secrets.delete(key(q))) throw missing()
-      }
     }
   })
   h.resolveRequests = []
@@ -246,24 +211,20 @@ function setup() {
       }
     }
   }
-  h.uploadReply = async () => ({statusCode: 201})
   h.rcp = {
     Request: class {
       constructor(url, method, headers, content, cookies, range, configuration) {
-        Object.assign(this, {url, method, headers, content, configuration})
+        Object.assign(this, {url, method, headers, configuration})
       }
     },
     createSession() {
       const session = {
         destroyed: false,
         async fetch(request) {
-          if (request.method === 'GET') {
-            artworkRequests.push({url: request.url, options: request, request: session})
-            const reply = await h.artworkReply(request.url)
-            return {statusCode: reply.responseCode, body: reply.result}
-          }
-          uploads.push(request)
-          return h.uploadReply(request)
+          assert.equal(request.method, 'GET')
+          artworkRequests.push({url: request.url, options: request, request: session})
+          const reply = await h.artworkReply(request.url)
+          return {statusCode: reply.responseCode, body: reply.result}
         },
         close() {
           this.destroyed = true
@@ -312,11 +273,9 @@ function setup() {
     samples,
     replies,
     background,
-    secrets,
     metadata,
     pixels,
     artworkRequests,
-    uploads,
     mediaControls,
     sessionActivation,
     mock: h,
@@ -367,22 +326,6 @@ test('Harmony player prepares real native transport, preserves position/rate, an
     }
     assert.deepEqual(h.background, ['start', 'stop', 'start', 'stop', 'start', 'stop'])
     assert.equal((await h.command('play', {id: 'song', url: 'https://evil.example/music'})).ok, false)
-  } finally {
-    await h.plugin.destroy()
-  }
-})
-
-test('Harmony sync credentials use the asset store, including update and idempotent deletion', async () => {
-  const h = setup()
-  try {
-    assert.equal((await h.command('secret', {key: 'sync-123-jianguoyun', value: 'test-secret'})).ok, true)
-    assert.equal((await h.command('secret', {key: 'sync-123-jianguoyun'})).value.value, 'test-secret')
-    await h.command('secret', {key: 'sync-123-jianguoyun', value: 'changed'})
-    assert.equal((await h.command('secret', {key: 'sync-123-jianguoyun'})).value.value, 'changed')
-    await h.command('secret', {key: 'sync-123-jianguoyun', remove: true})
-    assert.equal((await h.command('secret', {key: 'sync-123-jianguoyun', remove: true})).ok, true)
-    assert.equal(h.secrets.size, 0)
-    assert.equal((await h.command('secret', {key: 'unrelated', value: 'no'})).ok, false)
   } finally {
     await h.plugin.destroy()
   }
@@ -497,49 +440,6 @@ test('a late old cover cannot overwrite the next song and failed covers do not i
     assert.equal(h.metadata.at(-1).assetId, 'offline')
     assert.equal(h.metadata.at(-1).mediaImage, undefined)
     assert.equal(Object.hasOwn(h.metadata.at(-1), 'mediaImage'), false, 'a missing cover must not invalidate the complete media card')
-  } finally {
-    await h.plugin.destroy()
-  }
-})
-
-const upload = body => ({url: 'https://dav.jianguoyun.com/dav/BiliMusic-sync-v1/42/sync-v2/12345678-1234-4234-8234-123456789abc/bootstrap/genesis.json', authorization: 'Basic dGVzdDp0ZXN0', bodyBase64: body.toString('base64')})
-test('native WebDAV uploads V2 bytes, rejects V1 paths, and returns HTTP denials unchanged', async () => {
-  const h = setup()
-  try {
-    const body = Buffer.from(JSON.stringify({text: '歌曲信息'.repeat(100_000)}))
-    assert.equal((await h.command('webdav_put', upload(body))).value.status, 201)
-    const request = h.uploads[0]
-    assert.equal(request.method, 'PUT')
-    assert.deepEqual(Buffer.from(request.content), body)
-    assert.equal(request.headers['Content-Length'], String(body.length))
-    assert.equal(request.configuration.transfer.autoRedirect, false)
-    assert.equal(request.configuration.security, undefined) // System certificate validation stays enabled.
-    h.mock.uploadReply = async () => ({statusCode: 401})
-    assert.equal((await h.command('webdav_put', upload(body))).value.status, 401)
-    assert.equal((await h.command('webdav_put', {...upload(body), url: upload(body).url.replace('dav.jianguoyun.com', 'evil.example')})).ok, false)
-    assert.equal((await h.command('webdav_put', {...upload(body), url: 'https://dav.jianguoyun.com/dav/BiliMusic-sync-v1/42/12345678-1234-4234-8234-123456789abc.json'})).ok, false)
-    assert.equal(h.uploads.length, 2)
-  } finally {
-    await h.plugin.destroy()
-  }
-})
-
-test('a pending WebDAV upload does not block native pause or snapshot commands', async () => {
-  const h = setup()
-  let finish
-  h.mock.uploadReply = () =>
-    new Promise(resolve => {
-      finish = resolve
-    })
-  try {
-    await h.command('play', {id: 'song', url: 'http://127.0.0.1:1234/media'})
-    h.plugin.dispatch(JSON.stringify({id: 999, plugin: 'ohos-player', command: 'webdav_put', payload: JSON.stringify(upload(Buffer.from('{}')))}))
-    await h.command('control', {action: 'pause'})
-    assert.equal((await h.command('snapshot')).value.status, 'paused')
-    assert.ok(!h.replies.some(r => r.id === 999))
-    finish({statusCode: 201})
-    await new Promise(setImmediate)
-    assert.equal(h.replies.find(r => r.id === 999).value.status, 201)
   } finally {
     await h.plugin.destroy()
   }
@@ -1566,7 +1466,7 @@ async function checkpointScenario(h) {
   return queries
 }
 
-test('Harmony checks a fresh sync position on explicit play from the media card', async () => {
+test('Harmony checks a fresh stored position on explicit play from the media card', async () => {
   const h = setup()
   try {
     const queries = await checkpointScenario(h)

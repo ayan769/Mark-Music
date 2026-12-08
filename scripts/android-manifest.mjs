@@ -1,15 +1,12 @@
 // Used by both editions and unit-tested without an SDK or generated project.
 export function editionManifest(xml, large = false) {
   xml = xml
+    .replace(/\s?<service\b(?=[^>]*android:name="app\.bilimusic\.plugins\.PluginSurfaceService")[^>]*\/>/g, '')
+    .replace(/\s?<uses-permission\b[^>]*android:name="android\.permission\.RECORD_AUDIO"[^>]*\/>/g, '')
+    .replace(/\s?<uses-feature\b[^>]*android:name="android\.hardware\.microphone"[^>]*\/>/g, '')
     .replace(/\s?<uses-feature\b[^>]*android:name="(?:android\.software\.leanback|android\.hardware\.touchscreen)"[^>]*\/>/g, '')
     .replace(/\s?<category\s+android:name="android\.intent\.category\.LEANBACK_LAUNCHER"\s*\/>/g, '')
     .replace(/\s?<uses-permission\b(?=[^>]*android:name="android.permission.SYSTEM_ALERT_WINDOW")(?=[^>]*tools:node="remove")[^>]*\/>/g, '')
-  if (!/<uses-permission\b[^>]*android:name="android\.permission\.RECORD_AUDIO"/.test(xml)) {
-    xml = xml.replace(/\s?<application/, '\n<uses-permission android:name="android.permission.RECORD_AUDIO" />\n<application')
-  }
-  if (!/<uses-feature\b[^>]*android:name="android\.hardware\.microphone"/.test(xml)) {
-    xml = xml.replace(/\s?<application/, '\n<uses-feature android:name="android.hardware.microphone" android:required="false" />\n<application')
-  }
   if (!large) return xml
   if (!xml.includes('xmlns:tools=')) xml = xml.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ')
   xml = xml.replace(
@@ -36,10 +33,4 @@ export function editionManifest(xml, large = false) {
     const attribute = `android:configChanges="${[...changes].join('|')}"`
     return existing ? tag.replace(existing[0], attribute) : tag.replace('<activity', `<activity ${attribute}`)
   })
-}
-
-export function withPluginRenderer(xml) {
-  const service = '<service android:name="app.bilimusic.plugins.PluginSurfaceService"\n' + '            android:process=":plugin_renderer" android:exported="false" />'
-  const previous = /<service\b(?=[^>]*android:name="app\.bilimusic\.plugins\.PluginSurfaceService")[^>]*\/>/
-  return previous.test(xml) ? xml.replace(previous, service) : xml.replace('</application>', `    ${service}\n    </application>`)
 }

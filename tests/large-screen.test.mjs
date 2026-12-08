@@ -458,19 +458,3 @@ test('player header stays in toolbar order and the video window has an exit to b
   const player = await readFile('src/large-screen/Player.tsx', 'utf8')
   assert.match(player, /data-focus="video-fullscreen"\s+data-focus-left="player-back"\s+data-focus-up="player-back"/)
 })
-test('large-screen Search and settings present executable plugin slots and views', async () => {
-  const app = await readFile('src/large-screen/LargeScreenApp.tsx', 'utf8')
-  assert.match(app, /kind: 'search', title: '搜索'/)
-  assert.doesNotMatch(app, /kind: 'recommendations', title:/)
-  assert.match(app, /onOpenExtensions=\{\(\) => navigate\(\{\s*kind: 'extensions'\s*\}\)\}[\s\S]*?<ExtensionsSettings pluginId=\{pluginId\}[\s\S]*?kind: 'extensions', pluginId: id/)
-  const library = await readFile('src/large-screen/Library.tsx', 'utf8')
-  assert.match(library, /showExplore && <ExploreLanding/)
-  assert.match(app, /<EmbeddedExtensionPage/)
-  assert.match(await readFile('src/large-screen/main.tsx', 'utf8'), /styles\/recommendations\.css/)
-})
-
-test('large-screen app renders the dialog that resolves plugin permission requests', async () => {
-  const app = await readFile('src/large-screen/LargeScreenApp.tsx', 'utf8')
-  assert.match(app, /import \{PluginPermissionDialog\} from '\.\.\/features\/plugins\/PluginPermissionDialog'/)
-  assert.match(app, /<PluginPermissionDialog\s*\/>/)
-})

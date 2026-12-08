@@ -1,6 +1,6 @@
 use crate::{
     infrastructure::database::Database,
-    sync::chapters::{self, SavedChapter, SavedChapters},
+    library_data::chapters::{self, SavedChapter, SavedChapters},
 };
 use tauri::State;
 

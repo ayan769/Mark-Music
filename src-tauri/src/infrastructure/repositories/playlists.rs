@@ -7,7 +7,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
 
-use crate::sync::{favorite_order, playlist_order};
+use crate::library_data::{favorite_order, playlist_order};
 
 pub const FAVORITES_PLAYLIST_ID: &str = "system:favorites";
 // Keep newly liked tracks ahead of the explicitly ordered ones.

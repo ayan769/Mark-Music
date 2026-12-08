@@ -3328,6 +3328,7 @@ mod tests {
         file.seek(std::io::SeekFrom::Start(start)).await.unwrap();
         let payload = vec![17; length];
         file.write_all(&payload).await.unwrap();
+        file.flush().await.unwrap();
         drop(file);
 
         let proxy = MediaProxy::start().await.unwrap();

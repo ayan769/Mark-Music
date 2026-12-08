@@ -16,10 +16,6 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
-env:
-  BILIMUSIC_PLUGIN_DESKTOP_RECOVERY_PUBLIC_KEY: ${{ vars.BILIMUSIC_PLUGIN_DESKTOP_RECOVERY_PUBLIC_KEY }}
-  BILIMUSIC_PLUGIN_PUBLIC_KEY: ${{ vars.BILIMUSIC_PLUGIN_PUBLIC_KEY }}
-  BILIMUSIC_PLUGIN_RECOVERY_PUBLIC_KEY: ${{ vars.BILIMUSIC_PLUGIN_RECOVERY_PUBLIC_KEY }}
 jobs:
   android:
     runs-on: ubuntu-latest

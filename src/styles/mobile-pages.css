@@ -12,7 +12,7 @@
 .mobile-page button,.mobile-page input,.mobile-page textarea { font:inherit; }
 .mobile-page button { cursor:pointer; }
 .mobile-page button:disabled { opacity:.45;cursor:default; }
-.mobile-page-primary { display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 16px;border:0;border-radius:22px;background:var(--cyan);color:var(--extension-accent-foreground, var(--base));font-size:var(--text-14)!important;font-weight:650!important; }
+.mobile-page-primary { display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 16px;border:0;border-radius:22px;background:var(--cyan);color:var(--base);font-size:var(--text-14)!important;font-weight:650!important; }
 .mobile-page-header .mobile-page-primary { min-height:36px;padding:6px 13px;background:transparent;color:var(--cyan); }
 .mobile-editor { display:grid;gap:20px; }
 .mobile-track-preview { display:flex;align-items:center;gap:16px;margin:4px 0 8px;min-width:0; }
@@ -188,7 +188,7 @@
 .sleep-timer-notice div { flex: 1; display: grid; gap: 3px; }
 .sleep-timer-notice small { color: var(--muted); font-size: var(--text-12); }
 .sleep-timer-notice button, .sleep-timer-settings button { min-height: 40px; border: 0; border-radius: 10px; padding: 6px 10px; color: var(--ink); background: var(--line); font-size: var(--text-14); }
-.sleep-timer-notice button:last-of-type, .sleep-timer-settings .mobile-page-primary { background: var(--cyan); color: var(--extension-accent-foreground, var(--base)); }
+.sleep-timer-notice button:last-of-type, .sleep-timer-settings .mobile-page-primary { background: var(--cyan); color: var(--base); }
 .sleep-timer-backdrop { z-index: 250; }
 .sleep-timer-settings { width: min(100%, 400px); padding: 18px; border-radius: 20px; background: var(--panel); }
 .sleep-timer-settings header, .sleep-timer-settings footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

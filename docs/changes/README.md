@@ -13,12 +13,10 @@
 ```
 
 - `kind` 可用 `added`、`changed`、`fixed`、`internal`。CI、文档和重构等协作信息可记为 `internal`。
-- `platforms` 用 `website/releases.json` 的安装包 ID。共享改动用 `["all"]`，同时影响车机双架构用 `android-large` 与 `android-large-armv7` 两个 ID。
-- `summary` 是用户能读懂的一行纯文本，最多 120 字和 360 UTF-8 字节。`detail` 和 `pr` 可选，用于 GitHub 与 Gitee 详细说明。
+- `platforms` 用 [校验脚本](../../scripts/release_changelog.py) 中的安装包 ID。共享改动用 `["all"]`，同时影响车机双架构用 `android-large` 与 `android-large-armv7` 两个 ID。
+- `summary` 是用户能读懂的一行纯文本，最多 120 字和 360 UTF-8 字节。`detail` 和 `pr` 可选。
 - 文件名是稳定的变更标识。发布后可保留原文件。后续用户可见改动使用新文件，避免旧改动再次出现。
 
-合并 PR 或直接向主分支提交时，把更新日志放在同一批代码里。内部维护同样记录。发布检查会逐平台比较当前提交和该端上次发布时的源码，把待发布改动写到 GitHub Actions 的运行摘要。
+合并 PR 或直接向主分支提交时，把更新日志放在同一批代码里。内部维护同样记录。GitHub Actions 会校验记录格式。
 
-本机可以运行 `python3 scripts/release_changelog.py --check` 校验格式，或用 `--pending` 查看当前已提交源码的待发布记录。
-
-发布准备及应用内更新见[应用内更新](../APPLICATION_UPDATES.md#生成发布说明)。
+本机可以运行 `python3 scripts/release_changelog.py --check` 校验格式。

@@ -1,6 +1,8 @@
 # 外部歌单匹配：方案与验证
 
-自动导入使用 `externalSongMatch.ts` 的 `rankImportSongCandidates` 和 `playlistImportModel.ts` 的 `chooseImportMatch`，共享 `songIdentity.ts` 的来源／候选识别。原始歌曲、绑定、迁移和同步的当前规范见 [导入条目与换源](PLAYLIST_MATCHING_SYNC.md)，识别规则见 [共用歌曲识别](SONG_RECOGNITION.md)。分数不是“正确概率”。
+自动导入使用 `externalSongMatch.ts` 的 `rankImportSongCandidates` 和 `playlistImportModel.ts` 的 `chooseImportMatch`，共享 `songIdentity.ts` 的来源／候选识别。分数不是“正确概率”。 [共用歌曲识别](SONG_RECOGNITION.md)
+
+`ImportedEntry` 以歌单和原始序号识别导入歌曲。所选 B 站视频可以更换，播放、历史、喜欢、下载和歌词仍按 BVID 与 CID 查找。原始歌曲资料用于当前导入条目的展示和匹配。后台匹配在事务内检查账号会话及条目版本，防止覆盖更新的手动选择。 [导入条目仓储](../src-tauri/src/infrastructure/repositories/imported_entries.rs)
 
 当前版本直接保存一个匹配结果，手动查找使用正常 B 站分页搜索，不受原歌曲资格过滤。已匹配歌曲在歌单菜单中「更换视频」，缺项集中到「补全未匹配」；未匹配清单通过稳定条目同步。下文原型评分、旧本机档案和候选界面记录属于历史实验，不是当前数据协议。
 

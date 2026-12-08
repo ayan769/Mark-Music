@@ -4,24 +4,20 @@ import {useLocateCurrentRow} from '../shared/useLocateCurrentRow'
 import {ThemeControlIcon} from '../shared/ThemeControlIcon'
 import {dispatchBack} from '../shared/overlayStack'
 import {usePageMotion} from '../shared/pageMotion'
-import {useUpdateStore} from '../services/updates'
 import {useVisibilityRules} from '../services/contentVisibility'
 import {accountQueryKey} from '../services/queryKeys'
 import {CopyPlaybackDiagnostics, PlaybackErrorText} from '../features/player/PlaybackError'
-import {FeedbackProvider} from '../features/settings/FeedbackSettings'
 import {LargeDownloadDialogHost} from './DownloadDialog'
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
-import {AlertCircle, ArrowLeft, Cloud, Download, Heart, Home, Library, ListMusic, Play, Search, Settings, Trash2} from '../shared/icons'
+import {ArrowLeft, Download, Heart, Home, Library, ListMusic, Play, Search, Settings, Trash2, UserRound} from '../shared/icons'
 import type {Track} from '../domain/track'
 import {Artwork} from '../shared/Artwork'
 import {captureBookmark, restoreView, type FocusBookmark} from './navigation'
 import {LargeKeyboardBar, dismissLargeKeyboard} from './keyboard'
 import {commandErrorMessage, listPlaylists, listRecentTracks, saveLibraryTrack, toggleStoredFavorite} from '../services/desktopApi'
 import {accountEpoch} from '../services/accountScope'
-import {hydrateVisibleTracks} from '../features/sync/librarySync'
-import {useSyncAttention} from '../services/syncAttention'
-import {useFeedbackUpdates} from '../services/feedbackUpdates'
+import {hydrateVisibleTracks} from '../app/libraryRefresh'
 import {startPlaybackOnLaunch, usePlayerStore} from '../features/player/playerStore'
 import {connectMediaSession} from '../features/player/mediaSession'
 import {controlMobileAudio} from '../features/player/mobileAudio'
@@ -38,42 +34,23 @@ import {HistoryDeleteDialog} from '../features/library/HistoryDeleteDialog'
 import {LargeTrackActions, type LinkedTrackActions} from './TrackActions'
 import {LargeOffline} from './Offline'
 import {currentDisplayVersion} from '../shared/version'
-import {PluginSettings} from '../features/settings/PluginSettings'
-import {ExtensionsSettings} from '../features/settings/ExtensionsSettings'
-import {ExtensionTools} from '../features/plugins/Contributions'
-import {EmbeddedExtensionPage} from '../features/plugins/EmbeddedExtensionPage'
-import {PluginPermissionDialog} from '../features/plugins/PluginPermissionDialog'
-import {dismissEmbeddedView, useEmbeddedExtensionView} from '../features/plugins/embeddedView'
 
 type ReturnPoint = {route: Route; scroll: number; focus?: FocusBookmark}
 export function LargeScreenApp() {
   useVisibilityRules()
-  const updateAvailable = useUpdateStore(s => s.result?.status === 'available')
-  const feedbackUnread = useFeedbackUpdates(state => state.unreadIds.size > 0)
   const [filters, setFilters] = useState<Record<string, string>>({}),
     [searchKind, setSearchKind] = useState<'video' | 'creator'>('video')
   const [route, setRoute] = useState<Route>({kind: 'home'}),
     [tab, setTab] = useState<LibraryTab>('playlists'),
     [query, setQuery] = useState('')
-  const [feedbackLoginRequested, requestFeedbackLogin] = useState(false)
-  useEffect(() => {
-    if (route.kind === 'settings' && feedbackLoginRequested) requestFeedbackLogin(false)
-  }, [route.kind, feedbackLoginRequested])
   const history = useRef<ReturnPoint[]>([]),
     main = useRef<HTMLElement>(null),
     restore = useRef<ReturnPoint | undefined>(undefined),
     initialFocus = useRef(false)
   const pageMotion = useRef<'back' | 'player' | undefined>(undefined)
-  const embeddedView = useEmbeddedExtensionView(state => state.current)
-  const embeddedBack = useRef<HTMLButtonElement>(null)
-  useLayoutEffect(() => {
-    if (embeddedView) embeddedBack.current?.focus({preventScroll: true})
-  }, [embeddedView])
-  const pluginId = route.kind === 'extensions' ? route.pluginId : undefined
-  const pageKey = pluginId ? `plugin:${pluginId}` : route.kind === 'creator' || route.kind === 'collection' ? `${route.kind}:${route.item.bvid}` : route.kind === 'folder' ? `folder:${route.id}` : route.kind === 'playlist' ? `playlist:${route.playlist.id}` : route.kind
-  const extensionsDetail = route.kind === 'extensions' || route.kind === 'plugin-settings'
-  const pageDepth = pluginId ? 2 : extensionsDetail || ['creator', 'collection', 'folder', 'playlist', 'player'].includes(route.kind) ? 1 : 0
-  usePageMotion(main, pageKey, pageDepth, false, pageMotion, !embeddedView)
+  const pageKey = route.kind === 'creator' || route.kind === 'collection' ? `${route.kind}:${route.item.bvid}` : route.kind === 'folder' ? `folder:${route.id}` : route.kind === 'playlist' ? `playlist:${route.playlist.id}` : route.kind
+  const pageDepth = ['creator', 'collection', 'folder', 'playlist', 'player'].includes(route.kind) ? 1 : 0
+  usePageMotion(main, pageKey, pageDepth, false, pageMotion)
   const [queueOpen, setQueueOpen] = useState(false),
     [menu, setMenu] = useState<{track: Track; playlistId?: string; queue?: boolean; recent?: boolean; visibilityScope?: string; replaceVideo?: () => void; linked?: LinkedTrackActions}>(),
     [sleep, setSleep] = useState(false)
@@ -82,14 +59,12 @@ export function LargeScreenApp() {
     queue = usePlayerStore(s => s.queue)
   const playbackError = usePlayerStore(s => s.error)
   const playbackFailed = usePlayerStore(s => s.status === 'error')
-  const attention = useSyncAttention(s => s.library || s.statistics),
-    [message, setMessage] = useState(''),
+  const [message, setMessage] = useState(''),
     [actionError, setActionError] = useState('')
   const client = useQueryClient(),
     toggling = useRef(false)
   const navigate = useCallback(
     (next: Route) => {
-      dismissEmbeddedView(false)
       const shell = main.current?.closest<HTMLElement>('.large-shell')
       history.current.push({route, scroll: main.current?.scrollTop || 0, focus: shell ? captureBookmark(shell) : undefined})
       pageMotion.current = next.kind === 'player' ? 'player' : undefined
@@ -100,10 +75,6 @@ export function LargeScreenApp() {
     [route]
   )
   const back = useCallback(() => {
-    if (useEmbeddedExtensionView.getState().current) {
-      dismissEmbeddedView()
-      return true
-    }
     if (route.kind === 'search' && query) {
       setQuery('')
       setSearchKind('video')
@@ -170,11 +141,11 @@ export function LargeScreenApp() {
       void client.invalidateQueries({queryKey: accountQueryKey('home-recent')})
     }
     window.addEventListener('bilimusic-account-changing', changed)
-    window.addEventListener('bilimusic-sync-status', status)
+    window.addEventListener('bilimusic-library-refresh-status', status)
     window.addEventListener('bilimusic-recent-changed', recent)
     return () => {
       window.removeEventListener('bilimusic-account-changing', changed)
-      window.removeEventListener('bilimusic-sync-status', status)
+      window.removeEventListener('bilimusic-library-refresh-status', status)
       window.removeEventListener('bilimusic-recent-changed', recent)
     }
   }, [client])
@@ -251,15 +222,10 @@ export function LargeScreenApp() {
   const activePlaylist = route.kind === 'playlist' ? route.playlist : route.kind === 'player' ? route.previewFrom : undefined
   const filterKey = route.kind === 'folder' ? `folder:${route.id}` : activePlaylist ? `playlist:${activePlaylist.id}` : route.kind === 'collection' ? `collection:${route.item.bvid}` : `library:${tab}`
   const filterState: [string, (value: string) => void] = [filters[filterKey] || '', value => setFilters(previous => ({...previous, [filterKey]: value}))]
-  const active = extensionsDetail ? 'settings' : ['playlist', 'folder', 'collection', 'creator'].includes(route.kind) ? 'library' : route.kind
+  const active = ['playlist', 'folder', 'collection', 'creator'].includes(route.kind) ? 'library' : route.kind
   return (
-    <FeedbackProvider
-      onLogin={() => {
-        if (route.kind !== 'settings') navigate({kind: 'settings'})
-        requestFeedbackLogin(true)
-      }}
-    >
-      <div onSubmitCapture={dismissLargeKeyboard} className={`large-shell${embeddedView ? '' : route.kind === 'player' ? ' player-open' : route.kind === 'home' ? ' home-open' : ''}`}>
+    <>
+      <div onSubmitCapture={dismissLargeKeyboard} className={`large-shell${route.kind === 'player' ? ' player-open' : route.kind === 'home' ? ' home-open' : ''}`}>
         <nav className="large-nav" aria-label="主导航">
           <button className="large-brand" aria-label="BiliMusic首页" onClick={() => navigate({kind: 'home'})}>
             <img src="/app-icon.png" alt="" />
@@ -279,31 +245,26 @@ export function LargeScreenApp() {
                 data-focus={`nav-${kind}`}
                 key={kind}
                 aria-current={active === kind ? 'page' : undefined}
-                aria-label={kind === 'settings' ? [title, attention && '同步需要处理', updateAvailable && '有新版本', feedbackUnread && '反馈有新进展'].filter(Boolean).join('，') : undefined}
                 onClick={() => {
-                  if (kind === 'settings' && extensionsDetail) back()
-                  else if (route.kind !== kind) navigate({kind})
-                  else if (embeddedView) dismissEmbeddedView()
+                  if (route.kind !== kind) navigate({kind})
                 }}
               >
                 <Icon />
                 <span>{title}</span>
-                {kind === 'settings' && (feedbackUnread || (updateAvailable && !attention)) && <span className="update-nav-dot" data-alongside-warning={Boolean(attention) || undefined} aria-hidden="true" />}
-                {kind === 'settings' && attention && <AlertCircle className="large-attention" aria-hidden="true" />}
               </button>
             ))}
           </div>
           <small className="large-version">{currentDisplayVersion}</small>
         </nav>
-        <main ref={main} className={pluginId ? 'large-main plugin-detail-stage' : 'large-main'} hidden={Boolean(embeddedView)} aria-label="内容区">
-          {route.kind !== 'player' && route.kind !== 'search' && !extensionsDetail && (
+        <main ref={main} className="large-main" aria-label="内容区">
+          {route.kind !== 'player' && route.kind !== 'search' && (
             <div className="large-topbar">
               <button className="large-icon" aria-label="返回上一页" disabled={route.kind === 'home' && !history.current.length} onClick={() => back()}>
                 <ArrowLeft />
               </button>
-              <button className={attention ? 'large-sync attention' : 'large-sync'} onClick={() => navigate({kind: 'settings'})}>
-                {attention ? <AlertCircle /> : <Cloud />}
-                <span>{attention ? '同步待处理' : '账号与同步'}</span>
+              <button className="large-sync" onClick={() => navigate({kind: 'settings'})}>
+                <UserRound />
+                <span>账号设置</span>
               </button>
             </div>
           )}
@@ -327,32 +288,10 @@ export function LargeScreenApp() {
           {route.kind === 'creator' && <LargeCreator route={route} navigate={navigate} replace={setRoute} />}
           {route.kind === 'search' && <LargeSearch kind={searchKind} setKind={setSearchKind} query={query} setQuery={setQuery} navigate={navigate} onBack={back} />}
           {route.kind === 'offline' && <LargeOffline />}
-          {route.kind === 'settings' && <LargeSettings loginRequested={feedbackLoginRequested} onOpenExtensions={() => navigate({kind: 'extensions'})} onOpenPluginSettings={() => navigate({kind: 'plugin-settings'})} />}
-          {extensionsDetail && (
-            <>
-              <header className="recommendation-topbar large-recommendation-topbar">
-                <button type="button" className="large-icon" aria-label={pluginId ? '返回插件列表' : '返回设置'} onClick={back}>
-                  <ArrowLeft />
-                </button>
-                <h1>{route.kind === 'plugin-settings' ? '插件设置' : pluginId ? '插件详情' : '插件'}</h1>
-              </header>
-              {route.kind === 'plugin-settings' ? <PluginSettings /> : <ExtensionsSettings pluginId={pluginId} onOpenPlugin={id => navigate({kind: 'extensions', pluginId: id})} />}
-            </>
-          )}
+          {route.kind === 'settings' && <LargeSettings />}
           {route.kind === 'player' && <LargePlayer duplicatePreview={Boolean(route.previewFrom)} onSleep={() => setSleep(true)} onBack={() => back()} onQueue={() => setQueueOpen(true)} onFavorite={favoriteCurrent} onMore={showMenu} navigate={navigate} />}
         </main>
-        {embeddedView && (
-          <main className="large-main large-extension-page" aria-label={embeddedView.title}>
-            <header className="recommendation-topbar large-recommendation-topbar">
-              <button ref={embeddedBack} type="button" className="large-icon" data-focus="extension-page-back" aria-label="返回上一页" onClick={back}>
-                <ArrowLeft />
-              </button>
-              <h1 className="embedded-extension-heading">{embeddedView.title}</h1>
-            </header>
-            <EmbeddedExtensionPage key={embeddedView.view} view={embeddedView} blocked={queueOpen || sleep || Boolean(menu || historyDelete)} />
-          </main>
-        )}
-        {(route.kind !== 'player' || embeddedView) && (
+        {route.kind !== 'player' && (
           <footer className="large-dock">
             <button className="large-dock-song" data-focus="dock-song" disabled={!current} onClick={() => navigate({kind: 'player'})}>
               <Artwork variant="thumbnail" adaptAspect src={current?.coverUrl} />
@@ -367,7 +306,7 @@ export function LargeScreenApp() {
                 定时
               </button>
               <button onClick={() => setQueueOpen(true)} aria-label={`播放队列，${queue.length}首`}>
-                <ThemeControlIcon slot="queue">
+                <ThemeControlIcon>
                   <ListMusic />
                 </ThemeControlIcon>
                 <span>队列</span>
@@ -414,8 +353,6 @@ export function LargeScreenApp() {
           />
         )}
         <LargeDownloadDialogHost />
-        <ExtensionTools />
-        <PluginPermissionDialog />
         <LargeKeyboardBar />
         <LargeSleep open={sleep} onClose={() => setSleep(false)} />
         {route.kind !== 'player' && playbackError ? (
@@ -448,7 +385,7 @@ export function LargeScreenApp() {
           )
         )}
       </div>
-    </FeedbackProvider>
+    </>
   )
 }
 function LargeHome({navigate, onMore}: {readonly navigate: (r: Route) => void; readonly onMore: (t: Track) => void}) {

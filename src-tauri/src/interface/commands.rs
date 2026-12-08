@@ -2,8 +2,6 @@ use super::account::check_account_session;
 use crate::domain::track::SourceIdentity;
 use crate::infrastructure::database::Database;
 use crate::infrastructure::media_proxy::MediaProxy;
-#[cfg(any(not(feature = "external-desktop-plugins"), test))]
-use crate::infrastructure::providers::bilibili::FeedPage;
 pub(super) use crate::infrastructure::providers::bilibili::valid_bvid;
 use crate::infrastructure::providers::bilibili::{
     BilibiliProvider, CommentItem, CommentPage, DanmakuItem, PlaybackSource, ProviderError,
@@ -150,25 +148,27 @@ pub fn library_update_metadata(
 }
 
 #[tauri::command]
-pub fn library_history_presence(
+pub fn library_get_track(
     database: State<'_, Database>,
-    expected_account_session: String,
-) -> Result<crate::sync::HistoryPresence, CommandError> {
-    crate::sync::history_presence(&database, &expected_account_session)
-        .map_err(|error| CommandError::new("sync_error", error, true))
+    track_id: String,
+) -> Result<Option<crate::infrastructure::repositories::library::TrackRecord>, String> {
+    let c = database.0.lock().map_err(|_| "数据库正忙")?;
+    crate::infrastructure::repositories::library::LibraryRepository::get(&c, &track_id)
+        .map_err(|e| e.to_string())
 }
-
 #[tauri::command]
-pub async fn library_remove_history(
+pub fn library_remove_history(
     database: State<'_, Database>,
-    sync: State<'_, crate::sync::SyncState>,
     expected_account_session: String,
     track_ids: Vec<String>,
 ) -> Result<usize, CommandError> {
     validate_history_ids(&track_ids)?;
-    crate::sync::remove_history(&database, &sync, &track_ids, &expected_account_session)
-        .await
-        .map_err(|error| CommandError::new("sync_error", error, true))
+    crate::library_data::history_delete::remove_local(
+        &database,
+        &track_ids,
+        &expected_account_session,
+    )
+    .map_err(CommandError::database)
 }
 
 fn validate_history_ids(ids: &[String]) -> Result<(), CommandError> {
@@ -219,24 +219,6 @@ pub async fn bili_search(
             let _ = SearchHistoryRepository::record(&connection, keyword);
         }
     }
-    result.map_err(CommandError::bilibili)
-}
-
-#[cfg(any(not(feature = "external-desktop-plugins"), test))]
-#[tauri::command]
-pub async fn bili_personalized_feed(
-    provider: State<'_, BilibiliProvider>,
-    database: State<'_, Database>,
-    expected_account_session: String,
-    page: u32,
-) -> Result<FeedPage, CommandError> {
-    let check_session = || {
-        let connection = database.0.lock().map_err(CommandError::database)?;
-        check_account_session(&connection, &expected_account_session)
-    };
-    check_session()?;
-    let result = provider.personalized_feed(page).await;
-    check_session()?;
     result.map_err(CommandError::bilibili)
 }
 
@@ -504,7 +486,7 @@ pub async fn bili_video_parts(
         && crate::infrastructure::database::account_session(&connection).ok() == session
     {
         // Cache source names separately from user edits; never create history or favorites.
-        let _ = crate::sync::cache_source_titles(&connection, &detail);
+        let _ = crate::library_data::source_titles::save(&connection, &detail);
     }
     Ok(detail)
 }
@@ -1155,39 +1137,8 @@ pub(crate) fn validate_track(track: &TrackInput) -> Result<(), CommandError> {
 }
 
 #[tauri::command]
-pub async fn app_check_update(
-    app: tauri::AppHandle,
-    state: State<'_, crate::infrastructure::update_install::UpdateState>,
-) -> Result<crate::infrastructure::updates::UpdateRelease, CommandError> {
-    state.check(&app).await.map_err(CommandError::provider)
-}
-
-#[tauri::command]
-pub async fn app_open_download_page(app: tauri::AppHandle) -> Result<(), CommandError> {
-    open_external_page(&app, crate::infrastructure::updates::DOWNLOAD_PAGE).await
-}
-
-#[tauri::command]
-pub async fn app_open_release_notes(app: tauri::AppHandle) -> Result<(), CommandError> {
-    open_external_page(&app, crate::infrastructure::updates::RELEASE_NOTES_PAGE).await
-}
-
-#[tauri::command]
 pub async fn bili_open_verification_page(app: tauri::AppHandle) -> Result<(), CommandError> {
     open_external_page(&app, "https://www.bilibili.com/").await
-}
-
-#[tauri::command]
-pub async fn feedback_open_link(
-    app: tauri::AppHandle,
-    destination: &str,
-) -> Result<(), CommandError> {
-    let url = match destination {
-        "author" => "https://space.bilibili.com/295967580",
-        "website" => "https://bilimusic.cn/",
-        _ => return Err(CommandError::validation("未知的联系入口")),
-    };
-    open_external_page(&app, url).await
 }
 
 async fn open_external_page(app: &tauri::AppHandle, url: &'static str) -> Result<(), CommandError> {

@@ -23,12 +23,6 @@
 .collection-dialog-layer{z-index:260;padding:20px;background:#030c1466;backdrop-filter:blur(8px)}
 .collection-dialog{width:min(420px,100%);max-height:80dvh;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);box-shadow:0 16px 70px #0002}
 .collection-dialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.collection-dialog h3{margin:0;font-size:var(--text-17)}.collection-dialog p{color:var(--muted);overflow-wrap:anywhere;font-size:var(--text-13);line-height:1.7}
-.sync-track-repair-list { list-style:none; margin:12px 0 0; padding:0; max-height:40dvh; overflow:auto; overscroll-behavior:contain; }
-.sync-track-repair-list li { display:grid; gap:4px; padding:10px 2px; border-bottom:1px solid var(--line); font-size:var(--text-13); overflow-wrap:anywhere; }
-.sync-track-repair-list small { color:var(--muted); font-size:var(--text-12); }
-.collection-dialog.sync-track-repair footer { flex-wrap:wrap; }
-.sync-track-repair footer button { min-height:44px; }
-.sync-repair-backup { overflow-wrap:anywhere; }
 .collection-dialog input:where(:not([type=checkbox]):not([type=radio])){width:100%;background:var(--base);color:var(--ink);border:1px solid var(--line);padding:10px 12px;border-radius:9px;font:inherit;min-width:0}.collection-dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .collection-folder-options{display:grid;gap:3px;margin-bottom:12px}.collection-folder-options>button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:var(--text-13);cursor:pointer}.collection-folder-options>button span{flex:1}.collection-folder-options>button:hover{background:var(--panel-raised)}
 .collection-detail>header{display:flex;align-items:center;gap:16px;margin:20px 0}.collection-detail>header>.artwork{width:128px;height:72px;border-radius:10px;flex-shrink:0}.collection-detail>header>div{min-width:0;flex:1}.collection-detail h2{font-size:var(--text-22);overflow-wrap:anywhere;margin:0 0 8px}.collection-detail header p{color:var(--muted);font-size:var(--text-12);margin:0}.collection-detail header>.collection-bookmark{flex-shrink:0}
@@ -89,7 +83,6 @@
 .linked-folder .result-copy { min-width: 0; }
 .linked-folder-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 .linked-folder-title h2 { min-width: 0; overflow-wrap: anywhere; }
-.sync-label { color: var(--muted); font-size: var(--text-12); white-space: nowrap; }
 .linked-refresh-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; color: var(--muted); font-size: var(--text-12); }
 
 .video-parts-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; }
@@ -365,7 +358,7 @@
 [data-layout="large"] .linked-match-status .batch-match-progress { font-size:var(--text-rem-0-9); }
 
 /* A finite grid track lets a long dialog shrink inside the visible viewport. */
-.dialog-backdrop.dialog-scroll-layer,.extension-dialog-backdrop.dialog-scroll-layer {
+.dialog-backdrop.dialog-scroll-layer {
   top:var(--visible-top,0px);right:0;bottom:0;left:0;
   height:var(--visible-height,100vh);
   align-items:center;justify-items:center;grid-template-rows:minmax(0,1fr);

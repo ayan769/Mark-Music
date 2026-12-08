@@ -1,12 +1,10 @@
 import {useEffect, useState} from 'react'
-import {isTauri} from '@tauri-apps/api/core'
 import {accountEpoch} from '../../services/accountScope'
 import {readDiagnosticEnvironment, type DiagnosticEnvironment} from '../../services/diagnosticEnvironment'
 import {currentDisplayVersion} from '../../shared/version'
 import type {Track} from '../../domain/track'
 import {isLargeScreen} from '../../services/platform'
 import {DiagnosticsViewer} from '../settings/DiagnosticsSettings'
-import {useOpenFeedback} from '../settings/feedbackEntry'
 import {copyText} from '../../shared/copyText'
 import {playbackDiagnosticText, playbackIssueSummary, type PlaybackIssue} from './playbackIssue'
 
@@ -19,8 +17,7 @@ export function PlaybackErrorText({issue}: {readonly issue: PlaybackIssue}) {
   )
 }
 
-export function CopyPlaybackDiagnostics({issue, track, codecs, beforeFeedback}: {readonly issue: PlaybackIssue; readonly track?: Track | null; readonly codecs?: string; readonly beforeFeedback?: () => Promise<boolean>}) {
-  const openFeedback = useOpenFeedback()
+export function CopyPlaybackDiagnostics({issue, track, codecs}: {readonly issue: PlaybackIssue; readonly track?: Track | null; readonly codecs?: string}) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState('')
   const [environment, setEnvironment] = useState<DiagnosticEnvironment>()
@@ -35,12 +32,6 @@ export function CopyPlaybackDiagnostics({issue, track, codecs, beforeFeedback}: 
     }
   }, [])
   const key = JSON.stringify([issue.stage, issue.code, track?.id, codecs, issue.occurredAt])
-  const feedback = async () => {
-    const epoch = accountEpoch()
-    if (beforeFeedback && !(await beforeFeedback())) return
-    if (epoch !== accountEpoch()) return
-    openFeedback({operation: issue.diagnostic?.operation, title: playbackIssueSummary(issue)})
-  }
   const copy = async () => {
     if (!environment) return
     const epoch = accountEpoch()
@@ -62,11 +53,6 @@ export function CopyPlaybackDiagnostics({issue, track, codecs, beforeFeedback}: 
   }
   return (
     <>
-      {isTauri() && (
-        <button type="button" onClick={() => void feedback()}>
-          反馈此问题
-        </button>
-      )}
       <button type="button" disabled={!environment} onClick={() => void copy()}>
         {copied === key ? '已复制' : copied === `failed:${key}` ? '复制失败，重试' : '复制诊断'}
       </button>

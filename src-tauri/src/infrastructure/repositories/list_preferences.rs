@@ -1,5 +1,4 @@
 //! Small per-list view preferences. No materialized song ordering is uploaded.
-use crate::sync::model::{Snapshot, text};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -134,63 +133,6 @@ pub(super) fn save_in_transaction(c: &Connection, changes: &[Preference]) -> Res
     Ok(())
 }
 
-pub fn export(c: &Connection, snapshot: &mut Snapshot) -> Result<(), String> {
-    let mut q = c
-        .prepare("SELECT entity,display_rank,sort_rule FROM list_preferences")
-        .map_err(|e| e.to_string())?;
-    for row in q
-        .query_map([], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, Option<String>>(1)?,
-                r.get::<_, Option<String>>(2)?,
-            ))
-        })
-        .map_err(|e| e.to_string())?
-    {
-        let (id, rank, rule) = row.map_err(|e| e.to_string())?;
-        if matches!(id.as_str(), "view:favorites" | "view:saved") {
-            snapshot
-                .records
-                .entry(id.clone())
-                .or_insert_with(|| crate::sync::model::Record {
-                    kind: "view".into(),
-                    fields: std::collections::BTreeMap::from([(
-                        "id".into(),
-                        id.strip_prefix("view:").unwrap().into(),
-                    )]),
-                });
-        }
-        if let Some(r) = snapshot.records.get_mut(&id) {
-            if let Some(rank) = rank {
-                r.fields.insert("displayRank".into(), rank.into());
-            }
-            if let Some(rule) = rule {
-                r.fields.insert("sortRule".into(), rule.into());
-            }
-        }
-    }
-    Ok(())
-}
-pub fn apply(c: &Connection, s: &Snapshot) -> rusqlite::Result<()> {
-    c.execute("DELETE FROM list_preferences", [])?;
-    for (entity, r) in &s.records {
-        let rank = text(r, "displayRank");
-        let rule = text(r, "sortRule");
-        if !rank.is_empty() || !rule.is_empty() {
-            c.execute(
-                "INSERT INTO list_preferences VALUES(?1,?2,?3)",
-                params![
-                    entity,
-                    if rank.is_empty() { None } else { Some(rank) },
-                    if rule.is_empty() { None } else { Some(rule) }
-                ],
-            )?;
-        }
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,7 +142,6 @@ mod tests {
         crate::infrastructure::migrations::migrate(&c).unwrap();
         c.execute("INSERT INTO playlists(id,name) VALUES('p','')", [])
             .unwrap();
-        assert!(crate::sync::storage::export(&c, "42", false).is_err());
         let change = Preference {
             entity: "playlist:p".into(),
             display_rank: None,
@@ -219,128 +160,6 @@ mod tests {
         assert_eq!(
             read(&c).unwrap()["preferences"][0]["sortRule"],
             "plays:desc"
-        );
-    }
-
-    #[test]
-    fn play_count_view_is_local_and_survives_sync_without_breaking_older_rule_validation() {
-        let c = Connection::open_in_memory().unwrap();
-        crate::infrastructure::migrations::migrate(&c).unwrap();
-        save(
-            &c,
-            &[Preference {
-                entity: "view:favorites".into(),
-                sort_rule: Some("name:asc".into()),
-                display_rank: None,
-            }],
-        )
-        .unwrap();
-        save(
-            &c,
-            &[Preference {
-                entity: "view:favorites".into(),
-                sort_rule: Some("plays:desc".into()),
-                display_rank: None,
-            }],
-        )
-        .unwrap();
-        c.execute(
-            "INSERT INTO sync_info VALUES('source-plays:BV1GFRFBREe6','0')",
-            [],
-        )
-        .unwrap();
-        let snapshot = crate::sync::storage::export(&c, "42", false).unwrap();
-        assert_eq!(
-            snapshot.records["view:favorites"].fields["sortRule"],
-            "name:asc"
-        );
-        assert!(!valid_rule("plays:desc"));
-        assert!(
-            !serde_json::to_string(&snapshot)
-                .unwrap()
-                .contains("source-plays")
-        );
-        crate::sync::storage::apply(&c, &snapshot, false).unwrap();
-        let view = read(&c).unwrap();
-        assert_eq!(view["preferences"][0]["sortRule"], "plays:desc");
-        assert_eq!(view["playCounts"]["BV1GFRFBREe6"], 0);
-        save(
-            &c,
-            &[Preference {
-                entity: "view:favorites".into(),
-                sort_rule: Some("date:desc".into()),
-                display_rank: None,
-            }],
-        )
-        .unwrap();
-        assert_eq!(read(&c).unwrap()["preferences"][0]["sortRule"], "date:desc");
-    }
-    #[test]
-    fn virtual_views_and_preferences_round_trip_without_creating_playlists_or_song_positions() {
-        let c = Connection::open_in_memory().unwrap();
-        crate::infrastructure::migrations::migrate(&c).unwrap();
-        save(
-            &c,
-            &[Preference {
-                entity: "view:favorites".into(),
-                display_rank: None,
-                sort_rule: Some("name:desc".into()),
-            }],
-        )
-        .unwrap();
-        let snapshot = crate::sync::storage::export(&c, "42", false).unwrap();
-        assert!(snapshot.records.contains_key("view:favorites"));
-        let target = Connection::open_in_memory().unwrap();
-        crate::infrastructure::migrations::migrate(&target).unwrap();
-        crate::sync::storage::apply(&target, &snapshot, false).unwrap();
-        assert_eq!(
-            target
-                .query_row(
-                    "SELECT sort_rule FROM list_preferences WHERE entity='view:favorites'",
-                    [],
-                    |r| r.get::<_, String>(0)
-                )
-                .unwrap(),
-            "name:desc"
-        );
-        assert_eq!(
-            target
-                .query_row("SELECT COUNT(*) FROM playlists", [], |r| r.get::<_, i64>(0))
-                .unwrap(),
-            0
-        );
-        assert!(
-            save(
-                &c,
-                &[Preference {
-                    entity: "view:favorites".into(),
-                    display_rank: None,
-                    sort_rule: Some("invalid".into())
-                }]
-            )
-            .is_err()
-        );
-        save(
-            &c,
-            &[Preference {
-                entity: "collection:BV1GFRFBREe6".into(),
-                display_rank: None,
-                sort_rule: Some("source:desc".into()),
-            }],
-        )
-        .unwrap();
-        let local_view = crate::sync::storage::export(&c, "42", false).unwrap();
-        assert!(!local_view.records.contains_key("collection:BV1GFRFBREe6"));
-        assert!(
-            save(
-                &c,
-                &[Preference {
-                    entity: "playlist:deleted".into(),
-                    display_rank: None,
-                    sort_rule: Some("name:asc".into())
-                }]
-            )
-            .is_err()
         );
     }
 }

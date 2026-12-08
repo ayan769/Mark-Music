@@ -21,9 +21,6 @@ type Props = {
   readonly error: string
   readonly warning: string
   readonly candidates: LyricCandidate[]
-  readonly sources: readonly {key: string; title: string}[]
-  readonly activeSource: string
-  readonly onSource: (provider: string) => void
   readonly stored: StoredLyrics | null
   readonly onSearch: () => Promise<void>
   readonly onChoose: (candidate: LyricCandidate, updateMetadata: boolean) => Promise<void>
@@ -59,8 +56,7 @@ export function LyricsChooser(p: Props) {
     </LyricMatchActions>
   )
   const builtInLabels = {all: '全部平台', netease: '网易云', qq: 'QQ 音乐', lrclib: 'LRCLIB'} as const
-  const source = p.sources.find(item => item.key === p.activeSource)
-  const candidates = p.candidates.filter(candidate => Boolean(source) || platform === 'all' || candidate.provider === platform)
+  const candidates = p.candidates.filter(candidate => platform === 'all' || candidate.provider === platform)
   const tools = (
     <div className="lyrics-lookup-tools">
       <ActionMenu
@@ -68,7 +64,7 @@ export function LyricsChooser(p: Props) {
         icon={
           <>
             <ListFilter size={16} />
-            <span>{source?.title ?? builtInLabels[platform]}</span>
+            <span>{builtInLabels[platform]}</span>
           </>
         }
         sheet
@@ -79,29 +75,14 @@ export function LyricsChooser(p: Props) {
               <button
                 key={value}
                 role="menuitemradio"
-                aria-checked={!source && platform === value}
+                aria-checked={platform === value}
                 onClick={() => {
-                  if (source) p.onSource('')
                   setPlatform(value)
                   close()
                 }}
               >
                 {builtInLabels[value]}
-                {!source && platform === value && <Check size={16} />}
-              </button>
-            ))}
-            {p.sources.map(item => (
-              <button
-                key={item.key}
-                role="menuitemradio"
-                aria-checked={source?.key === item.key}
-                onClick={() => {
-                  p.onSource(item.key)
-                  close()
-                }}
-              >
-                {item.title}
-                {source?.key === item.key && <Check size={16} />}
+                {platform === value && <Check size={16} />}
               </button>
             ))}
           </>

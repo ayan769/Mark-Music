@@ -10,7 +10,7 @@ use crate::{
             lyrics::SaveLyricsInput,
         },
     },
-    sync::visibility,
+    library_data::visibility,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
@@ -638,7 +638,7 @@ mod tests {
         infrastructure::{
             database::account_session, migrations::migrate, repositories::lyrics::LyricsRepository,
         },
-        sync::causal::{Candidate, Cell, Context, Dot, Register},
+        library_data::causal::{Candidate, Cell, Context, Dot, Register},
     };
 
     const FOLDER: i64 = 42;

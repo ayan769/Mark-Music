@@ -115,22 +115,16 @@ def overlay():
     for name in ('src', 'build.rs', 'icons'):
         link(ROOT / 'src-tauri' / name, APP / name)
     link(ROOT / 'src', APP.parent / 'src')
-    link(ROOT / 'packages/plugin-sdk', APP.parent / 'packages/plugin-sdk')
     link(BASE / 'frontend', APP.parent / 'dist')
     manifest = (ROOT / 'src-tauri/Cargo.toml').read_text()
     # Preserve all common dependencies from the authoritative manifest. Platform
     # dependency tables are irrelevant to this OHOS-only overlay.
     common, rest = manifest.split('[target.', 1)
-    common = re.sub(r'^tauri-plugin-(dialog|notification|opener) = .*\n', '', common, flags=re.M)
+    common = re.sub(r'^tauri-plugin-(dialog|opener) = .*\n', '', common, flags=re.M)
     common = common.replace('features = ["macos-private-api"]', 'features = []')
-    plugins = [re.search(rf'^{name} = .+$', rest, re.M) for name in ('rquickjs', 'image', 'percent-encoding')]
-    if not all(plugins):
-        raise RuntimeError('The shared manifest lacks dependencies of the OHOS plugin host')
     profiles = '[profile.release]' + rest.split('[profile.release]', 1)[1].split('[patch.crates-io]', 1)[0]
     common += 'napi-ohos = { version = "1.2", features = ["tokio_rt"] }\nnapi-derive-ohos = "1.2"\n'
     common += f'tauri-plugin-ohos-player = {{ path = {json.dumps(str(ROOT / "native/ohos-player"))} }}\n'
-    common += "\n[target.'cfg(target_env = \"ohos\")'.dependencies]\n" + '\n'.join(dep.group() for dep in plugins) + '\n'
-    common += f'wry = {{ path = {json.dumps(str(SOURCES / "wry"))} }}\n'
     patches = '\n[patch.crates-io]\n'
     for name in ('tauri', 'tauri-build', 'tauri-codegen', 'tauri-macros', 'tauri-utils', 'tauri-runtime', 'tauri-runtime-wry'):
         patches += f'{name} = {{ path = {json.dumps(str(SOURCES / "tauri/crates" / name))} }}\n'
@@ -178,8 +172,9 @@ def prepare_hap():
     for media in (project / 'AppScope/resources/base/media', entry / 'src/main/resources/base/media'):
         shutil.copy2(HAP_ICON, media / 'app_icon.png')
     ets = entry / 'src/main/ets/entryability'
+    for obsolete in ('PluginPages.ets', 'WebDAV.ets', 'NeteaseLogin.ets'):
+        (ets / obsolete).unlink(missing_ok=True)
     shutil.copy2(ROOT / 'platforms/ohos/EntryAbility.ets', ets / 'EntryAbility.ets')
-    shutil.copy2(ROOT / 'platforms/ohos/PluginPages.ets', ets / 'PluginPages.ets')
     shutil.copy2(ROOT / 'platforms/ohos/code-linter.json5', project / 'code-linter.json5')
     shutil.copy2(ROOT / 'native/ohos-player/ohos/PlayerPlugin.ets', ets / 'PlayerPlugin.ets')
     (ets / 'NativeQueue.ets').write_text((ROOT / 'native/ohos-player/ohos/NativeQueue.ets').read_text().replace('../../../src/domain/shuffle', './Shuffle'))
@@ -188,8 +183,6 @@ def prepare_hap():
     shutil.copy2(ROOT / 'native/ohos-player/ohos/OutputGain.ets', ets / 'OutputGain.ets')
     shutil.copy2(ROOT / 'native/ohos-player/ohos/Artwork.ets', ets / 'Artwork.ets')
     shutil.copy2(ROOT / 'native/ohos-player/ohos/LocalBackup.ets', ets / 'LocalBackup.ets')
-    shutil.copy2(ROOT / 'native/ohos-player/ohos/WebDAV.ets', ets / 'WebDAV.ets')
-    shutil.copy2(ROOT / 'native/ohos-player/ohos/NeteaseLogin.ets', ets / 'NeteaseLogin.ets')
     native_types = entry / 'src/main/cpp/types/libbilimusic_lib'
     native_types.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / 'platforms/ohos/native.d.ts', native_types / 'Index.d.ts')

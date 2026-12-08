@@ -110,7 +110,7 @@ export default tseslint.config(
     }
   },
   {
-    // Tests, scripts, the website build and the shared sync package all run
+    // Tests and scripts run
     // under Node; the browser globals cover service workers in `public/`.
     files: ['**/*.{js,mjs,cjs,ts}'],
     ignores: ['src/**'],
@@ -132,7 +132,7 @@ export default tseslint.config(
   {
     // Browser code outside the React bundle still needs the DOM-sink rules;
     // the dynamic `import()` in Node tests and build scripts does not.
-    files: ['public/**/*.js', 'website/public/**/*.js'],
+    files: ['public/**/*.js'],
     plugins: {'no-unsanitized': noUnsanitized},
     rules: {...noUnsanitized.configs.recommended.rules}
   },
@@ -161,7 +161,7 @@ export default tseslint.config(
     // Integration tests evaluate the bundled store with `new Function` and run
     // throwaway HTTP/SQLite fixtures on 127.0.0.1; those are the harness, not
     // production code paths.
-    files: ['tests/**/*.mjs', 'website/test/**/*.mjs'],
+    files: ['tests/**/*.mjs'],
     rules: {
       'security/detect-eval-with-expression': 'off',
       'security/detect-non-literal-require': 'off',

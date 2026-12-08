@@ -239,19 +239,9 @@
 .listening-song-duration .listening-song-time { flex:none;font-size:var(--text-11-5);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums; }
 
 /* Sync status footer & explanation */
-.listening-sync { display:flex;align-items:center;gap:12px;padding:14px 16px;margin-top:22px;border:1px solid var(--line);border-radius:14px;background:var(--panel-raised); }
-:root[data-theme="light"] .listening-sync { background:var(--panel); }
-.listening-sync-icon { display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--cyan) 12%,transparent);color:var(--cyan);flex:none; }
-.listening-sync>div { display:grid;gap:3px;flex:1;min-width:0; }
-.listening-sync strong { font-size:var(--text-13);font-weight:600; }
-.listening-sync small { font-size:var(--text-11-5);color:var(--muted);line-height:1.5; }
-.listening-sync button { display:flex;align-items:center;gap:5px;min-height:36px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--cyan) 28%,transparent);border-radius:9px;background:color-mix(in srgb,var(--cyan) 10%,transparent);color:var(--cyan);font-size:var(--text-12);font-weight:600;cursor:pointer; }
-.listening-sync button:disabled { opacity:.5;cursor:default; }
 .listening-explanation { margin-top:14px;color:var(--muted);font-size:var(--text-11-5);line-height:1.75; }
 .listening-explanation summary { display:flex;align-items:center;gap:6px;width:max-content;cursor:pointer; }
 .listening-explanation p { margin:8px 0 0; }
-.listening-sync-preference { padding:6px 0;border:0;background:transparent;color:var(--muted);font-size:var(--text-12);cursor:pointer; }
-.listening-sync-preference:hover { color:var(--ink); }
 .listening-empty,.listening-loading { display:grid;justify-items:center;gap:12px;padding:36px 16px;color:var(--muted);text-align:center; }
 .listening-empty>svg { color:var(--cyan); }
 .listening-empty strong { font-size:var(--text-14);font-weight:600;color:var(--ink); }

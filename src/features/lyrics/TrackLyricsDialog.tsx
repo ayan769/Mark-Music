@@ -10,7 +10,6 @@ import {rankLyricCandidates} from '../../services/musicMatchRanking'
 import {accountQueryKey} from '../../services/queryKeys'
 import {isMobile} from '../../services/platform'
 import {lyricSearchQuery, rememberLyricSearchQuery} from './lyricSearchQuery'
-import {searchPluginLyrics, useLyricProviders} from '../plugins/lyricProviders'
 import {LyricsChooser} from './LyricsChooser'
 import {saveTrackLyrics} from './saveTrackLyrics'
 
@@ -21,8 +20,6 @@ export function TrackLyricsDialog({track, stored: currentSelection, onClose, onS
   const {title, artist} = query
   const [manualOpen, setManualOpen] = useState(false),
     [manualText, setManualText] = useState('')
-  const providers = useLyricProviders()
-  const [source, setSource] = useState('')
   const [results, setResults] = useState<LyricCandidate[]>([])
   const [searched, setSearched] = useState(false),
     [loading, setLoading] = useState(false),
@@ -51,12 +48,6 @@ export function TrackLyricsDialog({track, stored: currentSelection, onClose, onS
     setError('')
     setSearchWarning('')
     try {
-      const provider = providers.find(item => item.key === source)
-      if (provider) {
-        const found = await searchPluginLyrics(provider, title.trim(), artist.trim(), track.durationSeconds)
-        if (applies()) setResults(rankLyricCandidates(found, title, artist, track.durationSeconds))
-        return
-      }
       const result = await searchLyrics(title.trim(), artist.trim() || undefined, true)
       if (applies()) {
         setResults(rankLyricCandidates(result.candidates, title, artist, track.durationSeconds))
@@ -139,17 +130,6 @@ export function TrackLyricsDialog({track, stored: currentSelection, onClose, onS
       error={error || (snapshot.error ? commandErrorMessage(snapshot.error) : '')}
       warning={warning}
       candidates={results}
-      sources={providers}
-      activeSource={providers.some(item => item.key === source) ? source : ''}
-      onSource={value => {
-        ++request.current
-        setSource(value)
-        setResults([])
-        setLoading(false)
-        setSearched(false)
-        setError('')
-        setSearchWarning('')
-      }}
       stored={stored}
       saving={saving}
       onSearch={search}

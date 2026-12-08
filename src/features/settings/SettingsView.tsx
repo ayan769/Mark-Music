@@ -1,39 +1,25 @@
 import {TextSizeSettings} from './TextSizeSettings'
-import {PluginThemeSetting} from './PluginThemeSetting'
-import {PluginIconThemeSetting} from './PluginIconThemeSetting'
 import {LocalDataSettings} from './LocalDataSettings'
 import {AutoMatchLinkedSetting} from './AutoMatchLinkedSetting'
-import {PluginSettingsEntry} from './PluginSettings'
-import {ExtensionSettingsEntry} from './ExtensionsSettings'
 import {LoudnessSettings} from './LoudnessSettings'
 import {SystemTitleLyricsSettings} from './SystemTitleLyricsSettings'
-import {accountQueryKey} from '../../services/queryKeys'
 import {WindowCloseSettings} from './WindowCloseSettings'
-import {useSyncAttention} from '../../services/syncAttention'
-import {TriangleAlert} from '../../shared/icons'
 import {ShortcutSettings} from './ShortcutSettings'
 import {FloatingLyricsSettings} from './FloatingLyricsSettings'
 import {DiagnosticsSettings} from './DiagnosticsSettings'
-import {FeedbackSettings} from './FeedbackSettings'
-import {UpdateSettings} from './UpdateSettings'
 import {PlaybackCacheSettings} from './PlaybackCacheSettings'
 import {ResumeSettings} from './ResumeSettings'
-import {SyncSettings} from '../sync/SyncSettings'
 import {isMobile, isIOS, isOHOS, isAndroid} from '../../services/platform'
 import {AndroidDownloadDestinationField} from '../downloads/AndroidDownloadDestination'
-import {Cloud, Download, FolderOpen, HardDrive, LoaderCircle, Moon, Sun} from '../../shared/icons'
+import {Download, FolderOpen, HardDrive, LoaderCircle, Moon, Sun} from '../../shared/icons'
 import {SettingsDisclosure} from './SettingsDisclosure'
 import {systemThemeSupported, useThemeStore} from '../../services/theme'
 import {ThemeSystemIcon} from '../../shared/ThemeSystemIcon'
 import {useEffect, useState} from 'react'
-import {useQuery} from '@tanstack/react-query'
 import {commandErrorMessage, inDesktopShell} from '../../services/desktopApi'
 import {chooseDownloadDirectory, getDownloadDirectory} from '../../services/settings'
-import {syncStatus} from '../../services/sync'
 
-export function SettingsView({embedded = false, onOpenExtensions, onOpenPluginSettings}: {readonly embedded?: boolean; readonly onOpenExtensions: () => void; readonly onOpenPluginSettings: () => void}) {
-  const runtimeAttention = useSyncAttention(state => state.library || state.statistics)
-  const reveal = useSyncAttention(state => state.reveal)
+export function SettingsView({embedded = false}: {readonly embedded?: boolean}) {
   const themePreference = useThemeStore(state => state.preference),
     setTheme = useThemeStore(state => state.setTheme),
     followsSystem = systemThemeSupported()
@@ -41,8 +27,6 @@ export function SettingsView({embedded = false, onOpenExtensions, onOpenPluginSe
   const [downloadDirectory, setDownloadDirectory] = useState('')
   const [loading, setLoading] = useState(true),
     [error, setError] = useState('')
-  const sync = useQuery({queryKey: accountQueryKey('sync-status'), queryFn: syncStatus, enabled: inDesktopShell, retry: false})
-  const attention = runtimeAttention || (sync.data?.trackRepair || sync.data?.localError || sync.data?.importError || sync.data?.visibilityError || sync.data?.chaptersError || sync.data?.favoriteOrderError || sync.error ? '同步待处理' : '')
   useEffect(() => {
     if (!desktopDownloadDirectory) return
     void getDownloadDirectory()
@@ -96,15 +80,6 @@ export function SettingsView({embedded = false, onOpenExtensions, onOpenPluginSe
             </div>
           </div>
           <TextSizeSettings />
-          <PluginThemeSetting />
-          <PluginIconThemeSetting />
-        </div>
-      </section>
-      <section className="settings-group" aria-labelledby="settings-features">
-        <h3 id="settings-features">功能</h3>
-        <div className="settings-group-body">
-          <ExtensionSettingsEntry onOpen={onOpenExtensions} />
-          <PluginSettingsEntry onOpen={onOpenPluginSettings} />
         </div>
       </section>
       <section className="settings-group" aria-labelledby="settings-playback">
@@ -123,14 +98,6 @@ export function SettingsView({embedded = false, onOpenExtensions, onOpenPluginSe
         <div className="settings-group-body">
           <LocalDataSettings />
           <AutoMatchLinkedSetting />
-          <SettingsDisclosure
-            icon={attention ? <TriangleAlert className="sync-warning-icon" /> : <Cloud />}
-            title={<span className="sync-entry-title">云同步{attention && <span className="sync-warning-label">待处理</span>}</span>}
-            reveal={reveal}
-            description={attention || (sync.data?.config.enabled ? `${sync.data.config.provider === 'cloud' ? 'BiliMusic 云' : '坚果云'} · 已开启` : sync.data?.config.initialized ? '已暂停' : '在不同设备间同步音乐资料与听歌统计')}
-          >
-            <SyncSettings embedded />
-          </SettingsDisclosure>
           <SettingsDisclosure icon={<HardDrive />} title="播放缓存" description="管理缓存容量，清理已听片段">
             <PlaybackCacheSettings embedded />
           </SettingsDisclosure>
@@ -165,9 +132,7 @@ export function SettingsView({embedded = false, onOpenExtensions, onOpenPluginSe
       <section className="settings-group" aria-labelledby="settings-about">
         <h3 id="settings-about">关于 BiliMusic</h3>
         <div className="settings-group-body">
-          <UpdateSettings />
           <DiagnosticsSettings />
-          <FeedbackSettings />
         </div>
       </section>
     </section>

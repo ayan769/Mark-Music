@@ -18,7 +18,6 @@ test('all application selects use the shared primitive', async () => {
 const whiteExceptions = new Map([
   ['src/styles/global.css', ['.qr-login>svg|qr quiet zone']],
   ['src/styles/controls.css', ['.qr-frame|qr quiet zone']],
-  ['src/styles/recommendations.css', ['.recommendation-qr-frame|qr quiet zone']],
   ['src/styles/components/imports.css', ['.bili-copy-switch>span|switch thumb']],
   ['src/styles/media-features.css', ['.auto-resume-switch > span::after|switch thumb', '.playback-setting-switch i|switch thumb']],
   ['src/large-screen/large-screen.css', ['.large-qr>svg|qr quiet zone']]
@@ -68,16 +67,10 @@ test('application glyphs import Lucide only through the shared icon layer', asyn
   }
 })
 
-test('hand-drawn UI glyphs are theme fallbacks except for Bilibili profile badges', async () => {
-  const fallbacks = new Map([
-    ['src/features/collections/CreatorFolderArtwork.tsx', 'folderPatterns[index].slot'],
-    ['src/shared/ThemeSystemIcon.tsx', '"theme-system"']
-  ])
+test('hand-drawn UI glyphs live in shared icons or dedicated artwork components', async () => {
+  const artwork = new Set(['src/features/collections/CreatorFolderArtwork.tsx', 'src/shared/ThemeSystemIcon.tsx', 'src/features/account/ProfileBadges.tsx'])
   for (const [path, text] of await sources('src', /\.tsx?$/)) {
-    if (path === 'src/shared/icons.tsx' || path === 'src/features/account/ProfileBadges.tsx') continue
-    const hasSvg = /<svg\b/i.test(text)
-    if (fallbacks.has(path)) assert.ok(hasSvg && text.includes('<AppIcon name=') && text.includes(fallbacks.get(path)), path)
-    else assert.ok(!hasSvg, path)
+    if (path !== 'src/shared/icons.tsx' && !artwork.has(path)) assert.doesNotMatch(text, /<svg\b/i, path)
   }
 })
 

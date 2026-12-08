@@ -1,7 +1,6 @@
 import AVFoundation
 import MediaPlayer
 import MetricKit
-import Security
 import SwiftRs
 import Tauri
 import UIKit
@@ -61,18 +60,7 @@ struct QueueArgs: Decodable {
     let collectionPlayback: Bool?
 }
 
-struct SecretArgs: Decodable {
-    let key: String
-    let value: String?
-    let remove: Bool?
-}
-
 struct ExportArgs: Decodable { let paths: [String] }
-struct ExtensionClipboardArgs: Decodable {
-    let read: Bool
-    let type: String
-    let value: String?
-}
 
 struct ListenerArgs: Decodable { let event: String
     let handler: Channel
@@ -292,7 +280,6 @@ class PlayerPlugin: Plugin {
     private var interruptedByOtherMedia = false
     private let notificationLyrics = NotificationLyrics()
     private weak var webview: WKWebView?
-    private var neteaseLogin: NeteaseLoginViewController?
     private let artworkCache = NSCache<NSString, UIImage>()
     private var artworkTask: URLSessionDataTask?
     private var artworkURL: String?
@@ -1010,54 +997,6 @@ class PlayerPlugin: Plugin {
         }
     }
 
-    /// Only the Rust application calls this after checking the plugin grant and consent.
-    @objc public func extension_clipboard(_ invoke: Invoke) throws {
-        let args = try invoke.parseArgs(ExtensionClipboardArgs.self)
-        onMain {
-            invoke.resolve(ExtensionClipboard.perform(args))
-        }
-    }
-
-    /// The official login session is passed only to the Rust recommendation provider.
-    @objc public func netease_web_login(_ invoke: Invoke) {
-        onMain { [self] in
-            guard neteaseLogin == nil else { invoke.reject("网易云登录页已打开")
-                return
-            }
-            guard var presenter = webview?.window?.rootViewController else {
-                invoke.reject("无法打开网易云登录页")
-                return
-            }
-            while let presented = presenter.presentedViewController {
-                presenter = presented
-            }
-            guard presenter.viewIfLoaded?.window != nil, !presenter.isBeingDismissed else {
-                invoke.reject("请重新打开网易云登录页")
-                return
-            }
-            let login = NeteaseLoginViewController { [weak self] outcome in
-                self?.neteaseLogin = nil
-                switch outcome {
-                case let .authorized(cookies): invoke.resolve(cookies)
-                case .cancelled: invoke.resolve()
-                case .unavailable: invoke.reject("无法加载网易云登录页")
-                case .timedOut: invoke.reject("网易云登录等待超时，请重新打开登录页")
-                }
-            }
-            let navigation = UINavigationController(rootViewController: login)
-            navigation.modalPresentationStyle = .pageSheet
-            navigation.presentationController?.delegate = login
-            neteaseLogin = login
-            presenter.present(navigation, animated: true)
-        }
-    }
-
-    @objc public func cancel_netease_web_login(_ invoke: Invoke) {
-        onMain { [self] in
-            neteaseLogin?.cancel()
-            invoke.resolve()
-        }
-    }
 
     @objc public func lyrics(_ invoke: Invoke) throws {
         let args = try invoke.parseArgs(LyricsArgs.self)
@@ -1125,63 +1064,6 @@ class PlayerPlugin: Plugin {
                 "deviceModel": device.model
             ])
         }
-    }
-
-    @objc public func secret(_ invoke: Invoke) throws {
-        let args = try invoke.parseArgs(SecretArgs.self)
-        guard args.key.range(of: "^sync-[0-9]+-(cloud|webdav)$", options: .regularExpression) != nil
-        else { invoke.reject("无效的凭据标识")
-            return
-        }
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "app.bilimusic.sync",
-            kSecAttrAccount as String: args.key
-        ]
-        if args.remove == true {
-            let status = SecItemDelete(query as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else {
-                invoke.reject("无法删除同步凭据")
-                return
-            }
-            invoke.resolve()
-            return
-        }
-        if let value = args.value {
-            let attrs: [String: Any] = [
-                kSecValueData as String: Data(value.utf8),
-                kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            ]
-            let status = SecItemUpdate(query as CFDictionary, attrs as CFDictionary)
-            if status == errSecItemNotFound {
-                var create = query
-                attrs.forEach { create[$0.key] = $0.value }
-                guard SecItemAdd(create as CFDictionary, nil) == errSecSuccess else {
-                    invoke.reject("无法保存同步凭据")
-                    return
-                }
-            } else if status != errSecSuccess {
-                invoke.reject("无法保存同步凭据")
-                return
-            }
-            invoke.resolve()
-            return
-        }
-        var read = query
-        read[kSecReturnData as String] = true
-        read[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: CFTypeRef?
-        let status = SecItemCopyMatching(read as CFDictionary, &result)
-        if status == errSecItemNotFound {
-            invoke.resolve(["value": nil] as JsonObject)
-            return
-        }
-        guard status == errSecSuccess, let data = result as? Data,
-              let value = String(data: data, encoding: .utf8)
-        else { invoke.reject("无法读取同步凭据，请重新连接")
-            return
-        }
-        invoke.resolve(["value": value])
     }
 
     private func localMediaURL(_ value: String) -> URL? {

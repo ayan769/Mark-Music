@@ -11,7 +11,7 @@ use crate::{
         },
     },
     interface::error::CommandError,
-    sync::causal,
+    library_data::causal,
 };
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};

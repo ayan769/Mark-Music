@@ -21,7 +21,7 @@ const stubs = {
   CollectionDialog: 'export const CollectionDialog=()=>null',
   LargeDialog: 'export const LargeDialog=()=>null',
   DialogScrollRegion: 'export const DialogScrollRegion=()=>null',
-  librarySync: 'export const refreshSyncedLibrary=()=>Promise.resolve()',
+  libraryRefresh: 'export const refreshLocalLibrary=()=>Promise.resolve()',
   SettingsDisclosure: 'export const SettingsDisclosure=()=>null'
 }
 const {
@@ -39,7 +39,7 @@ const {
     {
       name: 'local-backup-fixtures',
       setup(builder) {
-        builder.onResolve({filter: /^(?:react|@tanstack\/react-query)$|\/(desktopApi|accountScope|CollectionDialog|LargeDialog|DialogScrollRegion|librarySync|SettingsDisclosure)$/}, ({path}) => ({
+        builder.onResolve({filter: /^(?:react|@tanstack\/react-query)$|\/(desktopApi|accountScope|CollectionDialog|LargeDialog|DialogScrollRegion|libraryRefresh|SettingsDisclosure)$/}, ({path}) => ({
           path: Object.hasOwn(stubs, path) ? path : path.split('/').at(-1),
           namespace: 'fixture'
         }))

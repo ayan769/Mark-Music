@@ -28,14 +28,11 @@ edit('AppScope/app.json5', ({app}) => {
 edit('entry/src/main/module.json5', ({module}) => {
   const ability = module.abilities[0]
   Object.assign(ability, {icon: '$media:app_icon', startWindowIcon: '$media:app_icon', backgroundModes: ['audioPlayback']})
-  module.requestPermissions = [{name: 'ohos.permission.INTERNET'}, {name: 'ohos.permission.GET_NETWORK_INFO'}, {name: 'ohos.permission.KEEP_BACKGROUND_RUNNING'}, {name: 'ohos.permission.MICROPHONE', reason: '$string:' + reason, usedScene: {abilities: [ability.name], when: 'inuse'}}]
+  module.requestPermissions = [{name: 'ohos.permission.INTERNET'}, {name: 'ohos.permission.GET_NETWORK_INFO'}, {name: 'ohos.permission.KEEP_BACKGROUND_RUNNING'}]
 })
 edit('entry/src/main/resources/base/element/string.json', resources => {
+  resources.string = resources.string.filter(item => item.name !== reason)
   for (const item of resources.string) {
     if (item.name === 'EntryAbility_label' || item.name === 'module_desc') item.value = 'BiliMusic'
   }
-  const value = '用于你主动发起的插件音频采集，例如听歌识曲。'
-  const existing = resources.string.find(item => item.name === reason)
-  if (existing) existing.value = value
-  else resources.string.push({name: reason, value})
 })

@@ -51,7 +51,7 @@ import {accountEpoch} from '../services/accountScope'
 import {parseSeasonReference, seasonTracks, seasonCollection, creatorVideoRow, favoriteVideoTrack} from '../services/mediaSources'
 import {filterSeasonSection, seasonResumeSelection} from '../domain/seasonSections'
 import {SeasonSections, useSeasonSection} from '../shared/SeasonSections'
-import {hydrateVisibleTracks} from '../features/sync/librarySync'
+import {hydrateVisibleTracks} from '../app/libraryRefresh'
 import {useListPreferences, playlistEntity} from '../services/listPreferences'
 import {playlistTrackTitle, rankList, sortPlaylistTracks, sortTracks} from '../services/listOrdering'
 import {ListBackToTop} from '../shared/ListBackToTop'
@@ -67,8 +67,6 @@ import {PlaylistDuplicateReview, usePlaylistDuplicateNotice} from '../features/l
 import {ImportedPlaylistCompletionContent} from '../features/library/ImportedPlaylistCompletion'
 import {LargeDialog} from './LargeDialog'
 import {LargeLibraryImport} from './LibraryImport'
-import {useHasExploreSlots} from '../features/plugins/Contributions'
-import {ExploreLanding} from '../features/search/ExploreLanding'
 import {SearchHistoryStrip} from '../features/search/SearchHistoryStrip'
 import {useSearchHistory} from '../features/search/useSearchHistory'
 import {dismissLargeKeyboard} from './keyboard'
@@ -78,8 +76,6 @@ import type {ImportedEntry, ImportedEntriesSnapshot} from '../domain/importedEnt
 export type LibraryTab = 'playlists' | 'collections' | 'creators'
 export type Route =
   | {kind: 'home' | 'library' | 'search' | 'offline' | 'settings'}
-  | {kind: 'extensions'; pluginId?: string}
-  | {kind: 'plugin-settings'}
   | {kind: 'player'; previewFrom?: Playlist}
   | {kind: 'playlist'; playlist: Playlist}
   | {kind: 'folder'; id: string; title: string; scope: LibraryTab}
@@ -975,7 +971,6 @@ export function LargeSearch({query, setQuery, navigate, kind, setKind, onBack}: 
   const videoTab = useRef<HTMLButtonElement>(null)
   const focusResults = useRef(false)
   const {history, onClear: clearHistory, clearing: clearingHistory} = useSearchHistory()
-  const showExplore = useHasExploreSlots() && !query
   const opener = useVideoEntry(navigate, `${kind}:${query}`)
   const results = useInfiniteQuery({
     queryKey: accountQueryKey('large-search', kind, query),
@@ -1031,17 +1026,14 @@ export function LargeSearch({query, setQuery, navigate, kind, setKind, onBack}: 
           </button>
         </form>
       </header>
-      {showExplore && <ExploreLanding history={history} onClearHistory={clearHistory} clearingHistory={clearingHistory} onSearch={exploreSearch} />}
-      {!showExplore && (
-        <div className="large-tabs" role="tablist" aria-label="搜索类型">
-          {(['video', 'creator'] as const).map((tab, index) => (
-            <button ref={tab === 'video' ? videoTab : undefined} type="button" role="tab" aria-selected={kind === tab} key={tab} onClick={() => setKind(tab)}>
-              {['视频', 'UP主'][index]}
-            </button>
-          ))}
-        </div>
-      )}
-      {!showExplore && !query && <SearchHistoryStrip history={history} onClear={clearHistory} clearing={clearingHistory} onSearch={exploreSearch} />}
+      <div className="large-tabs" role="tablist" aria-label="搜索类型">
+        {(['video', 'creator'] as const).map((tab, index) => (
+          <button ref={tab === 'video' ? videoTab : undefined} type="button" role="tab" aria-selected={kind === tab} key={tab} onClick={() => setKind(tab)}>
+            {['视频', 'UP主'][index]}
+          </button>
+        ))}
+      </div>
+      {!query && <SearchHistoryStrip history={history} onClear={clearHistory} clearing={clearingHistory} onSearch={exploreSearch} />}
       {query && (
         <>
           <Failure error={results.error} retry={() => void results.refetch()} />

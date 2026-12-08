@@ -5,9 +5,5 @@
 )]
 
 fn main() {
-    #[cfg(desktop)]
-    if let Some(code) = bilimusic_lib::plugin_runtime::run_worker_if_requested() {
-        std::process::exit(code);
-    }
     bilimusic_lib::run();
 }

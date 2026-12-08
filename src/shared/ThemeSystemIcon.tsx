@@ -1,4 +1,4 @@
-import {AppIcon, type LucideProps} from './icons'
+import {type LucideProps} from './icons'
 
 /**
  * "Follow the system" state: a light-theme sun with a dark-theme moon filling
@@ -17,5 +17,5 @@ function SystemThemeFallback({size = 24, className}: Readonly<LucideProps>) {
 }
 
 export function ThemeSystemIcon({size = 24, className}: {readonly size?: number; readonly className?: string}) {
-  return <AppIcon name="theme-system" fallback={SystemThemeFallback} size={size} className={className} aria-hidden="true" focusable="false" />
+  return <SystemThemeFallback size={size} className={className} aria-hidden="true" focusable="false" />
 }

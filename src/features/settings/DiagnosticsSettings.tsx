@@ -10,11 +10,9 @@ import {copyText} from '../../shared/copyText'
 import {CollectionDialog} from '../../shared/CollectionDialog'
 import {currentDisplayVersion} from '../../shared/version'
 import {LargeDialog} from '../../large-screen/LargeDialog'
-import {DiagnosticFilters, DiagnosticTimeline, diagnosticHeading} from './DiagnosticTimeline'
-import {useOpenFeedback} from './feedbackEntry'
+import {DiagnosticFilters, DiagnosticTimeline} from './DiagnosticTimeline'
 
 export function DiagnosticsViewer({onClose, large = false, operation, initialArea}: {readonly onClose: () => void; readonly large?: boolean; readonly operation?: string; readonly initialArea?: DiagnosticArea}) {
-  const openFeedback = useOpenFeedback()
   const [area, setArea] = useState<DiagnosticArea | undefined>(initialArea)
   const [revision, reload] = useState(0)
   const [records, setRecords] = useState<DiagnosticRecord[]>()
@@ -133,19 +131,6 @@ export function DiagnosticsViewer({onClose, large = false, operation, initialAre
         </div>
       ) : (
         <div className="diagnostics-actions">
-          {trace && !!visibleRecords?.length && (
-            <button
-              className="diagnostics-feedback-button"
-              type="button"
-              onClick={() => {
-                const record = visibleRecords.find(item => item.event.outcome === 'failed') ?? visibleRecords[0]
-                onClose()
-                openFeedback({operation: trace, title: diagnosticHeading(record)})
-              }}
-            >
-              用这次诊断反馈
-            </button>
-          )}
           <button
             type="button"
             onClick={() => {
@@ -223,7 +208,7 @@ export function DiagnosticsSettings({large = false}: {readonly large?: boolean})
   }
   return (
     <>
-      <SettingsDisclosure icon={<Activity />} title="诊断记录" description="播放、下载、同步与启动">
+      <SettingsDisclosure icon={<Activity />} title="诊断记录" description="播放、下载与启动">
         <div className="diagnostics-settings-actions">
           <button className="ui-btn ui-btn-secondary" type="button" onClick={() => setOpen(true)}>
             查看记录

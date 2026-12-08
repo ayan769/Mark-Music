@@ -26,8 +26,7 @@ const {
       name: 'recent-history-delete-fixtures',
       setup(builder) {
         const stubs = {
-          desktopApi: `export const checkHistoryDeletionScope=async()=>({canSync:false})
-          export const removeHistoryRecords=async()=>0
+          desktopApi: `export const removeHistoryRecords=async()=>0
           export const commandErrorMessage=error=>String(error)`,
           accountScope: 'export const accountEpoch=()=>0',
           CollectionDialog: 'export const CollectionDialog=({children})=>children',
@@ -55,16 +54,14 @@ const {HistoryDeletePanel, BatchTrackActions} = mod.exports
 const track = id => ({id, source: {provider: 'bilibili', bvid: id, cid: 1, page: 1}, title: id, artist: '', coverUrl: '', durationSeconds: 60, liked: false, partCount: 1})
 const selection = {selecting: true, ids: new Set(['a', 'b']), selected: [track('a'), track('b')], all() {}, exit() {}, toggle() {}}
 
-function panel(scope, extra = {}) {
+function panel(extra = {}) {
   return renderToStaticMarkup(
     createElement(HistoryDeletePanel, {
       count: 2,
-      scope,
       busy: false,
       error: '',
       onCancel() {},
       onRemove() {},
-      onRetry() {},
       ...extra
     })
   )
@@ -78,26 +75,14 @@ test('recent batch toolbar only offers delete where the history view wires it', 
   assert.doesNotMatch(without, /删除|移除所选|隐藏所选/)
 })
 
-test('delete waits for the local settings check and offers retry if it fails', () => {
-  const checking = panel({state: 'checking'})
-  assert.match(checking, /正在读取同步设置/)
-  assert.match(checking, /<button[^>]*action-danger[^>]*disabled/)
-  const failed = panel({state: 'failed', error: '读取同步设置失败'})
-  assert.match(failed, /role="alert"[^>]*>读取同步设置失败/)
-  assert.match(failed, />重试</)
-  assert.doesNotMatch(failed, /action-danger/)
-})
-
-test('delete has one action and states the configured sync scope', () => {
-  const local = panel({state: 'ready', canSync: false})
-  assert.match(local, /仅删除本机播放记录/)
-  assert.equal([...local.matchAll(/>删除</g)].length, 1)
-  const synced = panel({state: 'ready', canSync: true})
-  assert.match(synced, /其他设备将在下次同步时移除/)
-  assert.equal([...synced.matchAll(/>删除</g)].length, 1)
+test('delete confirms removal of the selected playback history', () => {
+  const html = panel()
+  assert.match(html, /从最近播放中删除 2 首歌曲/)
+  assert.equal([...html.matchAll(/>删除</g)].length, 1)
+  assert.match(panel({busy: true}), /<button[^>]*action-danger[^>]*disabled[^>]*>正在删除/)
 })
 
 test('a failed delete keeps the dialog open with the command error', () => {
-  const html = panel({state: 'ready', canSync: true}, {error: '账号已切换，请重试'})
+  const html = panel({error: '账号已切换，请重试'})
   assert.match(html, /role="alert"[^>]*>账号已切换，请重试/)
 })

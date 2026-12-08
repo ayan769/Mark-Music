@@ -34,7 +34,7 @@ function setup() {
   const module = {exports: {}}
   new Function('require', 'module', 'exports', output.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports)
   const child = {formDraft: 'not discarded'}
-  return {changes, child, render: () => module.exports.SettingsDisclosure({icon: null, title: '云同步', description: '同步', children: child, onToggle: open => changes.push(open)})}
+  return {changes, child, render: () => module.exports.SettingsDisclosure({icon: null, title: '本机资料', description: '备份', children: child, onToggle: open => changes.push(open)})}
 }
 test('settings panels mount on first expansion and keep their children when collapsed', () => {
   const {render, child} = setup()
@@ -60,7 +60,7 @@ test('sync navigation opens and scrolls to the disclosure without discarding its
   globalThis.disclosureRef.current = {open: false, scrollIntoView: () => (scrolled = true)}
   const module = {exports: {}}
   new Function('require', 'module', 'exports', output.outputFiles[0].text)(createRequire(import.meta.url), module, module.exports)
-  module.exports.SettingsDisclosure({icon: null, title: '云同步', description: '待处理', children: child, reveal: 1})
+  module.exports.SettingsDisclosure({icon: null, title: '本机资料', description: '待处理', children: child, reveal: 1})
   globalThis.disclosureEffect()
   assert.equal(globalThis.disclosureRef.current.open, true)
   assert.equal(scrolled, true)

@@ -6,11 +6,10 @@ import type {Track} from '../../domain/track'
 import {invoke} from '@tauri-apps/api/core'
 import type {QueryClient} from '@tanstack/react-query'
 import {usePlayerStore} from './playerStore'
-import {inDesktopShell, fromStoredTrack, getVideoParts} from '../../services/desktopApi'
+import {inDesktopShell, fromStoredTrack, getVideoParts, getLibraryTrack} from '../../services/desktopApi'
 import type {StoredTrack} from '../../domain/library'
 import {accountEpoch} from '../../services/accountScope'
 import {hydrateSources} from '../../services/sourceHydration'
-import {getSyncedTrack} from '../../services/sync'
 const attempted = new Map<string, number>()
 export async function hydrateSourceTitles(ids: string[], client: QueryClient, cacheOnly = false) {
   if (!inDesktopShell) return
@@ -48,7 +47,7 @@ export async function hydrateSourceTitles(ids: string[], client: QueryClient, ca
       try {
         let read = reads.get(track.id)
         if (!read) {
-          read = getSyncedTrack(track.id)
+          read = getLibraryTrack(track.id)
           reads.set(track.id, read)
         }
         stored = await read

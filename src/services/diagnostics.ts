@@ -3,7 +3,7 @@ import {accountEpoch} from './accountScope'
 import {isAndroid, isIOS, isOHOS} from './platform'
 import {randomUuid} from '../shared/randomUuid'
 
-export type DiagnosticArea = 'playback' | 'video' | 'sync' | 'download' | 'startup' | 'plugin'
+export type DiagnosticArea = 'playback' | 'video' | 'download' | 'startup'
 export type DiagnosticStep =
   | 'resolve'
   | 'source'
@@ -21,8 +21,6 @@ export type DiagnosticStep =
   | 'transfer'
   | 'convert'
   | 'destination'
-  | 'exchange'
-  | 'backoff'
   | 'database'
   | 'media-proxy'
   | 'native-ready'
@@ -30,15 +28,8 @@ export type DiagnosticStep =
   | 'webview-process'
   | 'process-exit'
   | 'previous-startup'
-  | 'plugin-activate'
-  | 'plugin-queue'
-  | 'plugin-execute'
-  | 'plugin-capability'
-  | 'plugin-render'
-  | 'plugin-deactivate'
-  | 'plugin-exit'
 export type DiagnosticOutcome = 'started' | 'succeeded' | 'failed' | 'skipped' | 'cancelled'
-export type DiagnosticSource = 'online' | 'local-download' | 'cache' | 'linked-favorite' | 'collection' | 'playlist' | 'imported' | 'cloud' | 'webdav'
+export type DiagnosticSource = 'online' | 'local-download' | 'cache' | 'linked-favorite' | 'collection' | 'playlist' | 'imported'
 export type DiagnosticEngine = 'web-audio' | 'web-video' | 'android-media-player' | 'android-exoplayer' | 'av-player' | 'ohos-avplayer' | 'webview2' | 'wk-webview'
 export type DiagnosticDetails = {
   code?: string
@@ -54,9 +45,6 @@ export type DiagnosticDetails = {
   requestedQuality?: number
   http?: number
   bytes?: number
-  domain?: 'library' | 'statistics'
-  pluginId?: string
-  pluginVersion?: string
 }
 export type DiagnosticEvent = DiagnosticDetails & {operation: string; area: DiagnosticArea; step: DiagnosticStep; outcome: DiagnosticOutcome}
 export type DiagnosticRecord = {at: number; build?: string; event: DiagnosticEvent}

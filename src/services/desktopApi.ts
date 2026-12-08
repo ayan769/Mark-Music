@@ -31,7 +31,7 @@ export const FAVORITES_PLAYLIST: Playlist = {id: FAVORITES_PLAYLIST_ID, name: 'æ
 
 export const inDesktopShell = isTauri()
 const scopedCommands = new Set(
-  'library_save_track library_update_metadata library_toggle_favorite library_history_presence library_remove_history lyrics_save lyrics_clear lyrics_save_with_metadata lyric_match_version lyrics_set_bias playlist_create playlist_add_track playlist_add_tracks playlist_remove_track playlist_remove_tracks playlist_delete playlist_rename playlist_reorder playlist_replace_video bili_linked_create bili_linked_folder bili_linked_refresh bili_linked_change bili_linked_remove_selected bili_linked_unlink search_history_clear download_remove_many download_track download_pause download_cancel mobile_export_download'.split(
+  'library_save_track library_update_metadata library_toggle_favorite library_remove_history lyrics_save lyrics_clear lyrics_save_with_metadata lyric_match_version lyrics_set_bias playlist_create playlist_add_track playlist_add_tracks playlist_remove_track playlist_remove_tracks playlist_delete playlist_rename playlist_reorder playlist_replace_video bili_linked_create bili_linked_folder bili_linked_refresh bili_linked_change bili_linked_remove_selected bili_linked_unlink search_history_clear download_remove_many download_track download_pause download_cancel mobile_export_download'.split(
     ' '
   )
 )
@@ -82,11 +82,6 @@ export const getTrackPlaybackPlan = (track: Track, refresh = false, preferOnline
   invoke<{url: string; upgradeUrl?: string; loudnessGainDb?: number; source?: DiagnosticSource; requestedQuality?: number; actualQuality?: number; codec?: string}>('track_playback_plan', {trackId: track.id, refresh, preferOnline, ...(offlineOnly ? {offlineOnly} : {})})
 export async function saveLibraryTrack(track: Track): Promise<Track> {
   if (!inDesktopShell) return track
-  if (track.recommendationBinding) {
-    const source = {...track}
-    delete source.recommendationBinding
-    track = source
-  }
   if (track.resolveParts && track.source.cid <= 0) {
     const epoch = accountEpoch()
     const detail = await getVideoParts(track.source.bvid)
@@ -97,32 +92,10 @@ export async function saveLibraryTrack(track: Track): Promise<Track> {
   return fromStoredTrack(await scopedInvoke<StoredTrack>('library_save_track', {track: toTrackInput(track)}))
 }
 
-export async function prepareRecommendationTracks(tracks: Track[]): Promise<Track[]> {
-  const bound = tracks.filter(track => track.recommendationBinding)
-  if (!inDesktopShell || !bound.length) return tracks
-  const epoch = accountEpoch()
-  const expectedAccountSession = await invoke<string>('account_session')
-  if (epoch !== accountEpoch()) throw new Error('ACCOUNT_SESSION_EXPIRED')
-  const results = await invoke<{track: StoredTrack; lyrics?: StoredLyrics | null; changed: boolean}[]>('recommendation_prepare_tracks', {
-    expectedAccountSession,
-    bindings: bound.map(track => ({track: toTrackInput(track), reference: track.recommendationBinding}))
-  })
-  if (epoch !== accountEpoch()) throw new Error('ACCOUNT_SESSION_EXPIRED')
-  const byId = new Map(results.map(result => [result.track.id, result]))
-  for (const {lyrics} of results) {
-    if (lyrics) window.dispatchEvent(new CustomEvent('bilimusic-lyrics-updated', {detail: lyrics}))
-  }
-  if (results.some(result => result.changed)) window.dispatchEvent(new Event('bilimusic-data-changed'))
-  return tracks.map(track => {
-    const result = byId.get(track.id)
-    if (!result) return track
-    const original = {...track}
-    delete original.recommendationBinding
-    return {...original, ...fromStoredTrack(result.track), partCount: result.track.sourceTitleContext?.partCount ?? original.partCount}
-  })
-}
 export const getVideoSource = (bvid: string, cid: number, refresh = false, compatible = false) => invoke<VideoSource>('bili_video_source_v2', {request: {bvid, cid, refresh, compatible}})
 export const getDanmaku = (cid: number) => invoke<DanmakuItem[]>('bili_danmaku', {cid})
+
+export const getLibraryTrack = (trackId: string) => invoke<StoredTrack | null>('library_get_track', {trackId})
 
 export async function recordPlayedTrack(track: Track): Promise<Track> {
   if (!inDesktopShell) return track
@@ -140,11 +113,6 @@ export async function listLibraryTracks(favoritesOnly = false, savedOnly = false
 export async function listRecentTracks(): Promise<Track[]> {
   if (!inDesktopShell) return []
   return (await invoke<StoredTrack[]>('library_recent')).map(fromStoredTrack)
-}
-
-export async function checkHistoryDeletionScope(): Promise<{canSync: boolean}> {
-  if (!inDesktopShell) return {canSync: false}
-  return scopedInvoke('library_history_presence', {})
 }
 
 export async function removeHistoryRecords(trackIds: string[]): Promise<number> {

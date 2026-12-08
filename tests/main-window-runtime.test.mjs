@@ -5,12 +5,7 @@ import {build} from 'esbuild'
 const installers = {
   queryKeys: 'installAccountQueryScope',
   localPlayback: 'installLocalPlayback',
-  updates: 'startUpdateChecks',
-  feedbackUpdates: 'startFeedbackUpdateChecks',
-  safeAreaRuntime: 'installSafeAreaPlugins',
-  pluginRegistry: 'installPluginMaintenance',
-  host: 'installExtensionHost',
-  librarySync: 'startCloudSync',
+  libraryRefresh: 'installLibraryRefresh',
   automaticLyrics: 'startAutomaticLyrics',
   listeningStatistics: 'startListeningStatistics',
   preloadNextTrack: 'startPreloadingNextTrack',
@@ -62,7 +57,7 @@ test('main window services share one startup order and release their install sco
     [
       ['queryKeys', client],
       ['localPlayback', client],
-      ['librarySync', client]
+      ['libraryRefresh', client]
     ]
   )
   stop()

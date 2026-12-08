@@ -17,10 +17,10 @@ const compiled = await build({
           contents: path.endsWith('playerStore')
             ? 'export const usePlayerStore={getState:()=>globalThis.titleFixture.state,setState:fn=>{Object.assign(globalThis.titleFixture.state,fn(globalThis.titleFixture.state));globalThis.titleFixture.writes++}}'
             : path.endsWith('desktopApi')
-              ? 'export const inDesktopShell=true;export const fromStoredTrack=t=>t;export const getVideoParts=async()=>globalThis.titleFixture.detail'
+              ? `export const getLibraryTrack=trackId=>globalThis.titleFixture.invoke('library_get_track',{trackId});export const inDesktopShell=true;export const fromStoredTrack=t=>t;export const getVideoParts=async()=>globalThis.titleFixture.detail`
               : path.endsWith('accountScope')
                 ? 'export const accountEpoch=()=>globalThis.titleFixture.epoch'
-                : 'export const invoke=(...a)=>globalThis.titleFixture.invoke(...a)'
+                : `export const invoke=(command,...args)=>command==='playlist_import_contexts'?Promise.resolve([]):globalThis.titleFixture.invoke(command,...args)`
         }))
       }
     }
@@ -42,7 +42,7 @@ function setup(invoke, captureSession = async () => 'native-session') {
 }
 test('fresh database metadata still repairs a stale restored queue without another source fetch', async () => {
   const f = setup(async (command, args) => {
-    if (command === 'sync_hydrate_sources') {
+    if (command === 'library_hydrate_sources') {
       assert.deepEqual(args, {titleIds: ['bilibili:BVtest:1'], expectedAccountSession: 'native-session'})
       return 0
     }
@@ -61,7 +61,7 @@ test('fresh database metadata still repairs a stale restored queue without anoth
 })
 test('late source cache reads cannot update another account queue', async () => {
   let release
-  const f = setup(command => (command === 'sync_hydrate_sources' ? 0 : new Promise(resolve => (release = resolve))))
+  const f = setup(command => (command === 'library_hydrate_sources' ? 0 : new Promise(resolve => (release = resolve))))
   const pending = f.hydrate()
   await new Promise(setImmediate)
   f.epoch++
@@ -87,7 +87,7 @@ test('an account switch while obtaining the native session skips hydration dispa
 })
 
 test('search-only restored queue resolves exact CID without requiring a saved library row', async () => {
-  const f = setup(async command => (command === 'sync_hydrate_sources' ? 0 : null))
+  const f = setup(async command => (command === 'library_hydrate_sources' ? 0 : null))
   f.detail = {
     bvid: 'BVtest',
     title: 'BV 标题',
@@ -101,14 +101,14 @@ test('search-only restored queue resolves exact CID without requiring a saved li
   assert.equal(f.state.current.partCount, 2)
 })
 test('single-part queue displays BV title even when P1 title differs', async () => {
-  const f = setup(async command => (command === 'sync_hydrate_sources' ? 0 : null))
+  const f = setup(async command => (command === 'library_hydrate_sources' ? 0 : null))
   f.detail = {bvid: 'BVtest', title: 'BV 标题', parts: [{cid: 1, page: 1, title: '旧分P名称', durationSeconds: 100}]}
   await f.hydrate()
   assert.equal(f.state.queue[0].displayTitle, 'BV 标题')
 })
 
 test('cover matching treats http, https and protocol-relative URLs as the same image', async () => {
-  const f = setup(async command => (command === 'sync_hydrate_sources' ? 0 : null))
+  const f = setup(async command => (command === 'library_hydrate_sources' ? 0 : null))
   f.state.queue[0].coverUrl = 'https://i0.hdslb.com/bfs/archive/x.jpg'
   f.detail = {
     bvid: 'BVtest',

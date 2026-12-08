@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://bilimusic.cn/sitemap.xml

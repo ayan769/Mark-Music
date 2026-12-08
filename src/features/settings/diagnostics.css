@@ -75,10 +75,6 @@
 .diagnostics-timeline li[data-outcome="failed"] strong { color: var(--coral, var(--ink)); }
 .diagnostics-timeline p { margin: 14px 0; color: var(--muted); }
 .diagnostics-actions { justify-content: flex-end; }
-.diagnostics-actions .diagnostics-feedback-button {
-  border-color: var(--cyan);
-  color: var(--cyan);
-}
 .diagnostics-notice { margin: 8px 0 0; }
 
 

@@ -88,13 +88,6 @@ internal fun playbackWindowMargins(
     }
 
 @InvokeArg
-class SecretArgs {
-    lateinit var key: String
-    var value: String? = null
-    var remove: Boolean = false
-}
-
-@InvokeArg
 class ListeningArgs {
     lateinit var channel: Channel
     lateinit var profilePath: String
@@ -113,12 +106,6 @@ class DownloadPathArgs {
     var overwrite: Boolean = false
 }
 
-@InvokeArg
-class InstallUpdateArgs {
-    lateinit var path: String
-    lateinit var version: String
-    var versionCode: Long? = null
-}
 
 @TauriPlugin
 class PlayerPlugin(
@@ -129,45 +116,6 @@ class PlayerPlugin(
         java.util.concurrent.Executors
             .newSingleThreadExecutor()
     private var playbackNotificationPermission: PlaybackNotificationPermission? = null
-    private var neteaseLogin: NeteaseLoginDialog? = null
-
-    // Official login credentials return directly to Rust. Neither login command has a WebView ACL grant.
-    @Command
-    fun netease_web_login(invoke: Invoke) {
-        activity.runOnUiThread {
-            if (neteaseLogin != null || activity.isFinishing || activity.isDestroyed) {
-                invoke.reject("无法打开网易云登录页")
-                return@runOnUiThread
-            }
-            val login =
-                NeteaseLoginDialog(activity) { result ->
-                    neteaseLogin = null
-                    result.fold(
-                        onSuccess = { session ->
-                            val payload = JSObject()
-                            if (session != null) payload.put("musicU", session.musicU).put("csrf", session.csrf)
-                            invoke.resolve(payload)
-                        },
-                        onFailure = { error -> invoke.reject(error.message ?: "无法打开网易云登录页") },
-                    )
-                }
-            neteaseLogin = login
-            login.open()
-        }
-    }
-
-    @Command
-    fun cancel_netease_web_login(invoke: Invoke) {
-        activity.runOnUiThread {
-            neteaseLogin?.cancel()
-            invoke.resolve()
-        }
-    }
-
-    override fun onDestroy(activity: androidx.appcompat.app.AppCompatActivity) {
-        neteaseLogin?.cancel()
-    }
-
     override fun onConfigurationChanged(newConfig: Configuration) {
         val theme = systemTheme(newConfig) ?: return
         trigger(SYSTEM_THEME_EVENT, JSObject().put("theme", theme))
@@ -318,26 +266,6 @@ class PlayerPlugin(
     }
 
     // Rust-only: no frontend command permission is exposed.
-    @Command
-    fun install_update(invoke: Invoke) {
-        val args = invoke.parseArgs(InstallUpdateArgs::class.java)
-        downloadWorker.execute {
-            try {
-                val file = ApkUpdateInstaller.prepare(activity, args.path, args.version, args.versionCode)
-                activity.runOnUiThread {
-                    try {
-                        invoke.resolve(JSObject().put("status", ApkUpdateInstaller.launch(activity, file)))
-                    } catch (
-                        _: Exception,
-                    ) {
-                        invoke.reject("无法打开系统安装器，请检查安装权限或前往官网下载")
-                    }
-                }
-            } catch (error: Exception) {
-                invoke.reject(error.message ?: "安装包校验失败")
-            }
-        }
-    }
 
     @Command
     fun lyrics(invoke: Invoke) {
@@ -387,61 +315,6 @@ class PlayerPlugin(
             }
         }
         invoke.resolve(result)
-    }
-
-    // Called only by Rust; no frontend ACL permission is granted for this command.
-    @Command
-    @Synchronized
-    fun secret(invoke: Invoke) {
-        try {
-            val args = invoke.parseArgs(SecretArgs::class.java)
-            val namespace =
-                when {
-                    args.key.matches(Regex("sync-[0-9]+-(cloud|webdav)")) -> "sync"
-                    args.key.matches(Regex("extension-[A-Za-z0-9_-]{43}")) -> "extensions"
-                    else -> throw IllegalArgumentException("Invalid secret key")
-                }
-            val prefs = activity.getSharedPreferences("bilimusic-$namespace-secrets", Activity.MODE_PRIVATE)
-            val store =
-                java.security.KeyStore
-                    .getInstance("AndroidKeyStore")
-                    .apply { load(null) }
-            val alias = "bilimusic-$namespace-v1"
-            if (!store.containsAlias(alias)) {
-                val generator = javax.crypto.KeyGenerator.getInstance("AES", "AndroidKeyStore")
-                generator.init(
-                    android.security.keystore.KeyGenParameterSpec
-                        .Builder(
-                            alias,
-                            android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
-                                android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
-                        ).setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
-                        .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
-                        .build(),
-                )
-                generator.generateKey()
-            }
-            val key = store.getKey(alias, null) as javax.crypto.SecretKey
-            if (args.remove) {
-                check(prefs.edit().remove(args.key).commit())
-            } else if (args.value != null) {
-                val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, key)
-                val bytes = cipher.iv + cipher.doFinal(args.value!!.toByteArray(Charsets.UTF_8))
-                check(prefs.edit().putString(args.key, android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)).commit())
-            }
-            val result = JSObject()
-            val encoded = prefs.getString(args.key, null)
-            if (encoded != null) {
-                val bytes = android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP)
-                val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(javax.crypto.Cipher.DECRYPT_MODE, key, javax.crypto.spec.GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
-                result.put("value", String(cipher.doFinal(bytes.copyOfRange(12, bytes.size)), Charsets.UTF_8))
-            }
-            invoke.resolve(result)
-        } catch (_: Exception) {
-            invoke.reject("无法访问同步安全存储，请重新连接")
-        }
     }
 
     // Registered from Rust directly; this command has no WebView ACL grant.

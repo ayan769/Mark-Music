@@ -1,7 +1,7 @@
 // Static policy guard for the things dependency scanners cannot see: the
 // Tauri content-security policy and capabilities, injection sinks in the
-// renderer, the Rust `unsafe` surface, workflow permissions and the updater
-// key. Dependency advisories stay with `npm audit` and `cargo deny`; leaked
+// renderer, the Rust `unsafe` surface, and workflow permissions.
+// Dependency advisories stay with `npm audit` and `cargo deny`; leaked
 // credentials are covered by `npm run security:secrets`.
 //
 //   node scripts/security-audit.mjs [--root=<dir>] [--json]
@@ -14,14 +14,13 @@ import {isIPv4} from 'node:net'
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {join, relative, resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {validateIconThemeDocument} from '../packages/plugin-sdk/theme.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
 // Permission namespaces the app is allowed to expose to a WebView. Anything
 // else (shell, fs, http, process, opener, ...) has no reason to reach page
 // JavaScript and must be a deliberate addition, not an accident.
-export const ALLOWED_PERMISSION_PREFIXES = ['core:', 'dialog:', 'notification:', 'store:', 'android-player:', 'ios-player:', 'ohos-player:']
+export const ALLOWED_PERMISSION_PREFIXES = ['core:', 'dialog:', 'store:', 'android-player:', 'ios-player:', 'ohos-player:']
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'ipc.localhost'])
 const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.mjs', '.jsx']
@@ -183,12 +182,6 @@ const ipv4Candidate = '([0-9]{1,3}\\.){3}[0-9]{1,3}'
 const dottedQuad = /(?<![\d.])\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?!\d|\.\d)/gu
 const browserVersion = /\b(?:Chrome|Chromium|ArkWeb|WebKit|WKWebView|HarmonyOS)[ /]+$/iu
 const versionLabel = /\bversion(?:\s*[:=]|)$/iu
-// These tests pass bare version strings to WebView APIs without a version label.
-const bareVersionFixtures = new Map([
-  ['src-tauri/src/infrastructure/plugins/tests.rs', new Set([[7, 0, 0, 105].join('.')])],
-  ['src-tauri/src/infrastructure/plugins/webview.rs', new Set([[74, 0, 1, 0].join('.'), [144, 0, 5, 0].join('.')])]
-])
-
 function localOrExample(address) {
   const [first, second, third] = address.split('.').map(Number)
   return (
@@ -205,19 +198,7 @@ function localOrExample(address) {
   )
 }
 
-function isVectorThemeResource(file, text) {
-  if (!/^plugins\/desktop\/[^/]+\/(?:themes|icons)\/.+\.json$/u.test(file)) return false
-  try {
-    validateIconThemeDocument(JSON.parse(text), Buffer.byteLength(text))
-    return true
-  } catch {
-    return false
-  }
-}
-
 export function publicIpv4Issues(file, text) {
-  // Adjacent fractional SVG coordinates can form a dotted quad. Valid vector theme files contain no network fields.
-  if (isVectorThemeResource(file, text)) return []
   const findings = []
   for (const [index, line] of text.split('\n').entries()) {
     for (const match of line.matchAll(dottedQuad)) {
@@ -226,9 +207,8 @@ export function publicIpv4Issues(file, text) {
       const before = line.slice(0, match.index)
       const after = line.slice(match.index + address.length)
       const endpoint = /(?:@|:\/\/)$/u.test(before) || /^[:/]/u.test(after)
-      const fixture = before.endsWith('"') && /^(?:"| beta")/u.test(after) && bareVersionFixtures.get(file)?.has(address)
       const label = before.replace(/["'`]$/u, '').trimEnd()
-      if (!endpoint && (browserVersion.test(before) || versionLabel.test(label) || /\bv$/iu.test(before) || fixture)) continue
+      if (!endpoint && (browserVersion.test(before) || versionLabel.test(label) || /\bv$/iu.test(before))) continue
       findings.push(`${file}:${index + 1}: hardcoded public IPv4 address; use private deployment settings or a documentation address`)
       break
     }
@@ -254,7 +234,7 @@ export function audit(root = ROOT) {
     issues.push(...items.map(message => issue(check, message)))
   }
 
-  // Tauri: CSP, capabilities and the updater key.
+  // Tauri content security policy and capabilities.
   const tauriDir = join(root, 'src-tauri')
   const configs = walk(tauriDir, name => /^tauri(?:\.[a-z-]+|)\.conf\.json$/.test(name))
   const cspFiles = configs.filter(file => readJson(file).app?.security?.csp !== undefined)
@@ -267,16 +247,6 @@ export function audit(root = ROOT) {
   const capabilityProblems = capabilityFiles.flatMap(file => capabilityIssues(readJson(file), relative(root, file)))
   if (capabilityProblems.length) fail('tauri capabilities', capabilityProblems)
   else pass('tauri capabilities', `${capabilityFiles.length} capability file(s)`)
-
-  const baseConfig = readJson(join(tauriDir, 'tauri.conf.json'))
-  const pubkey = baseConfig.plugins?.updater?.pubkey
-  const keyFile = join(tauriDir, 'update-public-key.txt')
-  const keyProblems = []
-  if (typeof pubkey !== 'string' || !pubkey.trim()) keyProblems.push('plugins.updater.pubkey is missing')
-  if (!existsSync(keyFile)) keyProblems.push('update-public-key.txt is missing')
-  else if (pubkey?.trim() !== readFileSync(keyFile, 'utf8').trim()) keyProblems.push('plugins.updater.pubkey differs from update-public-key.txt')
-  if (keyProblems.length) fail('updater key', keyProblems)
-  else pass('updater key', 'pinned in config and key file')
 
   // Renderer: injection sinks and plain-HTTP origins.
   const srcDir = join(root, 'src')

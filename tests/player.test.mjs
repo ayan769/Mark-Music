@@ -813,14 +813,14 @@ test('reopening and reselecting use the same local checkpoint instead of the per
   }
 })
 
-test('continuing paused playback adopts a newer synced checkpoint before playing and preserves the observation on exit', async t => {
+test('continuing paused playback adopts a newer stored checkpoint before playing and preserves the observation on exit', async t => {
   let now = 1_800_000_000_000
   t.mock.method(Date, 'now', () => now)
-  const {store, audio, listeners, module} = setup()
+  const {store, audio, listeners} = setup()
   const current = track('1')
   await store.getState().play(current, 18)
   await store.getState().toggle()
-  await module.prepareForApplicationUpdate()
+  await new Promise(setImmediate)
   const localObservation = testApi.writes.at(-1).observedAt
 
   now += 30_000
@@ -831,7 +831,7 @@ test('continuing paused playback adopts a newer synced checkpoint before playing
   }
   now += 30_000
   listeners.blur()
-  await module.prepareForApplicationUpdate()
+  await new Promise(setImmediate)
   assert.equal(audio[0].currentTime, 18)
   assert.equal(testApi.writes.at(-1).observedAt, localObservation)
   testApi.writes.length = 0
@@ -840,7 +840,7 @@ test('continuing paused playback adopts a newer synced checkpoint before playing
   assert.equal(audio[0].currentTime, 70)
   assert.equal(audio.length, 1)
   assert.equal(audio[0].plays, 2)
-  await module.prepareForApplicationUpdate()
+  await new Promise(setImmediate)
   assert.equal(testApi.writes.at(-1).observedAt, checkpoint.observedAt)
   assert.ok(testApi.writes.every(write => write.seconds === 70))
   listeners.pagehide()
@@ -857,7 +857,7 @@ test('warm resume observes checkpoint freshness, legitimate zero, and the durati
     [{seconds: 85, observedAt: now + 1}, 180, 18],
     [{seconds: 85, observedAt: now + 1}, null, 18]
   ]) {
-    const {store, audio, module, listeners} = setup()
+    const {store, audio, listeners} = setup()
     const current = track('1')
     await store.getState().play(current, 18)
     await store.getState().toggle()
@@ -866,12 +866,12 @@ test('warm resume observes checkpoint freshness, legitimate zero, and the durati
     await store.getState().playFromList([current], current.id)
     assert.equal(audio[0].currentTime, expected)
     listeners.pagehide()
-    await module.prepareForApplicationUpdate()
+    await new Promise(setImmediate)
   }
 })
 
 test('a seek or a second press supersedes a pending warm checkpoint lookup', async () => {
-  const {store, audio, listeners, module} = setup()
+  const {store, audio, listeners} = setup()
   const current = track('1')
   await store.getState().play(current, 18)
   await store.getState().toggle()
@@ -905,7 +905,7 @@ test('a seek or a second press supersedes a pending warm checkpoint lookup', asy
   assert.equal(audio[0].currentTime, 33)
   assert.equal(store.getState().status, 'paused')
   listeners.pagehide()
-  await module.prepareForApplicationUpdate()
+  await new Promise(setImmediate)
 })
 
 test('automatic resume waits for metadata and initial seek before starting audio', async () => {

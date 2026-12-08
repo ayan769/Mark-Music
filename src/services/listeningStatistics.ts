@@ -8,7 +8,6 @@ export type ListeningStatistics = Record<ListeningPeriod, ListeningSummary> & {
   preferences?: ListeningPreferences
   daily: {day: string; seconds: number}[]
   timezone: string
-  sync: {uid: string; provider: 'cloud' | 'webdav' | null; paused: boolean; enabled: boolean; lastSuccess?: string; error?: string; pending: number; uploadedBytes: number; downloadedBytes: number}
 }
 type ListeningRank = {id: string; title: string; artist: string; coverUrl: string; seconds: number; titleOverridden?: boolean; sourceTitleContext?: SourceTitleContext; uploaderName?: string}
 export const getListeningStatistics = async () => {

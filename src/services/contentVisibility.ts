@@ -59,7 +59,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('bilimusic-account-changed', () => {
     void refreshVisibility().catch(() => undefined)
   })
-  window.addEventListener('bilimusic-library-synced', () => {
+  window.addEventListener('bilimusic-library-reloaded', () => {
     void refreshVisibility().catch(() => undefined)
   })
 }

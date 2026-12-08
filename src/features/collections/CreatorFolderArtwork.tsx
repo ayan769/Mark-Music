@@ -1,5 +1,5 @@
 import {useSyncExternalStore} from 'react'
-import {AppIcon, type LucideProps} from '../../shared/icons'
+import {type LucideProps} from '../../shared/icons'
 import './creator-folder-artwork.css'
 
 export const folderColors = ['湖蓝', '杏橙', '藤紫', '松绿', '莓红', '金棕']
@@ -65,7 +65,7 @@ function FolderPatternFallback({'data-folder-pattern': index = 0}: LucideProps &
 }
 
 export function FolderPattern({index}: {readonly index: number}) {
-  return <AppIcon name={folderPatterns[index].slot} fallback={FolderPatternFallback} size={22} aria-hidden="true" data-folder-pattern={index} />
+  return <FolderPatternFallback size={22} aria-hidden="true" data-folder-pattern={index} />
 }
 
 export function FolderStyleTile({color, pattern}: CreatorFolderStyle) {

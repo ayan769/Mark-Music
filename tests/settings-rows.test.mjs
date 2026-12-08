@@ -8,14 +8,12 @@ let dom
 let testing
 let TextSizeSettings
 let SettingsDisclosure
-let PluginAppearanceDisclosure
 
 before(async () => {
   dom = installDom()
   testing = await import('@testing-library/react')
   ;({TextSizeSettings} = await loadComponent('src/features/settings/TextSizeSettings.tsx'))
   ;({SettingsDisclosure} = await loadComponent('src/features/settings/SettingsDisclosure.tsx'))
-  ;({PluginAppearanceDisclosure} = await loadComponent('src/features/settings/PluginAppearanceDisclosure.tsx'))
 })
 
 after(() => {
@@ -71,35 +69,4 @@ test('文字大小摘要在收起时展示当前百分比，展开后可以调�
   assert.equal(document.documentElement.style.getPropertyValue('--text-scale'), '1')
   assert.equal(localStorage.getItem('bilimusic-text-scale'), '100')
   assert.ok(getByText('当前 100%'))
-})
-
-test('插件主题与文字大小共用同一行结构，展开前不渲染选项', () => {
-  const changes = []
-  const {container, getByText, queryByRole, getByRole} = testing.render(
-    createElement(PluginAppearanceDisclosure, {
-      large: false,
-      icon: null,
-      title: '插件主题',
-      focus: 'settings-plugin-theme',
-      value: '',
-      options: [
-        {value: '', label: '默认'},
-        {value: 'night', label: '夜间主题'}
-      ],
-      busy: false,
-      onChange: value => changes.push(value)
-    })
-  )
-  const details = container.querySelector('details')
-  assert.ok(details.classList.contains('settings-card'), '插件主题 uses the shared settings row')
-  assert.ok(details.classList.contains('settings-disclosure'), '插件主题 is a disclosure')
-  assert.equal(details.open, false, '插件主题 starts collapsed')
-  assert.ok(getByText('默认'), 'the summary shows the selected theme')
-  assert.equal(queryByRole('button', {name: '夜间主题'}), null, 'options are not mounted while collapsed')
-
-  toggleDisclosure(container, true)
-  const option = getByRole('button', {name: '夜间主题'})
-  assert.equal(option.getAttribute('aria-pressed'), 'false')
-  testing.fireEvent.click(option)
-  assert.deepEqual(changes, ['night'])
 })

@@ -7,7 +7,7 @@ import {commandErrorMessage, exportLocalBackup, importLocalBackup, inDesktopShel
 import type {LocalBackupMode, LocalBackupPreview, LocalBackupSelection} from '../../services/desktopApi'
 import {CollectionDialog} from '../../shared/CollectionDialog'
 import {DialogScrollRegion} from '../../shared/DialogScrollRegion'
-import {refreshSyncedLibrary} from '../sync/librarySync'
+import {refreshLocalLibrary} from '../../app/libraryRefresh'
 import {SettingsDisclosure} from './SettingsDisclosure'
 import './local-data.css'
 
@@ -73,8 +73,8 @@ export function LocalDataSettings({large = false}: {readonly large?: boolean}) {
       if (!current()) return
       setSelection(undefined)
       setMessage({text: `导入完成。安全快照已保存到 ${result.safetySnapshotPath}`})
-      // Includes account queries, extension statistics and both layout editions.
-      await Promise.allSettled([client.invalidateQueries(), refreshSyncedLibrary(client)])
+      // Includes account queries and both layouts.
+      await Promise.allSettled([client.invalidateQueries(), refreshLocalLibrary(client)])
     })
   }
 
