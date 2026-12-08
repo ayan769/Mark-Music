@@ -1,0 +1,5 @@
+{
+  "kind": "changed",
+  "platforms": ["all"],
+  "summary": "应用启动时使用内置主题，清理插件主题加载和音频采集脚本。"
+}

@@ -409,7 +409,7 @@ test('desktop follows the OS by handing the native window theme back instead of 
 
 const bootSource = await readFile('public/boot.js', 'utf8')
 
-function bootDataset({stored, dark = false, supported = true, matchMedia = true} = {}) {
+function bootDataset({stored, dark = false, supported = true, matchMedia = true, readKeys} = {}) {
   const dataset = {}
   const storage = new Map(stored === undefined ? [] : [['bilimusic-theme', stored]])
   const window = {}
@@ -421,7 +421,12 @@ function bootDataset({stored, dark = false, supported = true, matchMedia = true}
       removeEventListener() {}
     })
   const context = vm.createContext({
-    localStorage: {getItem: key => (storage.has(key) ? storage.get(key) : null)},
+    localStorage: {
+      getItem(key) {
+        readKeys?.push(key)
+        return storage.get(key) ?? null
+      }
+    },
     document: {documentElement: {dataset}, addEventListener() {}, querySelector: () => null},
     window
   })
@@ -438,6 +443,12 @@ test('the first paint resolves the stored preference before the app loads', () =
   assert.equal(bootDataset({stored: 'system', dark: false}), 'light')
   assert.equal(bootDataset({stored: 'system', dark: true, supported: false}), 'dark')
   assert.equal(bootDataset({stored: 'system', dark: false, matchMedia: false}), 'dark')
+})
+
+test('startup reads only the built-in text scale and theme preferences', () => {
+  const readKeys = []
+  assert.equal(bootDataset({stored: 'light', readKeys}), 'light')
+  assert.deepEqual(readKeys, ['bilimusic-text-scale', 'bilimusic-theme'])
 })
 
 function restore() {
