@@ -32,6 +32,7 @@ struct TaskbarPlayer {
     app: AppHandle,
     hwnd: HWND,
     button_created: u32,
+    taskbar_icon: Option<Icon>,
     toolbar: Option<ITaskbarList3>,
     artwork_request: Option<tauri::async_runtime::JoinHandle<()>>,
     artwork_revision: u64,
@@ -58,6 +59,7 @@ pub fn initialize(app: &AppHandle) {
         app: app.clone(),
         hwnd,
         button_created,
+        taskbar_icon: install_taskbar_icon(hwnd),
         toolbar: None,
         artwork_request: None,
         artwork_revision: 0,
@@ -65,8 +67,21 @@ pub fn initialize(app: &AppHandle) {
         logo: decode_artwork(include_bytes!("../icons/128x128.png")),
         track: Snapshot::default(),
     };
-    player.register_toolbar();
+    player.register_toolbar(player.taskbar_icon.is_some());
     PREVIEW.with(|preview| preview.replace(Some(player)));
+}
+
+fn install_taskbar_icon(hwnd: HWND) -> Option<Icon> {
+    unsafe {
+        let big = Some(WPARAM(ICON_BIG as usize));
+        if SendMessageW(hwnd, WM_GETICON, big, None).0 != 0 {
+            return None;
+        }
+        let small = SendMessageW(hwnd, WM_GETICON, Some(WPARAM(ICON_SMALL as usize)), None);
+        let icon = Icon(CopyIcon(HICON(small.0 as *mut _)).ok()?);
+        SendMessageW(hwnd, WM_SETICON, big, Some(LPARAM(icon.0.0 as isize)));
+        Some(icon)
+    }
 }
 
 pub fn update(track: &Snapshot) {
@@ -107,14 +122,14 @@ unsafe extern "system" fn window_message(
 ) -> LRESULT {
     if message == WM_NCDESTROY {
         let _ = unsafe { RemoveWindowSubclass(hwnd, Some(window_message), SUBCLASS_ID) };
-        PREVIEW.with(|preview| {
-            if let Ok(mut preview) = preview.try_borrow_mut()
-                && let Some(mut player) = preview.take()
-                && let Some(request) = player.artwork_request.take()
-            {
-                request.abort();
-            }
-        });
+        let mut player = PREVIEW.with(|preview| preview.try_borrow_mut().ok()?.take());
+        if let Some(request) = player
+            .as_mut()
+            .and_then(|player| player.artwork_request.take())
+        {
+            request.abort();
+        }
+        return unsafe { DefSubclassProc(hwnd, message, wparam, lparam) };
     } else {
         let handled = PREVIEW.with(|preview| {
             let Ok(mut preview) = preview.try_borrow_mut() else {
@@ -124,7 +139,7 @@ unsafe extern "system" fn window_message(
                 return false;
             };
             if message == player.button_created {
-                player.register_toolbar();
+                player.register_toolbar(false);
                 true
             } else if message == WM_DPICHANGED {
                 player.update_toolbar();
@@ -161,11 +176,18 @@ unsafe extern "system" fn window_message(
 }
 
 impl TaskbarPlayer {
-    fn register_toolbar(&mut self) {
+    fn register_toolbar(&mut self, refresh_icon: bool) {
         self.toolbar = (|| {
             let toolbar: ITaskbarList3 =
                 unsafe { CoCreateInstance(&TaskbarList, None, CLSCTX_INPROC_SERVER) }.ok()?;
             unsafe { toolbar.HrInit() }.ok()?;
+            if refresh_icon && unsafe { IsWindowVisible(self.hwnd) }.as_bool() {
+                // Explorer can keep the previous icon on a button it created before setup.
+                unsafe {
+                    let _ = toolbar.DeleteTab(self.hwnd);
+                    let _ = toolbar.AddTab(self.hwnd);
+                }
+            }
             let icons = PlaybackIcons::new(self.hwnd)?;
             let buttons = icons.buttons(&self.track);
             // The taskbar button may already exist when the subclass is installed.
@@ -181,7 +203,7 @@ impl TaskbarPlayer {
             let _ =
                 unsafe { toolbar.ThumbBarUpdateButtons(self.hwnd, &icons.buttons(&self.track)) };
         } else if self.toolbar.is_none() {
-            self.register_toolbar();
+            self.register_toolbar(false);
         }
     }
 

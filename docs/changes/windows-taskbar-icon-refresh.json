@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "platforms": ["windows", "windows-arm64"],
+  "summary": "Windows 启动时更新任务栏按钮图标，处理任务栏沿用旧图标的问题。"
+}
