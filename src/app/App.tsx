@@ -744,6 +744,7 @@ export function App() {
             }
           : {})}
       >
+        {browseDock && current?.coverUrl && <Artwork src={current.coverUrl} className="dock-glass-cover" variant="thumbnail" fallback={null} />}
         {!expanded && renderDockTrack(immersiveDesktop, wideTabletDock && lyricsOpen)}
         {browseDock && wideTabletDock && renderDockTrack(true, !lyricsOpen)}
         <div className="dock-center">

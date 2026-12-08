@@ -106,11 +106,12 @@
 .home-feature .home-feature-action {
   min-height: 41px;
   padding: 8px 20px;
-  border-radius: 9px;
+  border-radius: 999px;
   font-size: var(--text-14);
-  --ui-button-border: transparent;
+  --ui-button-border: #f9e5ee;
   --ui-button-surface: var(--feature-ink);
   --ui-button-ink: var(--feature-base);
+  box-shadow: var(--glass-rim), 0 3px 14px #210d2966;
 }
 .home-feature-action > svg { margin-right: 8px; }
 
@@ -145,8 +146,10 @@
   min-height: 38px;
   margin: 4px 5px;
   padding: 6px 11px;
-  border-radius: 9px;
-  background: var(--panel-raised);
+  border-color: var(--glass-edge);
+  border-radius: 999px;
+  background: var(--glass-sheen), var(--panel-raised);
+  box-shadow: var(--glass-rim);
   font-size: var(--text-13);
 }
 

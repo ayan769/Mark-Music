@@ -3,6 +3,14 @@
   --range-track: #514b53;
   --playing-row-surface: color-mix(in srgb, var(--cyan) 7%, transparent);
   --playing-mark-surface: color-mix(in srgb, var(--cyan) 12%, var(--panel-raised));
+  --glass-tint: #242029ed;
+  --glass-glow: #e487b426;
+  --glass-light: #ffffff0f;
+  --glass-edge: #ffffff24;
+  --glass-highlight: #ffffff38;
+  --glass-depth: #0a060e62;
+  --glass-sheen: radial-gradient(115% 145% at 14% 0%, var(--glass-glow), transparent 54%), linear-gradient(168deg, var(--glass-light), transparent 58%);
+  --glass-rim: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--glass-edge);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -10,6 +18,19 @@
   --on-accent: #ffffff; --base: #faf9fa; --panel: #ffffff; --panel-raised: #f3f1f3;
   --line: #241c251f; --coral: #ba2045; --brand-accent: #c91e49; --blue: #426baf; --range-track: #dfd9df;
   --sidebar-surface: #f6f4f6; --player-surface: #faf8fa; --accent-tint: #fae4eb;
+  --glass-tint: #fcf8fbed;
+  --glass-glow: #ef8eb22d;
+  --glass-light: #ffffffaa;
+  --glass-edge: #9b708338;
+  --glass-highlight: #ffffffed;
+  --glass-depth: #4d304b27;
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root {
+    --glass-sheen: none;
+    --glass-rim: 0 0 0 transparent;
+  }
 }
 .artwork { display: inline-grid; place-items: center; overflow: hidden; background: var(--panel-raised); color: var(--faint); }
 .artwork:not(:has(img)):not(.favorites-cover) { background: linear-gradient(145deg, color-mix(in srgb, var(--cyan) 13%, var(--panel-raised)) 0%, var(--panel-raised) 56%, color-mix(in srgb, var(--brand-accent) 11%, var(--panel)) 100%); color: color-mix(in srgb, var(--ink) 44%, var(--faint)); }
