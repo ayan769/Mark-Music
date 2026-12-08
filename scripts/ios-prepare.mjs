@@ -22,9 +22,11 @@ if (matches.length !== 1) throw new Error(`Expected one iOS app icon set, found 
 const generated = await mkdtemp(join(tmpdir(), 'bilimusic-ios-icons-'))
 try {
   const cli = createRequire(import.meta.url).resolve('@tauri-apps/cli/tauri.js')
-  const source = fileURLToPath(new URL('../public/app-icon.png', import.meta.url))
-  execFileSync(process.execPath, [cli, 'icon', source, '--ios-color', '#102330', '--output', generated], {stdio: 'inherit'})
+  const source = fileURLToPath(new URL('../assets/app-icon-ios.png', import.meta.url))
+  execFileSync(process.execPath, [cli, 'icon', source, '--output', generated], {stdio: 'inherit'})
   await cp(join(generated, 'ios'), matches[0], {recursive: true})
+  // Preserve the opaque RGB artwork for the 1024px marketing icon.
+  await cp(source, new URL('AppIcon-512@2x.png', matches[0]))
 } finally {
   await rm(generated, {recursive: true, force: true})
 }

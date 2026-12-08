@@ -26,7 +26,6 @@ await symlink(join(root, 'node_modules'), join(workspace, 'node_modules'), 'dir'
 run('node', ['scripts/mobile-version.mjs', 'large-screen'])
 // Each Gradle ABI task starts Tauri with the platform configuration.
 await cp(join(workspace, 'src-tauri/tauri.large-screen.conf.json'), join(workspace, 'src-tauri/tauri.android.conf.json'))
-run('npm', ['run', 'tauri', '--', 'icon', 'assets/android/icon.json', '--output', 'src-tauri/.android-icons'])
 run('npm', ['run', 'tauri', '--', 'android', 'init', '--ci', '--skip-targets-install'])
 run('node', ['scripts/android-prepare.mjs', '--large-screen'])
 const debug = selected.args.includes('--debug') || selected.args.includes('-d')

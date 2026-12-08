@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "platforms": ["all"],
+  "summary": "换用红色 M 形双音符应用图标，右下角加入白字 Jing 斜角标。",
+  "detail": "更新桌面和网页图标、Android 自适应图标和大屏版启动入口，并为 iOS 提供适合系统裁切的图标。"
+}

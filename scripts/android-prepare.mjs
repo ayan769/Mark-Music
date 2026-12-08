@@ -1,5 +1,10 @@
 // Run after `tauri android init`. Keep generated Gradle scaffolding reproducible.
-import {readFile, writeFile, mkdir, cp, rm} from 'node:fs/promises'
+import {execFileSync} from 'node:child_process'
+import {readFile, writeFile, mkdir, cp, mkdtemp, rm} from 'node:fs/promises'
+import {createRequire} from 'node:module'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {appLabelResources, editionManifest} from './android-manifest.mjs'
 import {checkAndroidTemplate, jniKeepRules, patchRustWebViewFile} from './android-glue.mjs'
 const generated = new URL('../src-tauri/gen/android/', import.meta.url)
@@ -90,7 +95,16 @@ await writeFile(
 )
 console.log('Android: cleartext allowed only for the on-device media proxy.')
 
-await cp(new URL('../src-tauri/.android-icons/android/', import.meta.url), new URL('res/', base), {recursive: true})
+// Generate fresh resources for existing phone projects as well as new projects.
+const icons = await mkdtemp(join(tmpdir(), 'bilimusic-android-icons-'))
+try {
+  const cli = createRequire(import.meta.url).resolve('@tauri-apps/cli/tauri.js')
+  const source = fileURLToPath(new URL('../assets/android/icon.json', import.meta.url))
+  execFileSync(process.execPath, [cli, 'icon', source, '--output', icons], {stdio: 'inherit'})
+  await cp(join(icons, 'android'), new URL('res/', base), {recursive: true})
+} finally {
+  await rm(icons, {recursive: true, force: true})
+}
 
 // Round launchers use the same safe foreground/background as other adaptive masks.
 const adaptive = await readFile(new URL('res/mipmap-anydpi-v26/ic_launcher.xml', base), 'utf8')
