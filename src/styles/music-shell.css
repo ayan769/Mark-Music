@@ -1,0 +1,181 @@
+:root .app-shell {
+  background: var(--base);
+}
+
+:root .app-shell > .rail,
+:root .app-shell > .library-panel {
+  background: var(--sidebar-surface);
+}
+
+:root .app-shell > .content-stage {
+  background: var(--panel);
+}
+
+.app-shell .stage-route-frame { --browse-header-height: 63px; }
+.app-shell .topbar {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.app-shell .topbar .search-field {
+  min-width: 0;
+  border-color: transparent;
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--muted);
+}
+.app-shell .topbar .search-field:focus-within {
+  border-color: var(--brand-accent);
+  box-shadow: none;
+}
+.app-shell .topbar .search-field input::placeholder { color: var(--muted); }
+.app-shell .topbar .avatar { border: 1px solid var(--line); color: var(--brand-accent); background: var(--accent-tint); }
+.app-shell .topbar-actions button:not(.avatar) { border-radius: 8px; }
+.app-shell .history-buttons button { border-radius: 8px; }
+.app-shell .explore-topbar-title { color: var(--ink); font-weight: 690; }
+
+.app-shell .music-library .library-tabs button[aria-selected="true"] { color: var(--brand-accent); }
+.music-library-title { display: none; }
+.app-shell .library-header h2,
+.app-shell .playlist-hub h2,
+.app-shell .settings-h2 {
+  letter-spacing: -.036em;
+}
+
+.app-shell > .queue-drawer { background: var(--panel); border-color: var(--line); }
+.app-shell .queue-heading-title { letter-spacing: -.027em; }
+
+:root .app-shell:not(.lyrics-immersive) > .player-dock {
+  --dock-fill: var(--player-surface);
+  --dock-divider: var(--line);
+  --dock-shadow: none;
+}
+.app-shell:not(.lyrics-immersive) > .player-dock .dock-track,
+.app-shell:not(.lyrics-immersive) > .player-dock .dock-controls button {
+  color: var(--ink);
+}
+.app-shell:not(.lyrics-immersive) > .player-dock .dock-controls button.active,
+.app-shell:not(.lyrics-immersive) > .player-dock .dock-lyrics-button[aria-expanded="true"] { color: var(--brand-accent); }
+.app-shell:not(.lyrics-immersive) > .player-dock .dock-controls .play-toggle {
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--brand-accent);
+  box-shadow: none;
+}
+.app-shell:not(.lyrics-immersive) > .player-dock .dock-controls .play-toggle:hover {
+  transform: none;
+  box-shadow: none;
+}
+.app-shell .dock-lyrics-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.app-shell .dock-lyrics-button:hover { color: var(--brand-accent); background: var(--panel-raised); }
+.app-shell > .player-dock .dock-track-copy strong { font-size: var(--text-14); }
+.app-shell > .player-dock .dock-track-copy small { color: var(--muted); font-size: var(--text-12); }
+
+@media (min-width: 961px) {
+  .music-library-title {
+    display: block;
+    margin: 8px 0 16px;
+    color: var(--ink);
+    font-size: var(--text-38);
+    font-weight: 750;
+    letter-spacing: -.045em;
+    line-height: 1.14;
+  }
+
+  :root .app-shell:not(.lyrics-immersive) {
+    --music-sidebar-width: var(--library-width, 222px);
+    grid-template-columns: var(--music-sidebar-width) minmax(0,1fr);
+    grid-template-rows: auto minmax(0,1fr) var(--tablet-dock-height, 80px);
+  }
+
+  .app-shell:not(.lyrics-immersive) > .rail {
+    grid-area: 1 / 1;
+    align-items: stretch;
+    padding: 22px 14px 12px;
+  }
+
+  .app-shell:not(.lyrics-immersive) .brand-mark {
+    display: flex;
+    align-items: center;
+    width: auto;
+    height: auto;
+    min-height: 38px;
+    margin: 0 0 18px;
+    padding: 0 7px;
+    background: transparent;
+    text-align: left;
+  }
+  .brand-mark > .music-brand-name { margin-left: 9px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .app-shell:not(.lyrics-immersive) .rail-nav { padding: 0; gap: 2px; }
+  .app-shell:not(.lyrics-immersive) .rail-button {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+    min-height: 38px;
+    height: auto;
+    padding: 7px 10px;
+    border-radius: 8px;
+    color: var(--ink);
+    text-align: left;
+  }
+  .app-shell:not(.lyrics-immersive) .rail-button > svg { flex: none; margin-right: 10px; color: var(--brand-accent); }
+  .app-shell:not(.lyrics-immersive) .rail-button .mobile-nav-label { font-size: var(--text-14); }
+  :root[data-layout="mobile"] .app-shell:not(.lyrics-immersive) .rail-button { min-height: 44px; }
+  .app-shell:not(.lyrics-immersive) .rail-button.active { color: var(--brand-accent); background: var(--accent-tint); box-shadow: none; }
+  .app-shell:not(.lyrics-immersive) > .library-panel {
+    grid-area: 2 / 1;
+    min-height: 0;
+    margin: 0;
+    padding: 12px 14px 10px;
+    border-top: 1px solid var(--line);
+  }
+  .app-shell > .library-panel .library-footer { margin-top: auto; padding: 12px 8px 4px; }
+  .app-shell:not(.lyrics-immersive) > .content-stage { grid-area: 1 / 2 / 3 / 3; }
+  .app-shell:not(.lyrics-immersive) > .player-dock { grid-area: 3 / 1 / 4 / 3; }
+  .app-shell:not(.lyrics-immersive) > .sidebar-resize-handle { left: calc(var(--music-sidebar-width) - 4px); }
+  .app-shell .topbar {
+    grid-template-columns: minmax(60px, 1fr) minmax(240px, 390px) auto;
+    height: var(--browse-header-height);
+    gap: 18px;
+    padding: 0 34px;
+  }
+  .app-shell .stage-scroll { height: calc(100% - var(--browse-header-height)); padding: 22px 34px 32px; }
+  .app-shell .dock-tools > input { max-width: 100px; }
+}
+
+@media (max-width: 960px) {
+  :root .app-shell > .rail { background: var(--player-surface); }
+  .app-shell .rail-nav { width: 100%; }
+  .app-shell .rail-button { flex: 1 1 0; min-width: 0; max-width: 115px; color: var(--muted); }
+  .app-shell .rail-button.active { color: var(--brand-accent); background: transparent; }
+  .app-shell .rail-button.active .mobile-nav-label { font-weight: 700; }
+  .app-shell .topbar[data-home] { border-color: transparent; background: transparent; }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] {
+    grid-template-rows: minmax(44px, 1fr) 20px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-heart { height: 44px; }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .progress input[type="range"] { height: 20px; min-height: 20px; }
+}
+
+@media (max-width: 639px) {
+  .app-shell > .rail { padding-right: 5px; padding-left: 5px; }
+  .app-shell .topbar:not(.searching):not(.scoped-content-search) { border-bottom-color: transparent; }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] {
+    margin: 2px 9px 4px;
+    padding-top: 0;
+    padding-bottom: 0;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-track { padding-top: 2px; padding-bottom: 2px; }
+}

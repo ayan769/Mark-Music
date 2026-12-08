@@ -19,7 +19,6 @@
   .topbar { grid-template-columns: 38px minmax(0,1fr) auto; height: 64px; padding: 0 10px; gap: 7px; }
   .topbar-actions { gap: 6px; }.search-field { padding: 0 9px; gap: 5px; }.search-field input { font-size: var(--text-14); }
   .stage-scroll { height: calc(100% - 64px); padding: 0 14px 24px; }
-  .hero { min-height: 200px; }.hero-copy { padding: 25px 20px; }.hero h2 { font-size: var(--text-28); overflow-wrap: anywhere; }.hero p { max-width: 100%; line-height: 1.6; }.hero-cover-button { display: none; }
   .quick-actions { grid-template-columns: 1fr; gap: 8px; margin-bottom: 22px; }.quick-actions button { grid-template-columns: 38px 1fr; }.discover-view .quick-actions { grid-template-columns: 1fr 1fr; }.discover-view .quick-actions button { grid-template-columns: 24px minmax(0,1fr); padding: 12px 8px; }
   .track-row { grid-template-columns: 32px minmax(0,1fr) 72px; padding: 6px 0; gap: 5px; }.track-row > span:nth-child(3), .track-row > span:nth-child(4), .track-row > span:nth-child(5) { display: none; }.table-head { display: none; }.track-title { min-width: 0; }.track-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.row-actions { opacity: 1; }
   .row-actions button, .icon-action { min-width: 36px; min-height: 40px; }
@@ -261,6 +260,7 @@
   :root[data-layout="mobile"] .app-shell.queue-visible { grid-template-rows:minmax(0,1fr) 72px calc(50px + var(--safe-area-bottom)); }
   :root[data-layout="mobile"] .player-dock { grid-template-rows:50px 14px; }
   :root[data-layout="mobile"] .rail { min-height:50px; }
+  :root[data-layout="mobile"] .rail-button { height:48px;min-height:48px; }
   :root[data-layout="mobile"] .lyrics-view { bottom:calc(128px + var(--safe-area-bottom)); }
 }
 @media(prefers-reduced-motion:reduce) { :root[data-layout="mobile"] .queue-drawer.queue-sheet { transition:none; } }
@@ -287,7 +287,7 @@
 :root[data-layout="mobile"] [data-native-text-selection] { -webkit-user-select:text;user-select:text; }
 @media(max-width:960px) {
   :root[data-layout="mobile"] .rail-nav {
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;min-width:0;gap:0;
+    display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;min-width:0;gap:0;
   }
   :root[data-layout="mobile"] .rail-button {
     width:100%;min-width:0;max-width:64px;justify-self:center;padding:4px 0;

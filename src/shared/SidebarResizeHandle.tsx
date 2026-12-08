@@ -1,7 +1,7 @@
 import {useLayoutEffect, useRef} from 'react'
 
 const storageKey = 'bilimusic-library-width'
-const defaultWidth = 210
+const defaultWidth = 222
 const minWidth = 180
 const maxWidth = 420
 
@@ -10,7 +10,7 @@ export function SidebarResizeHandle() {
   const preferred = useRef(defaultWidth)
   const width = useRef(defaultWidth)
   const drag = useRef<{pointerId: number; x: number; width: number} | null>(null)
-  const limit = () => Math.max(minWidth, Math.min(maxWidth, (handle.current?.parentElement?.clientWidth ?? 1180) - 68 - 560))
+  const limit = () => Math.max(minWidth, Math.min(maxWidth, (handle.current?.parentElement?.clientWidth ?? 1180) - 560))
   const apply = (value: number) => {
     const next = Math.round(Math.max(minWidth, Math.min(limit(), value)))
     width.current = next
@@ -64,8 +64,8 @@ export function SidebarResizeHandle() {
       className="sidebar-resize-handle"
       role="separator"
       tabIndex={0}
-      aria-label="调整歌单与收藏侧栏宽度"
-      aria-controls="library-navigation"
+      aria-label="调整导航侧栏宽度"
+      aria-controls="main-navigation library-navigation"
       aria-orientation="vertical"
       aria-valuemin={minWidth}
       aria-valuemax={maxWidth}

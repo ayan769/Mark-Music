@@ -306,7 +306,7 @@ export class PlayerPlugin {
   }
 
   private async setBarTheme(win: window.Window): Promise<void> {
-    const background = this.lightTheme ? '#F4F6FA' : '#071019';
+    const background = this.lightTheme ? '#FAF9FA' : '#171619';
     const text = this.lightTheme ? '#203044' : '#FFFFFF';
     const barBackground = win.getWindowProperties().isLayoutFullScreen ? '#00000000' : background;
     win.setWindowBackgroundColor(background);

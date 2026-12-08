@@ -206,7 +206,7 @@
           "count": 20
         },
         "css-color-mix": {
-          "count": 10
+          "count": 7
         },
         "css-env-function": {
           "count": 7
@@ -319,7 +319,7 @@
           "count": 2
         },
         "css-aspect-ratio": {
-          "count": 2
+          "count": 1
         },
         "css-backdrop-filter": {
           "count": 2
@@ -331,7 +331,7 @@
           "count": 2
         },
         "css-has": {
-          "count": 11
+          "count": 4
         },
         "css-logical-props": {
           "count": 12
@@ -340,7 +340,7 @@
           "count": 14
         },
         "css-math-functions": {
-          "count": 17
+          "count": 14
         },
         "css-not-sel-list": {
           "count": 1
@@ -366,7 +366,7 @@
           "count": 12
         },
         "css-has": {
-          "count": 11
+          "count": 4
         },
         "css-scrollbar-width": {
           "count": 2
@@ -380,13 +380,13 @@
           "count": 2
         },
         "css-aspect-ratio": {
-          "count": 2
+          "count": 1
         },
         "css-color-mix": {
           "count": 12
         },
         "css-has": {
-          "count": 11
+          "count": 4
         },
         "css-logical-props": {
           "count": 12
@@ -1418,7 +1418,7 @@
           "count": 11
         },
         "css-logical-props": {
-          "count": 10
+          "count": 9
         },
         "css-matches-pseudo": {
           "count": 4
@@ -1439,7 +1439,7 @@
           "count": 2
         },
         "flexbox-gap": {
-          "count": 44
+          "count": 43
         }
       },
       "chrome91": {
@@ -1470,7 +1470,7 @@
           "count": 3
         },
         "css-logical-props": {
-          "count": 10
+          "count": 9
         },
         "css-matches-pseudo": {
           "count": 4
@@ -1494,7 +1494,7 @@
           "count": 2
         },
         "flexbox-gap": {
-          "count": 44
+          "count": 43
         }
       }
     },
@@ -2112,7 +2112,7 @@
           "count": 4
         },
         "css-has": {
-          "count": 2
+          "count": 1
         },
         "viewport-unit-variants": {
           "count": 2
@@ -2123,16 +2123,13 @@
           "count": 4
         },
         "css-has": {
-          "count": 2
+          "count": 1
         },
         "css-logical-props": {
           "count": 13
         },
         "css-matches-pseudo": {
           "count": 18
-        },
-        "flexbox-gap": {
-          "count": 2
         },
         "viewport-unit-variants": {
           "count": 2
@@ -2143,9 +2140,6 @@
       "chrome105": {
         "css-color-mix": {
           "count": 9
-        },
-        "css-unprefixed-mask": {
-          "count": 1
         }
       },
       "chrome66": {
@@ -2168,7 +2162,7 @@
           "count": 3
         },
         "css-logical-props": {
-          "count": 5
+          "count": 4
         },
         "css-matches-pseudo": {
           "count": 12
@@ -2179,11 +2173,8 @@
         "css-not-sel-list": {
           "count": 3
         },
-        "css-unprefixed-mask": {
-          "count": 1
-        },
         "flexbox-gap": {
-          "count": 10
+          "count": 9
         }
       },
       "chrome91": {
@@ -2195,9 +2186,6 @@
         },
         "css-has": {
           "count": 3
-        },
-        "css-unprefixed-mask": {
-          "count": 1
         }
       },
       "safari13": {
@@ -2214,16 +2202,13 @@
           "count": 3
         },
         "css-logical-props": {
-          "count": 5
+          "count": 4
         },
         "css-matches-pseudo": {
           "count": 12
         },
-        "css-unprefixed-mask": {
-          "count": 1
-        },
         "flexbox-gap": {
-          "count": 10
+          "count": 9
         }
       }
     },

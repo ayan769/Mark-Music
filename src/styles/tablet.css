@@ -6,69 +6,6 @@
   padding-top: var(--safe-area-top);
 }
 
-/* Keep the home playback card on one row in both tablet layouts. */
-@media (min-width: 640px) {
-  :root[data-layout="mobile"] .hero {
-    display: flex;
-    min-height: 144px;
-    padding: 20px 22px;
-    gap: 18px;
-  }
-  :root[data-layout="mobile"] .hero .hero-copy {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0;
-    gap: 20px;
-  }
-  :root[data-layout="mobile"] .hero-summary {
-    min-width: 0;
-  }
-  :root[data-layout="mobile"] .hero .eyebrow {
-    display: block;
-    font-size: var(--text-10);
-    line-height: 1.2;
-  }
-  :root[data-layout="mobile"] .hero h2 {
-    margin: 6px 0 5px;
-    font-size: var(--text-24);
-    font-weight: 650;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-  }
-  :root[data-layout="mobile"] .hero p {
-    margin: 0;
-    font-size: var(--text-14);
-    line-height: 1.4;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  :root[data-layout="mobile"] .hero .primary-action {
-    flex: none;
-    min-height: 46px;
-    margin: 0;
-    padding: 0 16px;
-    font-size: var(--text-13);
-    white-space: nowrap;
-    box-shadow: none;
-  }
-  :root[data-layout="mobile"] .hero .hero-cover-button {
-    display: block;
-    order: -1;
-    flex: none;
-    width: 96px;
-    height: 96px;
-    margin: 0;
-    border-radius: 12px;
-    box-shadow: none;
-  }
-  :root[data-layout="mobile"] .hero .hero-cover-button:has([data-artwork-wide]) {
-    width: 168px;
-    height: 96px;
-  }
-}
-
 /* ==========================================================================
    1. Tablet Portrait & Unfolded Foldable (640px – 960px, compact = true)
    ========================================================================== */
@@ -245,8 +182,6 @@
   :root[data-layout="mobile"][data-ohos-edge-to-edge] .app-shell {
     --tablet-dock-height: calc(80px + var(--safe-area-bottom));
   }
-  :root[data-layout="mobile"] .app-shell,
-  :root[data-layout="mobile"] .app-shell.queue-visible,
   :root[data-layout="mobile"] .app-shell.lyrics-immersive.frame-browser {
     grid-template-columns: 76px var(--library-width, 236px) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) var(--tablet-dock-height);
@@ -282,13 +217,6 @@
   }
 
   /* Touch-friendly sidebar library without hover-only hidden controls */
-  :root[data-layout="mobile"] .library-panel {
-    padding: max(22px, var(--safe-area-top)) 14px 16px;
-  }
-  :root[data-layout="mobile"] .library-panel .library-brand h1 {
-    margin: 0 6px 20px;
-    font-size: var(--text-21);
-  }
   :root[data-layout="mobile"] .library-panel .sidebar-heading-actions {
     opacity: .92;
   }

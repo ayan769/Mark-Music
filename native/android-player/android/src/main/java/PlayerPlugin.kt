@@ -638,7 +638,7 @@ class PlayerPlugin(
                 controller.isAppearanceLightStatusBars = light
                 controller.isAppearanceLightNavigationBars = light
                 updateSystemBars()
-                activity.window.decorView.setBackgroundColor(android.graphics.Color.parseColor(if (light) "#f4f6fa" else "#071019"))
+                activity.window.decorView.setBackgroundColor(android.graphics.Color.parseColor(if (light) "#faf9fa" else "#171619"))
                 // The first insets callback may run before the HTML document exists.
                 managedWebView?.let {
                     androidx.core.view.ViewCompat

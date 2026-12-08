@@ -53,6 +53,7 @@ const libraryTabs: TabOption<LibraryTab>[] = [
 export function MusicLibraryView({tab, onTabChange, fill, active = true}: {readonly tab: LibraryTab; readonly onTabChange: (tab: LibraryTab) => void; readonly fill?: boolean; readonly active?: boolean}) {
   return (
     <div className="music-library">
+      {!fill && <h1 className="music-library-title">音乐库</h1>}
       <SwipeTabPages
         tabs={libraryTabs}
         value={tab}

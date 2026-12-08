@@ -130,7 +130,7 @@ export function SettingsView({embedded = false}: {readonly embedded?: boolean}) 
         </div>
       </section>
       <section className="settings-group" aria-labelledby="settings-about">
-        <h3 id="settings-about">关于 BiliMusic</h3>
+        <h3 id="settings-about">关于 Mark Music</h3>
         <div className="settings-group-body">
           <DiagnosticsSettings />
         </div>

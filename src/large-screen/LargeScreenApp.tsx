@@ -10,7 +10,7 @@ import {CopyPlaybackDiagnostics, PlaybackErrorText} from '../features/player/Pla
 import {LargeDownloadDialogHost} from './DownloadDialog'
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
-import {ArrowLeft, Download, Heart, Home, Library, ListMusic, Play, Search, Settings, Trash2, UserRound} from '../shared/icons'
+import {ArrowLeft, Download, Heart, Home, Library, ListMusic, Music2, Play, Search, Settings, Trash2, UserRound} from '../shared/icons'
 import type {Track} from '../domain/track'
 import {Artwork} from '../shared/Artwork'
 import {captureBookmark, restoreView, type FocusBookmark} from './navigation'
@@ -227,9 +227,11 @@ export function LargeScreenApp() {
     <>
       <div onSubmitCapture={dismissLargeKeyboard} className={`large-shell${route.kind === 'player' ? ' player-open' : route.kind === 'home' ? ' home-open' : ''}`}>
         <nav className="large-nav" aria-label="主导航">
-          <button className="large-brand" aria-label="BiliMusic首页" onClick={() => navigate({kind: 'home'})}>
-            <img src="/app-icon.png" alt="" />
-            <span>BiliMusic</span>
+          <button className="large-brand" aria-label="Mark Music 主页" onClick={() => navigate({kind: 'home'})}>
+            <span className="music-brand-icon">
+              <Music2 size={20} strokeWidth={2.5} aria-hidden="true" />
+            </span>
+            <span className="music-brand-name">Mark Music</span>
           </button>
           <div className="large-nav-items">
             {(
@@ -459,9 +461,9 @@ function ResumeCard({navigate}: {readonly navigate: (r: Route) => void}) {
     <section className="large-resume large-surface">
       <Artwork adaptAspect src={current?.coverUrl} />
       <div>
-        <small>{current ? `上次听到 ${formatDuration(progress)}` : '你的音乐世界'}</small>
-        <h2>{current?.displayTitle || current?.title || '从喜欢的歌开始'}</h2>
-        <p>{current?.artist || current?.source.uploaderName || '搜索、收藏，或同步已有音乐库'}</p>
+        {current && <small>上次听到 {formatDuration(progress)}</small>}
+        <h2>{current?.displayTitle || current?.title || '找到下一首喜欢的歌'}</h2>
+        <p>{current?.artist || current?.source.uploaderName || '搜索 B 站歌曲、歌手或视频。'}</p>
       </div>
       <button
         className="large-primary"

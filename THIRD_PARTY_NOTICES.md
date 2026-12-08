@@ -28,3 +28,7 @@ Android system media controls use [AndroidX Media3](https://github.com/androidx/
 ## Experimental Harmony build tooling
 
 The source overlay and SDK compiler setup in `scripts/ohos.py` are adapted from [LeenHawk/tauri-harmony](https://github.com/LeenHawk/tauri-harmony), copyright (c) 2026 LeenHawk, under the MIT License. The complete license is in `licenses/tauri-harmony-MIT.txt`. Experimental runtime revisions are pinned in `platforms/ohos/toolchain-pins.json`; fetched sources retain their upstream licenses.
+
+## Home artwork
+
+The bundled microphone photograph in `public/art/listen.jpg` is used under the Unsplash License. [Photograph](https://images.unsplash.com/photo-1516280440614-37939bbacd81) · [License](https://unsplash.com/license)

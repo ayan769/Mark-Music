@@ -234,11 +234,9 @@
 }
 @media (min-width:961px) {
   :root[data-platform="ohos"][data-ohos-edge-to-edge] .app-shell:not(.lyrics-immersive) {
-    grid-template-rows:minmax(0,1fr) calc(80px + var(--ohos-bottom));
     padding-inline:var(--ohos-left) var(--ohos-right);
   }
   :root[data-platform="ohos"][data-ohos-edge-to-edge] .app-shell:not(.lyrics-immersive) > .rail { padding-top:calc(22px + var(--ohos-top)); }
-  :root[data-platform="ohos"][data-ohos-edge-to-edge] .app-shell:not(.lyrics-immersive) > .library-panel { padding-top:calc(30px + var(--ohos-top)); }
   :root[data-platform="ohos"][data-ohos-edge-to-edge] .app-shell:not(.lyrics-immersive) > .player-dock {
     margin-inline:calc(-1 * var(--ohos-left)) calc(-1 * var(--ohos-right));
     padding-inline:calc(20px + var(--ohos-left)) calc(20px + var(--ohos-right));

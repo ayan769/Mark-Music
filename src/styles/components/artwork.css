@@ -17,9 +17,6 @@
 .library-entry-sidebar .collection-cover>.artwork[data-artwork-wide] { width:48px;height:27px;background:transparent; }
 .library-panel .creator-sidebar-row .creator-open>.artwork { display:grid;place-items:center;width:48px;height:36px;flex:0 0 48px;border-radius:0;background:transparent; }
 .library-panel .creator-sidebar-row .creator-open>.artwork img { width:36px;height:36px;border-radius:50%;object-fit:cover; }
-.track-title .home-cover-button { display:flex;align-items:center;justify-content:center;width:48px;min-width:48px;height:36px;flex:0 0 48px; }
-.track-title .home-cover-button .mini-cover { width:36px;height:36px;background:transparent; }
-.track-title .home-cover-button .mini-cover[data-artwork-wide] { width:48px;height:27px; }
 .app-shell .dock-track .dock-cover { display:flex;align-items:center;justify-content:center;width:60px;height:45px;flex:0 0 60px;background:transparent;border-radius:0; }
 .app-shell .dock-track .dock-cover img { width:45px;height:45px;max-width:100%;max-height:100%;border-radius:8px;object-fit:contain; }
 .app-shell .dock-track .dock-cover[data-artwork-wide] img { width:60px;height:33.75px; }
