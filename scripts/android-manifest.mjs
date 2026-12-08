@@ -1,3 +1,9 @@
+// Refresh the two labels Tauri initializes when generating an Android project.
+export function appLabelResources(xml, productName) {
+  const label = JSON.stringify(productName).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  return xml.replace(/(<string\b[^>]*\bname="(?:app_name|main_activity_title)"[^>]*>)[\s\S]*?(<\/string>)/g, (_, start, end) => `${start}${label}${end}`)
+}
+
 // Used by both editions and unit-tested without an SDK or generated project.
 export function editionManifest(xml, large = false) {
   xml = xml

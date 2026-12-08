@@ -174,7 +174,7 @@ export class PlayerPlugin {
   private tasks: Promise<void> = Promise.resolve();
   private id: string = '';
   private systemTitleLyrics: boolean = false;
-  private title: string = 'BiliMusic';
+  private title: string = 'Mark Music';
   private artist: string = '';
   private album: string = '';
   private listedDuration: number = 0;
@@ -705,7 +705,7 @@ export class PlayerPlugin {
 
   private setTrackMetadata(id: string, title?: string, artist?: string, album?: string, durationSeconds?: number): void {
     this.id = id;
-    this.title = title ?? 'BiliMusic';
+    this.title = title ?? 'Mark Music';
     this.artist = artist ?? '';
     this.album = album ?? '';
     this.listedDuration = Number.isFinite(durationSeconds) ? Math.max(0, (durationSeconds ?? 0) * 1000) : 0;

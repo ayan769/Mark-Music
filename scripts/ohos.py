@@ -139,7 +139,7 @@ def overlay():
     config['build']['beforeDevCommand'] = ''
     config['identifier'] = 'app.bilimusic.harmony'
     config['bundle']['targets'] = []
-    config['app']['windows'] = [{'label': 'main', 'title': 'BiliMusic', 'width': 400, 'height': 800, 'minWidth': 0, 'minHeight': 0}]
+    config['app']['windows'] = [{'label': 'main', 'title': config['productName'], 'width': 400, 'height': 800, 'minWidth': 0, 'minHeight': 0}]
     write_text(APP / 'tauri.conf.json', json.dumps(config, ensure_ascii=False, indent=2) + '\n')
     capability = json.loads((ROOT / 'src-tauri/capabilities/default.json').read_text())
     capability['permissions'] = [p for p in capability['permissions'] if not p.startswith('dialog:')]

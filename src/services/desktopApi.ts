@@ -508,7 +508,7 @@ export async function selectLocalBackup(): Promise<LocalBackupSelection | null> 
     if ('cancelled' in result) return null
     source = result
   } else {
-    const directory = await pickBackupDirectory('选择 BiliMusic 备份文件夹')
+    const directory = await pickBackupDirectory('选择 Mark Music 备份文件夹')
     if (!directory) return null
     source = {directory}
   }

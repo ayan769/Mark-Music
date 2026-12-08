@@ -44,7 +44,7 @@ pub fn initialize(app: &tauri::AppHandle) {
     #[cfg(not(target_os = "windows"))]
     let hwnd = None;
     let controls = MediaControls::new(PlatformConfig {
-        display_name: "BiliMusic",
+        display_name: &app.package_info().name,
         dbus_name: "BiliMusic",
         hwnd,
     })

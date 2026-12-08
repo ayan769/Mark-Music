@@ -6,6 +6,7 @@ import {join} from 'node:path'
 const [parser, root, versionJson] = process.argv.slice(2)
 const {parse} = createRequire(import.meta.url)(parser)
 const version = JSON.parse(versionJson)
+const {productName} = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8'))
 const reason = 'plugin_microphone_reason'
 
 function edit(file, update) {
@@ -23,7 +24,12 @@ edit('build-profile.json5', ({app}) => {
   }
 })
 edit('AppScope/app.json5', ({app}) => {
-  Object.assign(app, {bundleName: 'app.bilimusic.harmony', icon: '$media:app_icon', versionName: version.version, versionCode: version.code})
+  Object.assign(app, {bundleName: 'app.bilimusic.harmony', icon: '$media:app_icon', label: '$string:app_name', versionName: version.version, versionCode: version.code})
+})
+edit('AppScope/resources/base/element/string.json', ({string}) => {
+  const name = string.find(item => item.name === 'app_name')
+  if (name) name.value = productName
+  else string.push({name: 'app_name', value: productName})
 })
 edit('entry/src/main/module.json5', ({module}) => {
   const ability = module.abilities[0]
@@ -33,6 +39,6 @@ edit('entry/src/main/module.json5', ({module}) => {
 edit('entry/src/main/resources/base/element/string.json', resources => {
   resources.string = resources.string.filter(item => item.name !== reason)
   for (const item of resources.string) {
-    if (item.name === 'EntryAbility_label' || item.name === 'module_desc') item.value = 'BiliMusic'
+    if (item.name === 'EntryAbility_label' || item.name === 'module_desc') item.value = productName
   }
 })

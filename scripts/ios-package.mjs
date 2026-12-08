@@ -6,6 +6,7 @@ import {join, resolve} from 'node:path'
 import {createHash} from 'node:crypto'
 const root = resolve(import.meta.dirname, '..')
 const version = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version
+const {productName} = JSON.parse(await readFile(join(root, 'src-tauri/tauri.conf.json'), 'utf8'))
 const expected = mobileVersion(version)
 const output = resolve(process.argv[2] || join(root, 'src-tauri/target/ios-unsigned'))
 const archives = []
@@ -29,7 +30,7 @@ function run(cmd, args) {
   return result.stdout.trim()
 }
 try {
-  const app = join(temp, 'Payload', 'BiliMusic.app')
+  const app = join(temp, 'Payload', apps[0])
   await mkdir(join(temp, 'Payload'))
   await cp(join(appsRoot, apps[0]), app, {recursive: true})
   // A regenerated local Xcode project can copy the Rust static archive as a
@@ -37,6 +38,7 @@ try {
   await rm(join(app, 'libapp.a'), {force: true})
   const plist = JSON.parse(run('plutil', ['-convert', 'json', '-o', '-', join(app, 'Info.plist')]))
   if (plist.CFBundleShortVersionString !== expected.nativeVersion || plist.CFBundleVersion !== expected.iosBundleVersion || plist.CFBundleIdentifier !== 'app.bilimusic.ios') throw new Error('iOS bundle identity/version mismatch')
+  if (plist.CFBundleDisplayName !== productName) throw new Error('iOS bundle display name mismatch')
   if (!plist.CFBundleSupportedPlatforms?.includes('iPhoneOS')) throw new Error('A real-device build is required, not a simulator')
   if (!plist.UIBackgroundModes?.includes('audio')) throw new Error('Background audio capability is missing')
   const arch = run('lipo', ['-archs', join(app, plist.CFBundleExecutable)])

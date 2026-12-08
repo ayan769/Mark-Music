@@ -1,5 +1,5 @@
 name: release-all-desktop
-run-name: BiliMusic desktop installers · build ${{ inputs.build_number }}
+run-name: Mark Music desktop installers · build ${{ inputs.build_number }}
 on:
   workflow_dispatch:
     inputs:

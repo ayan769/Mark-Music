@@ -2,7 +2,9 @@
   "bundle": {
     "linux": {
       "deb": {
-        "depends": ["libayatana-appindicator3-1"]
+        "depends": ["libayatana-appindicator3-1"],
+        "conflicts": ["bili-music"],
+        "replaces": ["bili-music"]
       }
     }
   }

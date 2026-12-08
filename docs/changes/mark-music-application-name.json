@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "platforms": ["all"],
+  "summary": "将系统显示的应用名统一为 Mark Music。",
+  "detail": "桌面窗口、托盘、移动端启动入口和诊断界面使用 Mark Music。沿用现有应用标识和本地资料路径。"
+}

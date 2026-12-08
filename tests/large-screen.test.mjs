@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {readFile} from 'node:fs/promises'
-import {editionManifest} from '../scripts/android-manifest.mjs'
+import {appLabelResources, editionManifest} from '../scripts/android-manifest.mjs'
 const code = (await build({entryPoints: ['src/large-screen/focus.ts'], bundle: true, write: false, format: 'esm'})).outputFiles[0].text
 const {nextFocus} = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
 const box = (id, left, top, width = 60, height = 60) => ({id, left, top, width, height})
@@ -27,6 +27,12 @@ test('all directions, edges and equal-distance ties are deterministic', () => {
   assert.equal(nextFocus(c, [box('z', 200, 100), box('a', 200, 100)], 'ArrowRight'), 'a')
 })
 const manifest = `<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-feature android:name="android.software.leanback" android:required="false"/><application><activity android:name=".MainActivity"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter></activity></application></manifest>`
+test('Android preparation updates the generated app and activity labels together', () => {
+  const generated = '<resources><string name="app_name">"BiliMusic"</string><string name="main_activity_title">"BiliMusic"</string><string name="description">说明</string></resources>'
+  const labels = appLabelResources(generated, 'Mark Music')
+  assert.equal(labels, generated.replaceAll('BiliMusic', 'Mark Music'))
+  assert.equal(appLabelResources(labels, 'Mark Music'), labels)
+})
 test('phone stays off TV launchers and the large APK has an independent manifest', () => {
   const phone = editionManifest(manifest),
     large = editionManifest(manifest, true)

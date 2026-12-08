@@ -11,7 +11,7 @@ internal data class SystemTrack(
 ) {
     constructor(track: JSONObject) : this(
         track.getString("id"),
-        track.mediaText("title").ifBlank { "BiliMusic" },
+        track.mediaText("title").ifBlank { APP_DISPLAY_NAME },
         track.mediaText("artist"),
         track.mediaText("album"),
         (track.optDouble("durationSeconds", 0.0) * 1000).toLong().coerceAtLeast(0),

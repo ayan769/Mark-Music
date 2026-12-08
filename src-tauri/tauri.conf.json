@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "BiliMusic",
+  "productName": "Mark Music",
   "version": "0.5.3",
   "identifier": "app.resonance.desktop",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "BiliMusic",
+        "title": "Mark Music",
         "width": 1440,
         "height": 900,
         "minWidth": 672,

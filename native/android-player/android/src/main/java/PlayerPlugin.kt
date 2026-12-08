@@ -23,12 +23,13 @@ import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 
 private const val SYSTEM_THEME_EVENT = "system-theme"
+internal const val APP_DISPLAY_NAME = "Mark Music"
 
 @InvokeArg
 class PlayArgs {
     lateinit var url: String
     lateinit var id: String
-    var title: String = "BiliMusic"
+    var title: String = APP_DISPLAY_NAME
     var artist: String = "歌手未知"
     var album: String? = null
     var durationSeconds: Double = 0.0
@@ -62,7 +63,7 @@ class ControlArgs {
     var keepSystemInsets: Boolean = false
     var id: String = ""
     var collectionRef: String? = null
-    var title: String = "BiliMusic"
+    var title: String = APP_DISPLAY_NAME
     var artist: String = "歌手未知"
     var album: String? = null
     var durationSeconds: Double = 0.0

@@ -70,7 +70,14 @@ impl TrayPlayer {
 
 pub fn initialize(app: &AppHandle) -> tauri::Result<()> {
     let track = MenuItem::with_id(app, "tray-track", "未在播放", false, None::<&str>)?;
-    let show = MenuItem::with_id(app, "tray-show", "打开 BiliMusic", true, None::<&str>)?;
+    let app_name = &app.package_info().name;
+    let show = MenuItem::with_id(
+        app,
+        "tray-show",
+        format!("打开 {app_name}"),
+        true,
+        None::<&str>,
+    )?;
     let toggle = MenuItem::with_id(app, "tray-toggle", "播放", false, None::<&str>)?;
     let previous = MenuItem::with_id(app, "tray-previous", "上一首", false, None::<&str>)?;
     let next = MenuItem::with_id(app, "tray-next", "下一首", false, None::<&str>)?;
@@ -96,7 +103,7 @@ pub fn initialize(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let panel_available = false;
     let mut tray = TrayIconBuilder::with_id("bilimusic")
-        .tooltip("BiliMusic")
+        .tooltip(app_name)
         .show_menu_on_left_click(!panel_available)
         .on_menu_event(|app, event| {
             let action = match event.id.as_ref() {
@@ -282,7 +289,7 @@ fn create_panel(app: &AppHandle) -> tauri::Result<()> {
     use tauri::{WebviewUrl, WebviewWindowBuilder, WindowEvent};
     let window =
         WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html?window=tray".into()))
-            .title("BiliMusic")
+            .title(&app.package_info().name)
             .decorations(false)
             .transparent(true)
             .resizable(false)

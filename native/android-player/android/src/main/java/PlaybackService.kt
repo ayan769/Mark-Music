@@ -123,7 +123,7 @@ class PlaybackService : MediaSessionService() {
     private var sleepExpired = false
     private val sleepWork = Runnable { expireSleepIfNeeded() }
     private var id = ""
-    private var title = "BiliMusic"
+    private var title = APP_DISPLAY_NAME
     private var artist = ""
     private var album = ""
     private var metadataDuration = 0.0
@@ -419,7 +419,7 @@ class PlaybackService : MediaSessionService() {
         seeking = false
         nativeTrack = track
         id = track.getString("id")
-        title = track.mediaText("title").ifBlank { "BiliMusic" }
+        title = track.mediaText("title").ifBlank { APP_DISPLAY_NAME }
         lyricRequests.supersede()
         if (!FloatingLyricsOverlay.hasTimeline(id, lyricSession())) FloatingLyricsOverlay.setTimeline(JSONObject())
         artist = track.mediaText("artist")
@@ -911,7 +911,7 @@ class PlaybackService : MediaSessionService() {
                 player = null
                 prepared = false
                 id = intent.getStringExtra("id") ?: ""
-                title = intent.getStringExtra("title").orEmpty().ifBlank { "BiliMusic" }
+                title = intent.getStringExtra("title").orEmpty().ifBlank { APP_DISPLAY_NAME }
                 lyricRequests.supersede()
                 FloatingLyricsOverlay.setTimeline(JSONObject())
                 artist = intent.getStringExtra("artist") ?: ""
@@ -1041,7 +1041,7 @@ class PlaybackService : MediaSessionService() {
         player = null
         prepared = false
         id = intent.getStringExtra("id") ?: ""
-        title = intent.getStringExtra("title").orEmpty().ifBlank { "BiliMusic" }
+        title = intent.getStringExtra("title").orEmpty().ifBlank { APP_DISPLAY_NAME }
         if (!FloatingLyricsOverlay.hasTimeline(id, lyricSession())) FloatingLyricsOverlay.setTimeline(JSONObject())
         queue.observe(id)
         diagnostic("start", "started")

@@ -117,9 +117,11 @@ jobs:
           trap 'hdiutil detach "$mount_dir" >/dev/null 2>&1 || true; rmdir "$mount_dir" 2>/dev/null || true' EXIT
           hdiutil verify "$dmg"
           hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$dmg"
-          codesign --verify --deep --strict --verbose=2 "$mount_dir/BiliMusic.app"
-          test -f "$mount_dir/BiliMusic.app/Contents/_CodeSignature/CodeResources"
-          codesign -dv --verbose=3 "$mount_dir/BiliMusic.app"
+          product_name=$(node -p "require('./src-tauri/tauri.conf.json').productName")
+          app="$mount_dir/$product_name.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          test -f "$app/Contents/_CodeSignature/CodeResources"
+          codesign -dv --verbose=3 "$app"
       - name: Verify Windows GUI subsystem
         if: runner.os == 'Windows'
         shell: pwsh

@@ -110,7 +110,7 @@ export function TrayPlayer() {
       <div className="tray-player-actions">
         <button type="button" onClick={() => send('show')}>
           <ArrowUpRight size={14} />
-          打开 BiliMusic
+          打开 Mark Music
         </button>
         <button type="button" onClick={() => send('quit')}>
           <Power size={14} />

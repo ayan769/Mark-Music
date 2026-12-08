@@ -111,7 +111,8 @@ runs:
         mount_dir=$(mktemp -d)
         trap 'hdiutil detach "$mount_dir" >/dev/null 2>&1 || true; rmdir "$mount_dir" 2>/dev/null || true' EXIT
         hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$dmg"
-        app="$mount_dir/BiliMusic.app"
+        product_name=$(node -p "require('./src-tauri/tauri.conf.json').productName")
+        app="$mount_dir/$product_name.app"
         binary="$app/Contents/MacOS/bilimusic-desktop"
         file "$binary"
         if [ '${{ inputs.arch }}' = arm64 ]; then expected=arm64; else expected=x86_64; fi

@@ -1779,7 +1779,7 @@ class PlayerPlugin: Plugin {
         lastNowPlayingID = id
         lastNowPlayingLyric = currentNotificationLyric()
         let text = notificationMediaText(
-            title: state.track?.title ?? "BiliMusic",
+            title: state.track?.title ?? "Mark Music",
             artist: state.track?.artist ?? "歌手未知",
             lyric: lastNowPlayingLyric
         )

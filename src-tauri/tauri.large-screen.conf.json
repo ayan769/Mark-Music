@@ -1,5 +1,5 @@
 {
-  "productName": "BiliMusic",
+  "productName": "Mark Music",
   "identifier": "app.bilimusic.large",
   "build": {
     "beforeDevCommand": "npm run dev:large-screen",
@@ -10,7 +10,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "BiliMusic",
+        "title": "Mark Music",
         "width": 1280,
         "height": 720,
         "minWidth": 0,

@@ -1,6 +1,6 @@
 // Run after `tauri android init`. Keep generated Gradle scaffolding reproducible.
 import {readFile, writeFile, mkdir, cp, rm} from 'node:fs/promises'
-import {editionManifest} from './android-manifest.mjs'
+import {appLabelResources, editionManifest} from './android-manifest.mjs'
 import {checkAndroidTemplate, jniKeepRules, patchRustWebViewFile} from './android-glue.mjs'
 const generated = new URL('../src-tauri/gen/android/', import.meta.url)
 const base = new URL('app/src/main/', generated)
@@ -9,6 +9,13 @@ const appPackage = largeScreen ? 'app.bilimusic.large' : 'app.bilimusic.mobile'
 const generatedWebView = `java/${appPackage.replaceAll('.', '/')}/generated/RustWebView.kt`
 
 await checkAndroidTemplate(generated, appPackage)
+
+// Existing generated projects retain the names copied at `tauri android init`.
+const editionConfig = new URL(largeScreen ? '../src-tauri/tauri.large-screen.conf.json' : '../src-tauri/tauri.android.conf.json', import.meta.url)
+const {productName = JSON.parse(await readFile(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8')).productName} = JSON.parse(await readFile(editionConfig, 'utf8'))
+const labelResources = new URL('res/values/strings.xml', base)
+const labels = await readFile(labelResources, 'utf8')
+await writeFile(labelResources, appLabelResources(labels, productName))
 
 // Remove generated copies from projects prepared by an earlier revision.
 for (const source of ['PluginDocument.kt', 'PluginPageSocket.kt', 'PluginSurfaceBridge.kt', 'PluginSurfaceContainer.kt', 'PluginSurfaceService.kt']) {

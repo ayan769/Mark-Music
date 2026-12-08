@@ -779,7 +779,7 @@ async fn write_download_tags(
         title: title.to_owned(),
         artist: track.artist.clone(),
         album: track.album.clone(),
-        comment: Some(format!("BiliMusic · {bvid} · cid {cid}")),
+        comment: Some(format!("Mark Music · {bvid} · cid {cid}")),
         cover: cover.map(|data| crate::infrastructure::audio_tags::Cover { data }),
     };
     let path = path.to_path_buf();
