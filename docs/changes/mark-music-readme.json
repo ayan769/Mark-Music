@@ -1,0 +1,6 @@
+{
+  "kind": "internal",
+  "platforms": ["all"],
+  "summary": "重写 Mark Music 的 README。",
+  "detail": "改用当前的功能简介、设备说明与本地开发步骤，并移除旧版截图和下载说明。"
+}
