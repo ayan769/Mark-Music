@@ -1,0 +1,6 @@
+{
+  "kind": "internal",
+  "platforms": ["windows", "windows-arm64", "mac", "mac-intel", "linux-x64-deb", "linux-x64-appimage", "linux-arm64-deb", "linux-arm64-appimage"],
+  "summary": "修复桌面播放器起播错误处理和曲目校验的 ESLint 报错。",
+  "detail": "起播明确处理 Promise 拒绝并保留浏览器的媒体错误。仅在已加载曲目与当前曲目一致时处理异步媒体错误。"
+}

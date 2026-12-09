@@ -512,7 +512,8 @@ function bindAudioEvents(element: HTMLAudioElement) {
   })
   on('ended', () => void usePlayerStore.getState().next(true))
   on('error', () => {
-    if (desktopStartup || !element.error || loadedTrackId !== usePlayerStore.getState().current?.id) return
+    const current = usePlayerStore.getState().current
+    if (desktopStartup || !element.error || !current || loadedTrackId !== current.id) return
     const issue = desktopAudioIssue('audio-playback', element, null, '音频流加载失败，请重试')
     if (issue.code === 'html_media:2' && recoverPlayback(issue)) return
     usePlayerStore.setState({status: 'error', error: issue})

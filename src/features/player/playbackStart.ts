@@ -50,7 +50,8 @@ export function playDesktopAudio(element: HTMLAudioElement, signal: AbortSignal)
     }
     const rejectStart = (error: unknown) => {
       finish()
-      reject(error)
+      if (error instanceof Error || error instanceof DOMException) reject(error)
+      else reject(new Error(typeof error === 'string' ? error : '音频起播失败，请重试', {cause: error}))
     }
     const cancelled = () => rejectStart(new Error('播放已取消'))
     const failed = () => rejectStart(preparationFailure())
@@ -59,10 +60,14 @@ export function playDesktopAudio(element: HTMLAudioElement, signal: AbortSignal)
     element.addEventListener('error', failed)
     if (signal.aborted) cancelled()
     else if (element.error) failed()
-    else
-      element.play().then(() => {
-        finish()
-        resolve()
-      }, rejectStart)
+    else {
+      void element
+        .play()
+        .then(() => {
+          finish()
+          return resolve()
+        })
+        .catch(rejectStart)
+    }
   })
 }
