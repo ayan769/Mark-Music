@@ -19,6 +19,7 @@ import {accountQueryKey} from '../services/queryKeys'
 import {restoreScroll} from '../shared/restoreScroll'
 import {useOrganizer} from '../shared/useOrganizer'
 import {useListPreferences, playlistEntity} from '../services/listPreferences'
+import {useRecommendedPlaylists} from '../services/recommendedPlaylists'
 import {rankList} from '../services/listOrdering'
 import {CreatorsView} from '../features/collections/CreatorsView'
 import {createLinkedPlaylist} from '../services/desktopApi'
@@ -308,7 +309,8 @@ export function App() {
   const detailActive = Boolean(selectedCollection) || libraryDetail
   const pageAccount = accountEpoch()
   const recentHomeTracks = useListDataDuringNavigation(homeTracks.data, 'home-recent', true, homeActive)
-  const loadingRecentHome = homeTracks.isLoading || Boolean(homeTracks.data && !recentHomeTracks)
+  const recommended = useRecommendedPlaylists(homeActive, offline.offline)
+  const homeRecommendations = useListDataDuringNavigation(recommended.data, 'home-recommendations', true, homeActive)
   const pageKey = selectedCollection ? `collection:${selectedCollection.bvid}` : searchActive ? `search:${submittedQuery}` : activeNav
   const pageDepth = Number(libraryDetail) + Number(activeNav === '探索' && Boolean(submittedQuery)) + (selectedCollection ? collectionHistory.current.length : 0)
   const backPreview = selectedCollection ? collectionHistory.current.at(-1)?.preview : libraryDetail ? libraryReturn.current?.preview : searchActive && submittedQuery ? searchReturn.current : undefined
@@ -1057,16 +1059,15 @@ export function App() {
               <HomePage
                 current={current}
                 tracks={recentHomeTracks ?? []}
-                loading={loadingRecentHome}
+                recommendations={homeRecommendations ?? []}
+                recommendationsLoading={recommended.isLoading || Boolean(recommended.data && !homeRecommendations)}
+                recommendationsFailed={recommended.isError}
                 playing={status === 'playing' || status === 'buffering' || status === 'resolving'}
                 offline={offline}
                 onPlay={id => void usePlayerStore.getState().playFromList(homeTracks.data || [], id)}
                 onToggle={() => void toggle()}
                 onSearch={openSearchInput}
-                onHistory={() => {
-                  setLibraryTab('recent')
-                  setActiveNav('音乐库')
-                }}
+                onOpenRecommendation={({bvid, title, coverUrl, uploaderName}) => openCollection({bvid, title, coverUrl, uploaderName, folderId: ''})}
                 onFavorites={() => openPlaylist(FAVORITES_PLAYLIST.id)}
                 onDownloads={() => {
                   setLibraryTab('downloads')

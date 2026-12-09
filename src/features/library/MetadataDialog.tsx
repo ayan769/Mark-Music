@@ -2,6 +2,7 @@ import {useOverlayDismiss} from '../../shared/useOverlayDismiss'
 import {useMutation} from '@tanstack/react-query'
 import {Check, ChevronDown, Image as ImageIcon, LoaderCircle, RefreshCw, RotateCcw, Sparkles, X} from '../../shared/icons'
 import {useEffect, useRef, useState, type ReactNode, type SubmitEvent} from 'react'
+import {playlistSongInput} from '../../domain/playlistSongInput'
 import type {Track} from '../../domain/track'
 import {accountEpoch} from '../../services/accountScope'
 import {originalBilibiliMetadata} from '../../services/bilibiliMetadata'
@@ -89,7 +90,8 @@ export function MetadataDialog({track, onClose, onSaved, renderDialog}: {readonl
     setCatalog([])
     setSelectedCatalogId(null)
     try {
-      const results = await searchMetadataCatalog(lookupTitle.trim(), lookupArtist.trim(), source, track.source)
+      const input = lookupTitle === track.title && lookupArtist === (track.artist || '') ? playlistSongInput(track) : undefined
+      const results = await searchMetadataCatalog(input?.title || lookupTitle.trim(), (input?.artist ?? lookupArtist).trim(), source, track.source)
       if (request !== catalogRequest.current || editEpoch !== accountEpoch()) {
         return
       }

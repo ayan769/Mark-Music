@@ -98,6 +98,25 @@ impl PlaylistRepository {
         Ok(playlist)
     }
 
+    pub fn contains_track(
+        connection: &Connection,
+        id: &str,
+        track_id: &str,
+    ) -> rusqlite::Result<bool> {
+        if id == FAVORITES_PLAYLIST_ID {
+            return connection.query_row(
+                "SELECT EXISTS(SELECT 1 FROM favorites WHERE track_id=?1)",
+                [track_id],
+                |row| row.get(0),
+            );
+        }
+        connection.query_row(
+            "SELECT EXISTS(SELECT 1 FROM playlist_items WHERE playlist_id=?1 AND track_id=?2)",
+            params![id, track_id],
+            |row| row.get(0),
+        )
+    }
+
     pub fn tracks(connection: &Connection, id: &str) -> rusqlite::Result<Vec<TrackRecord>> {
         if id == FAVORITES_PLAYLIST_ID {
             let mut statement = connection.prepare(&format!(

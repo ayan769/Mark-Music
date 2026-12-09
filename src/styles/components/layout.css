@@ -42,7 +42,7 @@
 @media(max-width:960px) {
  :root[data-platform="desktop"] .app-shell {
   --desktop-nav-height:calc(60px + env(safe-area-inset-bottom,0px));
-  grid-template-rows:minmax(0,1fr) 92px var(--desktop-nav-height);
+  grid-template-rows:minmax(0,1fr) var(--desktop-dock-height,92px) var(--desktop-nav-height);
  }
  :root[data-platform="desktop"] :is(.app-shell,.desktop-lyrics-surface)>.player-dock { display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:48px 20px;align-items:center;gap:4px 12px;width:100%;max-width:none;height:92px;justify-self:stretch;padding:8px 16px; }
  :root[data-platform="desktop"] :is(.app-shell,.desktop-lyrics-surface) .dock-track-group { display:flex;grid-area:1/1;align-items:center;gap:6px;width:auto;min-width:0;justify-self:stretch; }
@@ -55,7 +55,7 @@
  :root[data-platform="desktop"] :is(.app-shell,.desktop-lyrics-surface) .progress { grid-area:2/1/3/-1;width:100%;padding:0; }
  :root[data-platform="desktop"] :is(.app-shell,.desktop-lyrics-surface) .dock-tools { display:flex;grid-area:1/3;align-items:center;width:auto;gap:0; }
  :root[data-platform="desktop"] :is(.app-shell,.desktop-lyrics-surface) .dock-tools>svg,:root[data-platform="desktop"] :is(.app-shell,.desktop-lyrics-surface) .dock-tools>input { display:none; }
- :root[data-platform="desktop"] .app-shell .queue-drawer { bottom:calc(92px + var(--desktop-nav-height)); }
+ :root[data-platform="desktop"] .app-shell .queue-drawer { bottom:calc(var(--desktop-dock-height,92px) + var(--desktop-nav-height)); }
 }
 @media(max-width:600px) {
  :root[data-platform="desktop"] :is(.app-shell,.desktop-lyrics-surface)>.player-dock { padding-inline:10px;column-gap:6px; }

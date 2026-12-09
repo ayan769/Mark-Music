@@ -8,7 +8,7 @@ import {trackSubtitle} from '../../domain/sourceTitle'
 import {accountQueryKey} from '../../services/queryKeys'
 import {accountEpoch} from '../../services/accountScope'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
-import {Heart, Library, ListPlus, Play} from '../../shared/icons'
+import {Heart, Library, ListPlus, Pause, Play} from '../../shared/icons'
 import {useEffect, useMemo, useRef, useState} from 'react'
 import type {Track} from '../../domain/track'
 import {commandErrorMessage, FAVORITES_PLAYLIST_ID, listLibraryTracks, listPlaylistTracks, listRecentTracks, removeTracksFromPlaylist, reorderPlaylist, toggleStoredFavorite} from '../../services/desktopApi'
@@ -42,6 +42,7 @@ import {HistoryDeleteDialog} from './HistoryDeleteDialog'
 import {ReplacementDialog} from './ReplacementDialog'
 import {PlaylistDuplicateReview, usePlaylistDuplicateNotice} from './PlaylistDuplicates'
 import {canEditPlaylistTracks} from './playlistEditing'
+import {PlaylistOrganizationStatus, usePlaylistOrganization} from './PlaylistOrganization'
 import type {ImportedEntry, ImportedEntriesSnapshot} from '../../domain/importedEntry'
 
 export type LibraryTab = 'saved' | 'recent' | 'downloads'
@@ -100,12 +101,14 @@ export function LibraryView({
   const [replacement, setReplacement] = useState<ImportedEntry>()
   const [replaceTrack, setReplaceTrack] = useState<Track>()
   const currentId = usePlayerStore(state => state.current?.id)
+  const playbackActive = usePlayerStore(({status}) => status === 'playing' || status === 'buffering' || status === 'resolving')
   const grid = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState('')
   const sortEntity = playlist ? playlistEntity(playlist) : 'view:saved'
   const listSort = useListSort(sortEntity)
   const isFavorites = playlist?.id === FAVORITES_PLAYLIST_ID
   const editable = canEditPlaylistTracks(playlist)
+  const organization = usePlaylistOrganization(editable ? playlist?.id : undefined)
   const visibleTracks = useMemo(() => {
     const sorted = playlist ? sortPlaylistTracks(trackRows || [], listSort.rule, listSort.dates, listSort.playCounts, imported.byTrack, editable) : sortTracks(trackRows || [], recent ? 'source:asc' : listSort.rule, listSort.dates, listSort.playCounts)
     if (!filter.trim()) return sorted
@@ -266,6 +269,7 @@ export function LibraryView({
                   missingCount={imported.missing.length}
                   onRematch={imported.missing.length && onRematchImported ? () => onRematchImported(playlist) : undefined}
                   onFindDuplicates={editable ? () => duplicates.setOpen(true) : undefined}
+                  organizeMetadata={editable ? {disabled: organization.busy || !tracks.data?.length, start: () => void organization.start()} : undefined}
                   listActions={
                     compact
                       ? {
@@ -312,6 +316,7 @@ export function LibraryView({
           </div>
         </TrackSelectionToolbar>
       </div>
+      <PlaylistOrganizationStatus organization={organization} />
       {duplicates.count > 0 && (
         <button type="button" className="collection-flat-button playlist-duplicate-notice" disabled={organizer.editing} onClick={() => duplicates.setOpen(true)}>
           可能重复 · 查看 {duplicates.count} 组
@@ -346,6 +351,9 @@ export function LibraryView({
             {rendered.rows.map((source, index) => {
               const track = favoriteOverrides[source.id] === undefined ? source : {...source, liked: favoriteOverrides[source.id]}
               const unavailable = offlineUnavailable(track, offline)
+              const isCurrent = currentId === track.id
+              const canPause = isCurrent && playbackActive
+              const playLabel = canPause ? '暂停' : '播放'
               const entry = imported.byTrack.get(track.id)
               const originalSong = track.titleOverridden ? undefined : entry?.song
               const rowActions = editable ? {replaceVideo: () => (entry ? setReplacement(entry) : setReplaceTrack(track))} : undefined
@@ -355,7 +363,7 @@ export function LibraryView({
                   {...organizer.rowProps(track.id)}
                   data-offline-unavailable={unavailable || undefined}
                   data-import-entry={entry?.entryId}
-                  data-current-row={currentId === track.id ? track.id : undefined}
+                  data-current-row={isCurrent ? track.id : undefined}
                   key={track.id}
                   onDoubleClick={event => {
                     if (selection.selecting || unavailable || (event.target as Element).closest('button, a, input, label, [role="button"]')) {
@@ -368,23 +376,32 @@ export function LibraryView({
                   }}
                 >
                   <button
+                    type="button"
                     className="library-art"
-                    disabled={unavailable && !selection.selecting}
-                    onClick={() => (selection.selecting ? selection.toggle(track.id) : void play(visibleTracks, track.id))}
-                    aria-label={`${selection.selecting ? '选择' : '播放'} ${track.title}`}
+                    disabled={unavailable && !selection.selecting && !canPause}
+                    onClick={() => {
+                      if (selection.selecting) {
+                        selection.toggle(track.id)
+                        return
+                      }
+                      const player = usePlayerStore.getState()
+                      if (player.current?.id === track.id) void player.toggle()
+                      else void play(visibleTracks, track.id)
+                    }}
+                    aria-label={`${selection.selecting ? '选择' : playLabel} ${track.title}`}
+                    aria-current={isCurrent && !selection.selecting ? 'true' : undefined}
                     aria-pressed={selection.selecting ? selection.ids.has(track.id) : undefined}
+                    data-playback-toggle={(isCurrent && !selection.selecting) || undefined}
                   >
                     {originalSong?.coverUrl || track.coverUrl ? <Artwork variant="thumbnail" src={originalSong?.coverUrl || track.coverUrl} adaptAspect /> : <span className={`tone-${index % 4}`} />}
-                    <i>
-                      <Play fill="currentColor" />
-                    </i>
-                    {currentId === track.id && <PlayingMark />}
+                    {!selection.selecting && <i aria-hidden="true">{canPause ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</i>}
+                    {isCurrent && <PlayingMark />}
                   </button>
                   <div
                     className="library-copy"
                     data-playback-space-pointer={(!selection.selecting && !unavailable) || undefined}
                     role={selection.selecting ? undefined : 'button'}
-                    aria-current={currentId === track.id ? 'true' : undefined}
+                    aria-current={isCurrent ? 'true' : undefined}
                     aria-disabled={(!selection.selecting && unavailable) || undefined}
                     tabIndex={selection.selecting || unavailable ? undefined : 0}
                     onClick={() => {

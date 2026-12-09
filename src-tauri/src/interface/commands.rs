@@ -5,7 +5,8 @@ use crate::infrastructure::media_proxy::MediaProxy;
 pub(super) use crate::infrastructure::providers::bilibili::valid_bvid;
 use crate::infrastructure::providers::bilibili::{
     BilibiliProvider, CommentItem, CommentPage, DanmakuItem, PlaybackSource, ProviderError,
-    RequestPriority, SearchPage, VideoDescription, VideoPart, VideoParts, VideoSource,
+    RecommendedPlaylist, RequestPriority, SearchPage, VideoDescription, VideoPart, VideoParts,
+    VideoSource,
 };
 use crate::infrastructure::providers::lrclib::{LrclibProvider, LyricCandidate};
 use crate::infrastructure::providers::music_catalog::{CatalogCandidate, MusicCatalogProvider};
@@ -220,6 +221,18 @@ pub async fn bili_search(
         }
     }
     result.map_err(CommandError::bilibili)
+}
+
+#[tauri::command]
+pub async fn bili_recommended_playlists() -> Result<Vec<RecommendedPlaylist>, CommandError> {
+    // Public recommendations use an independent visitor session.
+    let visitor = BilibiliProvider::new()
+        .map_err(ProviderError::from)
+        .map_err(CommandError::bilibili)?;
+    visitor
+        .recommended_playlists()
+        .await
+        .map_err(CommandError::bilibili)
 }
 
 #[tauri::command]

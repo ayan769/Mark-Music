@@ -224,7 +224,7 @@ test('desktop lyrics use the same transport spacing as the main dock', () => {
   const immersive = readFileSync(new URL('../src/styles/immersive.css', import.meta.url), 'utf8')
   assert.match(layout, /\.desktop-lyrics-surface\) > \.player-dock \.progress input\[type="range"\] \{ height:16px/)
   assert.match(immersive, /\.desktop-lyrics-surface\.lyrics-immersive > \.player-dock \{ border-top:1px solid transparent/)
-  const sharedRows = /grid-template-rows:minmax\(0,1fr\) 92px var\(--desktop-nav-height\)/
+  const sharedRows = /grid-template-rows:minmax\(0,1fr\) var\(--desktop-dock-height,92px\) var\(--desktop-nav-height\)/
   assert.match(layout, sharedRows)
   assert.match(lyrics, sharedRows)
 })

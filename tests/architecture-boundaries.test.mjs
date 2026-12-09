@@ -64,7 +64,7 @@ test('application runtime imports contain no cycles between feature modules', as
 test('private cache reads cannot introduce unscoped literal query keys', async () => {
   const {default: ts} = await import('typescript'),
     {readdir, readFile} = await import('node:fs/promises')
-  const publicKeys = new Set(['video-detail', 'video-danmaku', 'creator-profile', 'creator-search', 'collection-parts', 'search-suggestions', 'playback-cache'])
+  const publicKeys = new Set(['video-detail', 'video-danmaku', 'creator-profile', 'creator-search', 'collection-parts', 'search-suggestions', 'playback-cache', 'recommended-playlists'])
   async function walk(dir) {
     for (const e of await readdir(dir, {withFileTypes: true})) {
       const file = `${dir}/${e.name}`

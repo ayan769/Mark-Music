@@ -25,7 +25,7 @@ import {CoverBadge} from '../shared/CoverBadge'
 import {loadCollectionMetadata} from './collectionMetadata'
 import {useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react'
 import {useInfiniteQuery, useQuery, useQueryClient} from '@tanstack/react-query'
-import {ArrowLeft, Check, ChevronRight, Folder, Heart, History, Link2, ListChecks, MoreHorizontal, Palette, Play, RefreshCw, ScanSearch, Search, Square, SquareCheck, UserRound, X} from '../shared/icons'
+import {ArrowLeft, Check, ChevronRight, Folder, Heart, History, Link2, ListChecks, MoreHorizontal, Palette, Play, RefreshCw, ScanSearch, Search, Sparkles, Square, SquareCheck, UserRound, X} from '../shared/icons'
 import type {Track} from '../domain/track'
 import {DownloadListButton, type LinkedTrackActions} from './TrackActions'
 import {playlistContext, collectionContext} from './playbackContext'
@@ -62,6 +62,7 @@ import {applyLinkedTrackOverrides, useLinkedMatchedCovers} from '../services/lin
 import {usePlayerStore, type QueueSource} from '../features/player/playerStore'
 import {useImportedPlaylist} from '../features/library/useImportedPlaylist'
 import {canEditPlaylistTracks} from '../features/library/playlistEditing'
+import {PlaylistOrganizationStatus, usePlaylistOrganization} from '../features/library/PlaylistOrganization'
 import {ReplacementSearch} from '../features/library/ReplacementDialog'
 import {PlaylistDuplicateReview, usePlaylistDuplicateNotice} from '../features/library/PlaylistDuplicates'
 import {ImportedPlaylistCompletionContent} from '../features/library/ImportedPlaylistCompletion'
@@ -75,7 +76,7 @@ import type {ImportedEntry, ImportedEntriesSnapshot} from '../domain/importedEnt
 
 export type LibraryTab = 'playlists' | 'collections' | 'creators'
 export type Route =
-  | {kind: 'home' | 'library' | 'search' | 'offline' | 'settings'}
+  | {kind: 'home' | 'library' | 'history' | 'search' | 'offline' | 'settings'}
   | {kind: 'player'; previewFrom?: Playlist}
   | {kind: 'playlist'; playlist: Playlist}
   | {kind: 'folder'; id: string; title: string; scope: LibraryTab}
@@ -263,22 +264,28 @@ export function LargeLibrary({tab, setTab, navigate, folder, filterState}: {read
         </LargeDialog>
       )}
       {!folder && (
-        <div className="large-tabs" role="tablist" aria-label="音乐库分类">
-          {(['playlists', 'collections', 'creators'] as const).map((t, i) => (
-            <button
-              role="tab"
-              aria-selected={tab === t}
-              key={t}
-              data-focus={`library-${t}`}
-              onClick={() => {
-                setFilter('')
-                setImportNotice('')
-                setTab(t)
-              }}
-            >
-              {['歌单', '收藏', '关注'][i]}
-            </button>
-          ))}
+        <div className="large-library-heading">
+          <div className="large-tabs" role="tablist" aria-label="音乐库分类">
+            {(['playlists', 'collections', 'creators'] as const).map((t, i) => (
+              <button
+                role="tab"
+                aria-selected={tab === t}
+                key={t}
+                data-focus={`library-${t}`}
+                onClick={() => {
+                  setFilter('')
+                  setImportNotice('')
+                  setTab(t)
+                }}
+              >
+                {['歌单', '收藏', '关注'][i]}
+              </button>
+            ))}
+          </div>
+          <button type="button" data-focus="library-history" onClick={() => navigate({kind: 'history'})}>
+            <History aria-hidden="true" />
+            播放历史
+          </button>
         </div>
       )}
       <div className="large-library-tools">
@@ -520,6 +527,7 @@ export function LargePlaylist({
   const dates = prefs.data?.dates || {},
     playCounts = prefs.data?.playCounts || {}
   const editable = canEditPlaylistTracks(playlist)
+  const organization = usePlaylistOrganization(editable ? playlist.id : undefined)
   const tracks = (linked ? sortTracks(raw, rule, dates, playCounts) : sortPlaylistTracks(raw, rule, dates, playCounts, imported.byTrack, editable)).filter(t => {
     const entry = imported.byTrack.get(t.id)
     return matchesTrackSearch(t, filter) || Boolean(entry && `${entry.song.title} ${entry.song.artists.join(' ')} ${entry.song.album || ''}`.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()))
@@ -591,9 +599,15 @@ export function LargePlaylist({
                 </button>
               )}
               {editable && (
-                <button disabled={raw.length < 2} title="查找重复" aria-label="查找重复" onClick={() => duplicates.setOpen(true)}>
-                  <ScanSearch />
-                </button>
+                <>
+                  <button type="button" data-focus="playlist-organize-metadata" disabled={organization.busy || organizer.editing || !raw.length} onClick={() => void organization.start()}>
+                    <Sparkles />
+                    一键整理
+                  </button>
+                  <button disabled={raw.length < 2} title="查找重复" aria-label="查找重复" onClick={() => duplicates.setOpen(true)}>
+                    <ScanSearch />
+                  </button>
+                </>
               )}
               {linked && !refresh.message && (
                 <button type="button" disabled={!refresh.canRetry} onClick={() => void refresh.refresh()}>
@@ -623,6 +637,7 @@ export function LargePlaylist({
           setFilter(value)
         }}
       />
+      <PlaylistOrganizationStatus organization={organization} />
       {organizer.error && (
         <p className="large-error" role="alert">
           {organizer.error}

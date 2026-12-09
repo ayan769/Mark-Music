@@ -8,6 +8,7 @@ use crate::{
             downloads::DownloadRepository,
             library::{LibraryRepository, MetadataPatch, TrackInput, TrackRecord},
             lyrics::{LyricsRepository, SaveLyricsInput, StoredLyrics},
+            playlists::PlaylistRepository,
         },
     },
     interface::error::CommandError,
@@ -308,6 +309,58 @@ pub fn batch_match_snapshot(
     let c = database.0.lock().map_err(CommandError::database)?;
     snapshot(&c, &track_id, allow_missing.unwrap_or(false))
 }
+
+fn organize_playlist_track(
+    c: &Connection,
+    expected_account_session: &str,
+    playlist_id: &str,
+    track_id: &str,
+    mut patch: MetadataPatch,
+) -> Result<Option<TrackRecord>, CommandError> {
+    super::account::check_account_session(c, expected_account_session)?;
+    patch.cover_url = None;
+    validate_metadata(&patch)?;
+    if patch
+        .artist
+        .as_deref()
+        .is_none_or(|name| name.trim().is_empty())
+        || patch
+            .album
+            .as_deref()
+            .is_none_or(|name| name.trim().is_empty())
+    {
+        return Err(CommandError::validation("歌曲信息须包含歌名、歌手和专辑"));
+    }
+    if !PlaylistRepository::contains_track(c, playlist_id, track_id)
+        .map_err(CommandError::database)?
+        || has_override(c, track_id).map_err(CommandError::database)?
+    {
+        return Ok(None);
+    }
+    let tx = c.unchecked_transaction().map_err(CommandError::database)?;
+    let saved = LibraryRepository::update_metadata(&tx, track_id, &patch)
+        .map_err(CommandError::database)?;
+    tx.commit().map_err(CommandError::database)?;
+    Ok(Some(saved))
+}
+
+#[tauri::command]
+pub fn playlist_organize_track_metadata(
+    database: State<'_, Database>,
+    expected_account_session: String,
+    playlist_id: String,
+    track_id: String,
+    patch: MetadataPatch,
+) -> Result<Option<TrackRecord>, CommandError> {
+    let c = database.0.lock().map_err(CommandError::database)?;
+    organize_playlist_track(
+        &c,
+        &expected_account_session,
+        &playlist_id,
+        &track_id,
+        patch,
+    )
+}
 /// Arguments for [`batch_match_commit_v2`].
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -431,6 +484,43 @@ mod tests {
             album: Some("唱游".into()),
             cover_url: Some("https://example.com/cover.jpg".into()),
         }
+    }
+    #[test]
+    fn playlist_organizing_checks_membership_and_session_and_preserves_manual_fields() {
+        use crate::infrastructure::repositories::playlists::FAVORITES_PLAYLIST_ID;
+
+        let c = db();
+        let session = account_session(&c).unwrap();
+        LyricsRepository::save(&c, TRACK, &lyrics("42"), true).unwrap();
+        let organize = |expected: &str, playlist: &str| {
+            organize_playlist_track(&c, expected, playlist, TRACK, metadata())
+        };
+        assert!(organize(&session, FAVORITES_PLAYLIST_ID).unwrap().is_none());
+        PlaylistRepository::add_track(&c, FAVORITES_PLAYLIST_ID, TRACK).unwrap();
+        assert!(organize("old-account", FAVORITES_PLAYLIST_ID).is_err());
+        assert!(organize(&session, "unrelated").unwrap().is_none());
+        let saved = organize(&session, FAVORITES_PLAYLIST_ID).unwrap().unwrap();
+        assert_eq!(saved.title, "红豆");
+        assert_eq!(saved.artist.as_deref(), Some("王菲"));
+        assert_eq!(saved.album.as_deref(), Some("唱游"));
+        assert!(saved.cover_url.is_none());
+        assert_eq!(
+            LyricsRepository::get(&c, TRACK)
+                .unwrap()
+                .unwrap()
+                .provider_lyric_id,
+            "42"
+        );
+        c.execute(
+            "UPDATE metadata_overrides SET title='手动编辑' WHERE track_id=?1",
+            [TRACK],
+        )
+        .unwrap();
+        assert!(organize(&session, FAVORITES_PLAYLIST_ID).unwrap().is_none());
+        assert_eq!(
+            LibraryRepository::get(&c, TRACK).unwrap().unwrap().title,
+            "手动编辑"
+        );
     }
     fn lyrics(id: &str) -> SaveLyricsInput {
         SaveLyricsInput {

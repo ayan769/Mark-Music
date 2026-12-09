@@ -24,6 +24,10 @@ import {controlMobileAudio} from '../features/player/mobileAudio'
 import {isAndroid} from '../services/platform'
 import {LargeSleep} from './Sleep'
 import {formatDuration} from '../shared/time'
+import {formatPlayCount} from '../shared/count'
+import {useListDataDuringNavigation, useListReveal} from '../shared/useListMotion'
+import {useOfflinePlayback} from '../features/player/offlinePlayback'
+import {useRecommendedPlaylists} from '../services/recommendedPlaylists'
 import {hydrateSourceTitles} from '../features/player/sourceTitles'
 import {installDirectionalFocus} from './focus'
 import {Card, Failure, LargeLibrary, LargePlaylist, LargeCollection, LargeCreator, LargeSearch, TrackRows, type Route, type LibraryTab} from './Library'
@@ -49,7 +53,7 @@ export function LargeScreenApp() {
     initialFocus = useRef(false)
   const pageMotion = useRef<'back' | 'player' | undefined>(undefined)
   const pageKey = route.kind === 'creator' || route.kind === 'collection' ? `${route.kind}:${route.item.bvid}` : route.kind === 'folder' ? `folder:${route.id}` : route.kind === 'playlist' ? `playlist:${route.playlist.id}` : route.kind
-  const pageDepth = ['creator', 'collection', 'folder', 'playlist', 'player'].includes(route.kind) ? 1 : 0
+  const pageDepth = ['creator', 'collection', 'folder', 'playlist', 'history', 'player'].includes(route.kind) ? 1 : 0
   usePageMotion(main, pageKey, pageDepth, false, pageMotion)
   const [queueOpen, setQueueOpen] = useState(false),
     [menu, setMenu] = useState<{track: Track; playlistId?: string; queue?: boolean; recent?: boolean; visibilityScope?: string; replaceVideo?: () => void; linked?: LinkedTrackActions}>(),
@@ -222,7 +226,7 @@ export function LargeScreenApp() {
   const activePlaylist = route.kind === 'playlist' ? route.playlist : route.kind === 'player' ? route.previewFrom : undefined
   const filterKey = route.kind === 'folder' ? `folder:${route.id}` : activePlaylist ? `playlist:${activePlaylist.id}` : route.kind === 'collection' ? `collection:${route.item.bvid}` : `library:${tab}`
   const filterState: [string, (value: string) => void] = [filters[filterKey] || '', value => setFilters(previous => ({...previous, [filterKey]: value}))]
-  const active = ['playlist', 'folder', 'collection', 'creator'].includes(route.kind) ? 'library' : route.kind
+  const active = ['playlist', 'folder', 'collection', 'creator', 'history'].includes(route.kind) ? 'library' : route.kind
   return (
     <>
       <div onSubmitCapture={dismissLargeKeyboard} className={`large-shell${route.kind === 'player' ? ' player-open' : route.kind === 'home' ? ' home-open' : ''}`}>
@@ -270,8 +274,9 @@ export function LargeScreenApp() {
               </button>
             </div>
           )}
-          {route.kind === 'home' && <LargeHome navigate={navigate} onMore={track => setMenu({track, recent: true})} />}
+          {route.kind === 'home' && <LargeHome navigate={navigate} />}
           {route.kind === 'library' && <LargeLibrary filterState={filterState} tab={tab} setTab={setTab} navigate={navigate} />}
+          {route.kind === 'history' && <LargeHistory onMore={track => setMenu({track, recent: true})} />}
           {route.kind === 'folder' && <LargeLibrary filterState={filterState} key={route.id} tab={tab} setTab={setTab} navigate={navigate} folder={route} />}
           {activePlaylist && (
             <div hidden={route.kind === 'player'}>
@@ -390,13 +395,8 @@ export function LargeScreenApp() {
     </>
   )
 }
-function LargeHome({navigate, onMore}: {readonly navigate: (r: Route) => void; readonly onMore: (t: Track) => void}) {
-  const recent = useQuery({queryKey: accountQueryKey('home-recent'), queryFn: listRecentTracks}),
-    playlists = useQuery({queryKey: accountQueryKey('playlists'), queryFn: listPlaylists}),
-    client = useQueryClient()
-  useEffect(() => {
-    void hydrateVisibleTracks(recent.data, client).catch(() => undefined)
-  }, [recent.data, client])
+function LargeHome({navigate}: {readonly navigate: (r: Route) => void}) {
+  const playlists = useQuery({queryKey: accountQueryKey('playlists'), queryFn: listPlaylists})
   return (
     <div className="large-home">
       <div className="large-home-top">
@@ -435,22 +435,78 @@ function LargeHome({navigate, onMore}: {readonly navigate: (r: Route) => void; r
           </div>
         </>
       )}
-      {Boolean(recent.data?.length) && (
-        <>
-          <div className="large-section-heading">
-            <h2>最近播放</h2>
-          </div>
-          <TrackRows tracks={recent.data!.slice(0, 12)} onMore={onMore} />
-        </>
-      )}
-      <Failure
-        error={recent.error || playlists.error}
-        retry={() => {
-          void recent.refetch()
-          void playlists.refetch()
-        }}
-      />
+      <LargeRecommendations navigate={navigate} />
+      <Failure error={playlists.error} retry={() => void playlists.refetch()} />
     </div>
+  )
+}
+function LargeRecommendations({navigate}: {readonly navigate: (r: Route) => void}) {
+  const offline = useOfflinePlayback(state => state.offline)
+  const query = useRecommendedPlaylists(true, offline)
+  const items = useListDataDuringNavigation(query.data, 'large-home-recommendations')
+  const grid = useRef<HTMLDivElement>(null)
+  const loading = query.isLoading || Boolean(query.data && !items)
+  const hasItems = Boolean(items?.length)
+  useListReveal(grid, loading, hasItems)
+
+  let notice: string | undefined
+  if (offline) notice = hasItems ? '当前离线，显示已缓存的推荐。' : '联网后可查看推荐歌单。'
+  else if (query.isError) notice = hasItems ? '推荐歌单更新失败，显示上次的推荐。' : '推荐歌单暂时无法加载。'
+  else if (!loading && !hasItems) notice = '今天暂无推荐歌单。'
+  return (
+    <section aria-labelledby="large-recommendations-title">
+      <div className="large-section-heading">
+        <h2 id="large-recommendations-title">推荐歌单</h2>
+      </div>
+      {notice && (
+        <p className="large-muted" role="status">
+          {notice}
+        </p>
+      )}
+      {items?.length ? (
+        <div className="large-grid large-home-playlists" ref={grid}>
+          {items.map(item => (
+            <Card playlist key={item.bvid} id={`recommended-playlist-${item.bvid}`} title={item.title} subtitle={`${formatDuration(item.durationSeconds)} · ${formatPlayCount(item.playCount)} 次播放`} cover={item.coverUrl} onClick={() => navigate({kind: 'collection', item: {...item, folderId: ''}})} />
+          ))}
+        </div>
+      ) : (
+        !notice && (
+          <div className="large-grid large-home-playlists" role="status" aria-label="正在读取推荐歌单">
+            {[1, 2, 3, 4].map(index => (
+              <div className="large-card large-playlist-card large-recommendation-placeholder" aria-hidden="true" key={index}>
+                <span className="large-card-art" />
+                <span />
+                <span />
+              </div>
+            ))}
+          </div>
+        )
+      )}
+    </section>
+  )
+}
+function LargeHistory({onMore}: {readonly onMore: (track: Track) => void}) {
+  const recent = useQuery({queryKey: accountQueryKey('home-recent'), queryFn: listRecentTracks})
+  const client = useQueryClient()
+  useEffect(() => {
+    void hydrateVisibleTracks(recent.data, client).catch(() => undefined)
+  }, [recent.data, client])
+  return (
+    <>
+      <header className="large-page-heading">
+        <h1>最近播放</h1>
+      </header>
+      <Failure error={recent.error} retry={() => void recent.refetch()} />
+      {recent.data?.length ? (
+        <TrackRows tracks={recent.data} onMore={onMore} />
+      ) : (
+        !recent.isError && (
+          <p className="large-muted" role="status">
+            {recent.isPending ? '正在读取播放历史…' : '暂无播放记录。'}
+          </p>
+        )
+      )}
+    </>
   )
 }
 function ResumeCard({navigate}: {readonly navigate: (r: Route) => void}) {

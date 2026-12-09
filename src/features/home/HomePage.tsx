@@ -1,30 +1,38 @@
+import {useRef} from 'react'
+import type {RecommendedPlaylist} from '../../domain/bilibili'
 import {trackSubtitle} from '../../domain/sourceTitle'
 import type {Track} from '../../domain/track'
 import {Artwork} from '../../shared/Artwork'
-import {ChevronRight, Download, Heart, Music2, Pause, Play, Search} from '../../shared/icons'
+import {formatPlayCount} from '../../shared/count'
+import {ChevronRight, Download, Heart, ListMusic, Pause, Play, Search} from '../../shared/icons'
 import {ListSkeleton} from '../../shared/ListSkeleton'
 import {PlayingMark} from '../../shared/PlayingMark'
-import {TrackMenuButton} from '../library/TrackMenuButton'
-import {showTrackMenu} from '../library/trackActionStore'
+import {formatDuration} from '../../shared/time'
+import {useListReveal} from '../../shared/useListMotion'
 import {offlineUnavailable} from '../player/offlinePlayback'
 import './home-page.css'
 
-type Props = {
+type RecommendationProps = {
+  readonly recommendations: RecommendedPlaylist[]
+  readonly recommendationsLoading: boolean
+  readonly recommendationsFailed: boolean
+  readonly onOpenRecommendation: (item: RecommendedPlaylist) => void
+}
+
+type Props = RecommendationProps & {
   readonly current: Track | null
   readonly tracks: Track[]
-  readonly loading: boolean
   readonly playing: boolean
-  readonly offline: Parameters<typeof offlineUnavailable>[1]
+  readonly offline: NonNullable<Parameters<typeof offlineUnavailable>[1]>
   readonly onPlay: (id: string) => void
   readonly onToggle: () => void
   readonly onSearch: () => void
-  readonly onHistory: () => void
   readonly onFavorites: () => void
   readonly onDownloads: () => void
   readonly onLyrics: (trigger: HTMLButtonElement, restoreFocus: boolean) => void
 }
 
-export function HomePage({current, tracks, loading, playing, offline, onPlay, onToggle, onSearch, onHistory, onFavorites, onDownloads, onLyrics}: Props) {
+export function HomePage({current, tracks, playing, offline, onPlay, onToggle, onSearch, onFavorites, onDownloads, onLyrics, ...recommendations}: Props) {
   const featured = current ?? tracks.at(0)
   const artwork = featured && <Artwork src={featured.coverUrl} className="home-feature-artwork" variant="progressive" />
   const title = featured?.displayTitle || featured?.title
@@ -76,52 +84,66 @@ export function HomePage({current, tracks, loading, playing, offline, onPlay, on
         </button>
       </div>
 
-      <section className="home-recent" aria-labelledby="home-recent-title">
-        <header>
-          <h2 id="home-recent-title">最近播放</h2>
-          {tracks.length > 0 && (
-            <button type="button" className="ui-btn ui-btn-ghost" onClick={onHistory}>
-              查看全部 <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          )}
-        </header>
-        {loading ? (
-          <ListSkeleton label="正在读取最近播放" />
-        ) : tracks.length ? (
-          <ul className="home-albums">
-            {tracks.slice(0, 5).map(track => {
-              const trackTitle = track.displayTitle || track.title
-              const selected = current?.id === track.id
-              const unavailable = offlineUnavailable(track, offline)
-              return (
-                <li key={track.id} className="home-album" data-current-row={selected ? track.id : undefined} data-offline-unavailable={unavailable || undefined} onContextMenu={event => showTrackMenu(event, track, undefined, tracks)}>
-                  <button type="button" className="home-album-play" disabled={unavailable} onClick={() => onPlay(track.id)} aria-label={`播放 ${trackTitle}`} aria-current={selected ? 'true' : undefined}>
-                    <span className="home-album-image">
-                      <Artwork src={track.coverUrl} variant="thumbnail" />
-                      {selected && playing ? (
-                        <PlayingMark />
-                      ) : (
-                        <span className="home-album-play-glyph">
-                          <Play size={18} fill="currentColor" />
-                        </span>
-                      )}
-                    </span>
-                    <strong title={trackTitle}>{trackTitle}</strong>
-                    <small>{trackSubtitle(track) || '未知歌手'}</small>
-                  </button>
-                  <div className="home-album-actions">
-                    <TrackMenuButton track={track} tracks={tracks} label={`更多操作，${trackTitle}`} />
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <p className="home-recent-empty">
-            <Music2 size={18} aria-hidden="true" /> 播放过的歌曲会显示在这里。
+      <HomeRecommendations {...recommendations} current={current} playing={playing} offline={offline.offline} />
+    </div>
+  )
+}
+
+function HomeRecommendations({recommendations, recommendationsLoading, recommendationsFailed, onOpenRecommendation, offline, current, playing}: RecommendationProps & Pick<Props, 'current' | 'playing'> & {readonly offline: boolean}) {
+  const list = useRef<HTMLUListElement>(null)
+  const hasRecommendations = recommendations.length > 0
+  useListReveal(list, recommendationsLoading, hasRecommendations)
+  let notice: string | undefined
+  if (offline) notice = hasRecommendations ? '当前离线，显示已缓存的推荐。' : '联网后可查看推荐歌单。'
+  else if (recommendationsFailed) notice = hasRecommendations ? '推荐歌单更新失败，显示上次的推荐。' : '推荐歌单暂时无法加载。'
+
+  let content
+  if (hasRecommendations) {
+    content = (
+      <>
+        {notice && (
+          <p className="home-recommendations-notice" role="status">
+            {notice}
           </p>
         )}
-      </section>
-    </div>
+        <ul className="home-albums" ref={list}>
+          {recommendations.map(item => {
+            const selected = current?.source.bvid === item.bvid
+            const cardId = `home-playlist-${item.bvid}`
+            return (
+              <li key={item.bvid} className="home-album" data-current-row={selected ? current?.id : undefined}>
+                <button type="button" className="home-album-open" onClick={() => onOpenRecommendation(item)} aria-label={`打开歌单 ${item.title}`} aria-describedby={`${cardId}-duration ${cardId}-plays`} aria-current={selected ? 'true' : undefined}>
+                  <span className="home-album-image">
+                    <Artwork src={item.coverUrl} variant="thumbnail" />
+                    <span className="video-result-duration" id={`${cardId}-duration`}>
+                      {formatDuration(item.durationSeconds)}
+                    </span>
+                    {selected && playing && <PlayingMark />}
+                  </span>
+                  <strong title={item.title}>{item.title}</strong>
+                  {item.uploaderName && <small title={item.uploaderName}>{item.uploaderName}</small>}
+                  <small id={`${cardId}-plays`}>{formatPlayCount(item.playCount)} 次播放</small>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </>
+    )
+  } else if (recommendationsLoading) {
+    content = <ListSkeleton label="正在读取推荐歌单" />
+  } else {
+    content = (
+      <p className="home-recommendations-empty" role="status">
+        <ListMusic size={18} aria-hidden="true" /> {notice ?? '今天暂无推荐歌单。'}
+      </p>
+    )
+  }
+
+  return (
+    <section className="home-recommendations" aria-labelledby="home-recommendations-title">
+      <h2 id="home-recommendations-title">推荐歌单</h2>
+      {content}
+    </section>
   )
 }

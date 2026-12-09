@@ -155,13 +155,13 @@
 .lyric-seek-button:hover,.lyric-seek-button:focus-visible { background:color-mix(in srgb,var(--cyan) 12%,transparent); }
 @media(max-width:960px) {
  :root[data-platform="desktop"] .desktop-lyrics-surface.lyrics-immersive {
-  grid-template-rows:minmax(0,1fr) 92px var(--desktop-nav-height);
+  grid-template-rows:minmax(0,1fr) var(--desktop-dock-height,92px) var(--desktop-nav-height);
  }
  :root[data-platform="desktop"] .desktop-lyrics-surface .dock-tools {
   position:absolute;grid-area:auto;top:100%;right:16px;height:var(--desktop-nav-height);
  }
  :root[data-platform="desktop"] .app-shell .lyrics-dock-actions>button { width:32px;height:36px; }
- :root[data-platform="desktop"] .desktop-lyrics-surface.lyrics-immersive .lyrics-view { bottom:calc(92px + var(--desktop-nav-height));grid-template-rows:48px minmax(72px,24dvh) minmax(64px,1fr); }
+ :root[data-platform="desktop"] .desktop-lyrics-surface.lyrics-immersive .lyrics-view { bottom:calc(var(--desktop-dock-height,92px) + var(--desktop-nav-height));grid-template-rows:48px minmax(72px,24dvh) minmax(64px,1fr); }
  :root[data-platform="desktop"] .desktop-lyrics-surface.lyrics-immersive .lyrics-album-pane:not(.video-fullscreen)>.lyrics-track-meta { display:none; }
  .lyrics-scroll p { margin-inline:auto;padding:8px 14px; }
  .lyrics-scroll .lyric-line-body { transform-origin:center center; }

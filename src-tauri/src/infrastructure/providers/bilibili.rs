@@ -12,6 +12,9 @@ pub(crate) use audio::prefer_progressive_startup;
 use audio::*;
 #[path = "bilibili_extras.rs"]
 mod bilibili_extras;
+#[path = "bilibili_recommendations.rs"]
+mod recommendations;
+pub use recommendations::RecommendedPlaylist;
 #[path = "bilibili_requests.rs"]
 mod requests;
 #[path = "bilibili_wbi.rs"]

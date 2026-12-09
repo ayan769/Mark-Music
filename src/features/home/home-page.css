@@ -157,28 +157,22 @@
 .home-shortcuts > button > svg:first-child { color: var(--brand-accent); }
 .home-shortcuts > button > svg:last-child { color: var(--muted); }
 
-.home-recent > header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.home-recent > header h2 {
-  margin: 0;
+.home-recommendations > h2 {
+  margin: 0 0 10px;
   color: var(--ink);
   font-size: var(--text-24);
   font-weight: 750;
   letter-spacing: -.035em;
 }
 
-.home-recent > header button { gap: 4px; color: var(--brand-accent); font-size: var(--text-13); white-space: nowrap; }
-.home-recent-empty { display: flex; align-items: center; min-height: 94px; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: var(--text-14); }
-.home-recent-empty svg { flex: none; margin-right: 9px; }
+.home-recommendations-empty { display: flex; align-items: center; min-height: 94px; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: var(--text-14); }
+.home-recommendations-empty svg { flex: none; margin-right: 9px; }
+.home-recommendations-notice { margin: 0 0 8px; color: var(--muted); font-size: var(--text-13); }
 
-.home-albums {
+.home-albums, .home-recommendations > .list-skeleton {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  row-gap: 18px;
   column-gap: 16px;
   margin: 0;
   padding: 4px 4px 10px;
@@ -186,15 +180,16 @@
 }
 
 .home-album { position: relative; min-width: 0; }
-.home-album-play { display: block; width: 100%; min-width: 0; padding: 0; border-radius: 11px; text-align: left; }
-.home-album-image { position: relative; display: block; height: 0; padding-bottom: 100%; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-raised); }
+.home-album-open { display: block; width: 100%; min-width: 0; padding: 0; border-radius: 11px; text-align: left; }
+.home-album-image { position: relative; display: block; height: 0; padding-bottom: 56.25%; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-raised); }
 .home-album-image > .artwork { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: inherit; }
-.home-album-play strong, .home-album-play small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-album-play strong { margin-top: 9px; color: var(--ink); font-size: var(--text-14); font-weight: 650; }
-.home-album-play small { margin-top: 3px; color: var(--muted); font-size: var(--text-13); }
+.home-album-open strong, .home-album-open small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-album-open strong { margin-top: 9px; color: var(--ink); font-size: var(--text-14); font-weight: 650; }
+.home-album-open small { margin-top: 3px; color: var(--muted); font-size: var(--text-13); }
+.home-album-open:hover strong,
 .home-album [aria-current="true"] strong { color: var(--brand-accent); }
 
-.home-album-play-glyph, .home-album-image .playing-mark {
+.home-album-image .playing-mark {
   position: absolute;
   bottom: 9px;
   left: 9px;
@@ -207,20 +202,10 @@
   background: var(--brand-accent);
 }
 
-.home-album-play-glyph { opacity: 0; transition: opacity 150ms ease; }
-.home-album-play:hover:not(:disabled) .home-album-play-glyph,
-.home-album-play:focus-visible .home-album-play-glyph { opacity: 1; }
-.home-album-actions { position: absolute; top: 6px; right: 6px; }
-.home-album-actions .icon-action { width: 34px; height: 34px; min-width: 0; min-height: 0; color: var(--ink); background: var(--panel); }
-
-@media (hover: hover) and (pointer: fine) {
-  .home-album-actions { opacity: 0; }
-  .home-album:hover .home-album-actions, .home-album:focus-within .home-album-actions { opacity: 1; }
-}
-
-@media (pointer: coarse) {
-  .home-album-actions .icon-action { width: 44px; height: 44px; }
-}
+.home-recommendations .list-skeleton-row { display: block; min-width: 0; padding: 0; border: 0; }
+.home-recommendations .list-skeleton-row:nth-child(n+6) { display: none; }
+.home-recommendations .list-skeleton-artwork { display: block; width: 100%; height: 0; padding-bottom: 56.25%; border-radius: 11px; }
+.home-recommendations .list-skeleton-copy { margin-top: 9px; }
 
 @media (max-width: 1100px) {
   .home-feature { min-height: 224px; padding: 22px 32px; }
@@ -232,12 +217,13 @@
   .music-home { padding-top: 8px; }
   .music-home > .music-page-title { display: none; }
   .mobile-page-heading .music-page-title { margin: 0; font-size: var(--text-28); }
-  .home-albums {
+  .home-albums, .home-recommendations > .list-skeleton {
     grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: minmax(136px, 22%);
     overflow-x: auto;
   }
+  .home-recommendations > .list-skeleton { overflow: hidden; }
   .home-albums::-webkit-scrollbar { height: 7px; }
   .home-albums::-webkit-scrollbar-thumb { border-radius: 8px; background: var(--range-track); }
 }
@@ -251,10 +237,6 @@
   .home-feature .home-feature-action { min-height: 44px; padding: 7px 15px; }
   .home-shortcuts { margin-top: 11px; margin-bottom: 20px; }
   .home-shortcuts > button { flex: 1; min-width: 110px; min-height: 44px; }
-  .home-recent > header h2 { font-size: var(--text-22); }
-  .home-albums { grid-auto-columns: minmax(128px, 44%); column-gap: 12px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-album-play-glyph { transition: none; }
+  .home-recommendations > h2 { font-size: var(--text-22); }
+  .home-albums, .home-recommendations > .list-skeleton { grid-auto-columns: minmax(128px, 44%); column-gap: 12px; }
 }

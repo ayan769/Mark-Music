@@ -12,6 +12,7 @@ export type BiliVideoDescription = {bvid: string; title: string; uploaderName: s
 export type BiliSearchItem = {publishedAt?: number; bvid: string; title: string; uploaderName: string; uploaderId: number; coverUrl: string; durationSeconds: number; playCount: number; description: string}
 export type BiliSearchPage = {items: BiliSearchItem[]; page: number; pageSize: number; total: number}
 export type BiliFeedPage = {items: BiliSearchItem[]; nextPage: number | null}
+export type RecommendedPlaylist = {bvid: string; title: string; uploaderName: string; coverUrl: string; durationSeconds: number; playCount: number}
 
 const bilibiliVideoPattern = /^(?:www\.|m\.)?bilibili\.com\/video\/BV[0-9a-z]{8,14}\/?$/i
 const b23Pattern = /^b23\.tv\/\S+$/i
