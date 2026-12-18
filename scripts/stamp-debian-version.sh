@@ -3,7 +3,8 @@ set -euo pipefail
 
 package=$1
 version=$2
-build=${BILIMUSIC_BUILD_NUMBER:-1}
+default_build=$(<"$(dirname "$0")/../src-tauri/build-number.txt")
+build=${BILIMUSIC_BUILD_NUMBER:-${TAURI_BILIMUSIC_BUILD_NUMBER:-$default_build}}
 [[ "$build" =~ ^([1-9]|[1-4][0-9]|50)$ ]]
 target=$version
 if (( build > 1 )); then

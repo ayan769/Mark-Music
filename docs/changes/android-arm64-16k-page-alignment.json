@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "platforms": ["android", "android-large"],
+  "summary": "Android ARM64 原生库支持 16 KiB 内存页对齐。",
+  "detail": "手机版和车机版在链接时对齐 ARM64 原生库的加载段，以兼容使用 16 KiB 内存页的 Android 设备。"
+}

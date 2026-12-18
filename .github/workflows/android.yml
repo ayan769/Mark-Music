@@ -3,14 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: Android phone and tablet build number
+        description: Android build number override
         type: number
-        default: 1
   push:
     branches: [main]
-    paths: ['src/**', 'src-tauri/**', 'native/**', 'scripts/android-*', 'scripts/mobile-version.mjs', 'package*', 'vite.config.ts', '.editorconfig', '.github/workflows/android.yml']
+    paths: ['src/**', 'src-tauri/**', 'native/**', 'scripts/android-*', 'scripts/build-number.mjs', 'scripts/mobile-version.mjs', 'package*', 'vite.config.ts', '.editorconfig', '.github/workflows/android.yml']
   pull_request:
-    paths: ['src/**', 'src-tauri/**', 'native/**', 'scripts/android-*', 'scripts/mobile-version.mjs', 'package*', 'vite.config.ts', '.editorconfig', '.github/workflows/android.yml']
+    paths: ['src/**', 'src-tauri/**', 'native/**', 'scripts/android-*', 'scripts/build-number.mjs', 'scripts/mobile-version.mjs', 'package*', 'vite.config.ts', '.editorconfig', '.github/workflows/android.yml']
 concurrency:
   group: android-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
@@ -20,7 +19,7 @@ jobs:
   android:
     runs-on: ubuntu-latest
     env:
-      BILIMUSIC_BUILD_NUMBER: ${{ inputs.build_number || 1 }}
+      BILIMUSIC_BUILD_NUMBER: ${{ inputs.build_number || '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

@@ -14,7 +14,7 @@ export function SettingsDisclosure({
 }: {
   readonly icon: ReactNode
   readonly title: ReactNode
-  readonly description: ReactNode
+  readonly description?: ReactNode
   readonly children: ReactNode
   readonly className?: string
   readonly enlarged?: boolean
@@ -45,7 +45,7 @@ export function SettingsDisclosure({
         <span className="settings-icon">{icon}</span>
         <span className="settings-disclosure-heading">
           <strong>{title}</strong>
-          <small>{description}</small>
+          {description != null && <small>{description}</small>}
         </span>
         <ChevronDown className="settings-disclosure-chevron" size={17} aria-hidden="true" />
       </summary>

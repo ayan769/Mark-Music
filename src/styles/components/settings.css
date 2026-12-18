@@ -42,6 +42,10 @@
 .settings-organized .settings-group-body > .settings-card.settings-disclosure { padding:0; }
 .settings-card.settings-disclosure > .settings-disclosure-body { display:flow-root;margin:0;padding:0 var(--settings-row-padding-inline) 20px calc(var(--settings-row-padding-inline) + var(--settings-row-leading) + var(--settings-row-gap));min-width:0; }
 .settings-disclosure-body > .shortcut-editor { margin:0; }
+.settings-organized .about-version > summary:focus-visible { outline-offset:-3px; }
+.about-version .settings-disclosure-body > p { margin:0;color:var(--muted);font-size:var(--text-rem-0-9);line-height:1.5; }
+.about-version .settings-disclosure-body > p + p { margin-top:6px; }
+.about-version .settings-disclosure-body strong { color:var(--ink);font-size:inherit; }
 @media(max-width:620px){.settings-card.settings-disclosure > .settings-disclosure-body{padding:0 14px 18px}}
 .settings-organized .settings-group-body > .settings-disclosure > summary { display:grid;grid-template-columns:var(--settings-row-leading) minmax(0,1fr) auto;gap:var(--settings-row-gap);padding:var(--settings-row-padding-block) var(--settings-row-padding-inline);min-height:var(--settings-row-min-height); }
 .shortcut-editor { margin:0 20px 16px 75px;min-width:0; }

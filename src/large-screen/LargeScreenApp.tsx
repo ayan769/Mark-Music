@@ -37,7 +37,6 @@ import {LargeSettings} from './Settings'
 import {HistoryDeleteDialog} from '../features/library/HistoryDeleteDialog'
 import {LargeTrackActions, type LinkedTrackActions} from './TrackActions'
 import {LargeOffline} from './Offline'
-import {currentDisplayVersion} from '../shared/version'
 
 type ReturnPoint = {route: Route; scroll: number; focus?: FocusBookmark}
 export function LargeScreenApp() {
@@ -260,7 +259,6 @@ export function LargeScreenApp() {
               </button>
             ))}
           </div>
-          <small className="large-version">{currentDisplayVersion}</small>
         </nav>
         <main ref={main} className="large-main" aria-label="内容区">
           {route.kind !== 'player' && route.kind !== 'search' && (

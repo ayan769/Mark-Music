@@ -1,13 +1,11 @@
 name: release-all-desktop
-run-name: Mark Music desktop installers · build ${{ inputs.build_number }}
+run-name: Mark Music desktop installers · build ${{ inputs.build_number || 'default' }}
 on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: Build number for the selected installers
-        required: true
+        description: Build number override for the selected installers
         type: number
-        default: 1
       target:
         description: Installer target
         type: choice
@@ -17,7 +15,7 @@ permissions:
   contents: read
 env:
   RELEASE_SOURCE: ${{ github.sha }}
-  BILIMUSIC_BUILD_NUMBER: ${{ inputs.build_number }}
+  BILIMUSIC_BUILD_NUMBER: ${{ inputs.build_number || '' }}
 jobs:
   frontend:
     if: github.repository == 'ayan769/Mark-Music' && github.ref == 'refs/heads/main'

@@ -7,6 +7,7 @@ import {WindowCloseSettings} from './WindowCloseSettings'
 import {ShortcutSettings} from './ShortcutSettings'
 import {FloatingLyricsSettings} from './FloatingLyricsSettings'
 import {DiagnosticsSettings} from './DiagnosticsSettings'
+import {AboutVersion} from './AboutVersion'
 import {PlaybackCacheSettings} from './PlaybackCacheSettings'
 import {ResumeSettings} from './ResumeSettings'
 import {isMobile, isIOS, isOHOS, isAndroid} from '../../services/platform'
@@ -132,6 +133,7 @@ export function SettingsView({embedded = false}: {readonly embedded?: boolean}) 
       <section className="settings-group" aria-labelledby="settings-about">
         <h3 id="settings-about">关于 Mark Music</h3>
         <div className="settings-group-body">
+          <AboutVersion />
           <DiagnosticsSettings />
         </div>
       </section>

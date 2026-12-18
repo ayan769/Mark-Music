@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "platforms": ["all"],
+  "summary": "关于 Mark Music 新增可展开的版本信息。",
+  "detail": "在关于页显示 Designed for you by Jing 和当前完整版本号，移除侧栏的版本号。"
+}

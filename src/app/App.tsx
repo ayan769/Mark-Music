@@ -40,7 +40,6 @@ import {LyricsBackdrop} from '../features/lyrics/LyricsBackdrop'
 import {setImmersiveWindow} from '../services/immersiveWindow'
 import {useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent} from 'react'
 import {useVisibilityRules} from '../services/contentVisibility'
-import {currentDisplayVersion} from '../shared/version'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {UserRound, X, ArrowLeft, ArrowDownUp, Check, ChevronDown, ChevronRight, Heart, Home, Library, ListFilter, ListMusic, ListPlus, LoaderCircle, Trash2, Pause, Play, Plus, Search, SkipBack, SkipForward, Music2, Volume2, Captions, Sun, Moon} from '../shared/icons'
 import {startPlaybackOnLaunch, usePlayerStore} from '../features/player/playerStore'
@@ -924,7 +923,6 @@ export function App() {
               if (activeCreatorFolder === id) closeLibraryPage()
             }}
           />
-          <div className="library-footer">{currentDisplayVersion}</div>
         </aside>
         {!isMobile && <SidebarResizeHandle />}
 

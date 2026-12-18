@@ -1,6 +1,7 @@
 import {TextSizeSettings} from '../features/settings/TextSizeSettings'
 import {LocalDataSettings} from '../features/settings/LocalDataSettings'
 import {SettingsDisclosure} from '../features/settings/SettingsDisclosure'
+import {AboutVersion} from '../features/settings/AboutVersion'
 import {AndroidDownloadDestinationField} from '../features/downloads/AndroidDownloadDestination'
 import {isAndroid} from '../services/platform'
 import {LoudnessSettings} from '../features/settings/LoudnessSettings'
@@ -127,6 +128,12 @@ export function LargeSettings() {
           <span>播放页面保持亮屏</span>
           <small>{awake ? '已开启' : '未开启'}</small>
         </button>
+      </section>
+      <section className="large-settings-common" aria-labelledby="large-settings-about">
+        <div className="large-section-heading">
+          <h2 id="large-settings-about">关于 Mark Music</h2>
+        </div>
+        <AboutVersion />
       </section>
     </>
   )

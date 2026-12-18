@@ -167,8 +167,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .collection-cover { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 8px; }
 .collection-item > span:last-child { display: grid; gap: 2px; min-width: 0; }
 .collection-item strong { font-size: var(--text-13); font-weight: 600; }
-.collection-item small, .library-footer { color: var(--muted); font-size: var(--text-11-5); }
-.library-footer { display: flex; align-items: center; gap: 7px; margin-top: auto; padding: 12px 4px; }
+.collection-item small { color: var(--muted); font-size: var(--text-11-5); }
 .playlist-create{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;margin-bottom:8px}.playlist-create input{min-width:0;height:32px;padding:0 8px;color:var(--ink);background:var(--base);border:1px solid var(--line);border-radius:7px;outline:0;font-size:var(--text-10)}.playlist-create button{padding:0 8px;color:#07131b;background:var(--cyan);border:0;border-radius:7px;font-size:var(--text-10);font-weight:700;cursor:pointer}
 .tone-0 { background: linear-gradient(145deg,#965d48,#2f5f71); color:#ffd0b8; }
 .tone-1 { background: linear-gradient(145deg,#344a78,#754f75); color:#c7e7ff; }

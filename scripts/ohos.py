@@ -112,7 +112,7 @@ def link(source, dest):
 def overlay():
     APP.mkdir(parents=True, exist_ok=True)
     # Changes to shared Rust modules are immediately visible, without copying.
-    for name in ('src', 'build.rs', 'icons'):
+    for name in ('src', 'build.rs', 'build-number.txt', 'icons'):
         link(ROOT / 'src-tauri' / name, APP / name)
     link(ROOT / 'src', APP.parent / 'src')
     link(BASE / 'frontend', APP.parent / 'dist')

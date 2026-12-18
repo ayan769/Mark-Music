@@ -1,5 +1,6 @@
 import {readFile, writeFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
+import {platformBuildNumber} from './build-number.mjs'
 
 // Equivalent to `^(\d+)\.(\d+)\.(\d+)(?:-preview(?:\.(\d+))?)?$` without the
 // nested optional groups: split the numeric core from the preview suffix and
@@ -20,7 +21,7 @@ function parseMobileVersion(version) {
 // Preview builds reserve the integer immediately before the next stable release.
 // iOS requires numeric build components: previews use iteration 1–98, stable 99.
 // The visible app version retains SemVer; CFBundleShortVersionString stays numeric.
-export function mobileVersion(version, build = Number(process.env.BILIMUSIC_BUILD_NUMBER ?? '1')) {
+export function mobileVersion(version, build = platformBuildNumber()) {
   const match = parseMobileVersion(version)
   if (!match) throw new Error('Mobile builds support stable versions or -preview[.N] versions.')
   const [major, minor, patch] = match.slice(1, 4).map(Number)

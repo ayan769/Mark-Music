@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import {createHash} from 'node:crypto'
 import {readdir, readFile, writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
+import {platformBuildNumber} from './scripts/build-number.mjs'
 
 function frontendProvenance(edition: string, platform: string): Plugin {
   let target: string | string[] | false
@@ -90,7 +91,7 @@ export default defineConfig(({mode}) => {
     ],
     define: {
       'import.meta.env.VITE_BILIMUSIC_EDITION': JSON.stringify(mode === 'large-screen' ? 'large-screen' : 'standard'),
-      __BILIMUSIC_BUILD_NUMBER__: Number(process.env.BILIMUSIC_BUILD_NUMBER ?? '1')
+      __BILIMUSIC_BUILD_NUMBER__: platformBuildNumber()
     },
     clearScreen: false,
     optimizeDeps: {entries: ['index.html']},
