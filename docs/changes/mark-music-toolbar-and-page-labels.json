@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "platforms": ["windows", "windows-arm64", "mac", "mac-intel", "linux-x64-deb", "linux-x64-appimage", "linux-arm64-deb", "linux-arm64-appimage", "android", "ios", "ohos"],
+  "summary": "歌曲列表工具栏采用液态玻璃样式，圆角与底部播放器统一。",
+  "detail": "移除播放页的「正在播放」和「NOW PLAYING」，以及评论区和收藏区的英文标签，收紧标题间距。"
+}

@@ -904,7 +904,7 @@ export function LyricsView({open = true, duplicatePreview, chapters, fullscreenR
         <button type="button" className="lyrics-close" {...closeDrag} aria-label={duplicatePreview ? '返回查重' : '收起歌词'} title={duplicatePreview ? '返回查重' : '收起歌词'}>
           <ChevronDown />
         </button>
-        <span>{duplicatePreview ? '查重试听' : '正在播放'}</span>
+        {duplicatePreview && <span>查重试听</span>}
         <div className="lyrics-actions">
           {isMobile && !dockLyrics && !isIOS && !isOHOS && !videoFullscreen && <FloatingLyricsToggle />}
           {!isMobile && onMiniPlayer && (
@@ -1099,7 +1099,6 @@ export function LyricsView({open = true, duplicatePreview, chapters, fullscreenR
         </div>
         <div className="lyrics-track-meta">
           <div className="lyrics-meta-heading">
-            <span className="eyebrow coral">NOW PLAYING</span>
             <ScrollingTrackTitle key={`${titleEpoch}:${titlePlayback}:${current.id}:${titleLink}:${titleAvailable}`} text={current.title} enabled={titleAvailable} copyLink={titleLink ? () => copyText(titleLink) : undefined} isCurrent={titleIsCurrent} />
           </div>
           <div className="lyrics-meta-copy">

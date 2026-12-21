@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "platforms": ["windows", "windows-arm64", "mac", "mac-intel", "linux-x64-deb", "linux-x64-appimage", "linux-arm64-deb", "linux-arm64-appimage", "android", "ios", "ohos"],
+  "summary": "评论区标题优先显示 B 站视频详情中的评论总数。",
+  "detail": "发布评论后会刷新评论列表和视频统计。"
+}

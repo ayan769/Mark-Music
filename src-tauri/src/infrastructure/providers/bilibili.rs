@@ -500,6 +500,8 @@ struct ChargeLevel {
 struct VideoStats {
     #[serde(default)]
     view: Option<u64>,
+    #[serde(default)]
+    reply: Option<u64>,
 }
 
 #[derive(Deserialize)]

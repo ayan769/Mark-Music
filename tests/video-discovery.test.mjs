@@ -8,7 +8,13 @@ const {QueryClient, QueryClientProvider} = createRequire(import.meta.url)('@tans
 
 const {outputFiles} = await build({
   stdin: {
-    contents: "export * from './src/features/video/VideoDescription'; export * from './src/features/collections/CreatorVideoSort'; export {getCreatorCatalog} from './src/services/desktopApi'",
+    contents: `
+      export * from './src/features/video/VideoDescription';
+      export * from './src/features/collections/CreatorVideoSort';
+      export {CommentsPanel} from './src/features/comments/CommentsPanel';
+      export {commentQuery} from './src/features/comments/commentQuery';
+      export {getCreatorCatalog} from './src/services/desktopApi';
+    `,
     resolveDir: process.cwd()
   },
   bundle: true,
@@ -16,6 +22,7 @@ const {outputFiles} = await build({
   jsx: 'automatic',
   format: 'cjs',
   platform: 'node',
+  define: {'import.meta.env': '{}'},
   loader: {'.css': 'empty'},
   external: ['react', 'react/jsx-runtime', '@tanstack/react-query'],
   plugins: [
@@ -23,14 +30,18 @@ const {outputFiles} = await build({
       name: 'capture-tauri-commands',
       setup(builder) {
         builder.onResolve({filter: /^@tauri-apps\/api\/core$/}, () => ({path: 'tauri', namespace: 'test'}))
-        builder.onLoad({filter: /.*/, namespace: 'test'}, () => ({contents: 'export const invoke = (...args) => globalThis.videoDiscoveryFixture(...args); export const isTauri=()=>true; export class Channel {}'}))
+        builder.onResolve({filter: /\/playerStore$/}, () => ({path: 'player', namespace: 'test'}))
+        builder.onResolve({filter: /\/CommentsSurface$/}, () => ({path: 'surface', namespace: 'test'}))
+        builder.onLoad({filter: /^tauri$/, namespace: 'test'}, () => ({contents: 'export const invoke = (...args) => globalThis.videoDiscoveryFixture(...args); export const isTauri=()=>true; export class Channel {}'}))
+        builder.onLoad({filter: /^player$/, namespace: 'test'}, () => ({contents: 'export const usePlayerStore = select => select({current: null}); export const logicalPlaybackIdentity = () => undefined;'}))
+        builder.onLoad({filter: /^surface$/, namespace: 'test'}, () => ({contents: 'export const CommentsSurface = ({children}) => children;'}))
       }
     }
   ]
 })
 const module = {exports: {}}
-new Function('require', 'module', 'exports', outputFiles[0].text)(createRequire(import.meta.url), module, module.exports)
-const {CommentVideoDescription, VideoDescriptionBody, videoDescriptionBvid, videoDescriptionQuery, CreatorVideoSort, resetCreatorVideoPages, getCreatorCatalog} = module.exports
+new Function('require', 'module', 'exports', 'window', outputFiles[0].text)(createRequire(import.meta.url), module, module.exports, new EventTarget())
+const {CommentsPanel, commentQuery, VideoDescriptionBody, videoDescriptionBvid, videoDescriptionQuery, CreatorVideoSort, resetCreatorVideoPages, getCreatorCatalog} = module.exports
 const bvid = 'BV1EAHyeKEkG'
 
 test('creator sort buttons expose the selected order and catalog requests only send it for videos', async () => {
@@ -63,9 +74,10 @@ test('switching back to a creator sort uses page one for that keyword and leaves
   assert.equal(client.getQueryData(otherKeyword).pages.length, 2)
 })
 
-test('comments and the description dialog share one request and render selectable text and metadata', async () => {
+test('comments show the video total and share the description request with the dialog', async () => {
   const client = new QueryClient()
-  const detail = {bvid, title: '视频标题', uploaderName: 'UP 主', publishedAt: 1700000000, description: '制作笔记\n第二行 <script>示例</script>'}
+  const aid = 31
+  const detail = {bvid, title: '视频标题', uploaderName: 'UP 主', publishedAt: 1700000000, commentCount: 11034, description: '制作笔记\n第二行 <script>示例</script>'}
   let calls = 0
   globalThis.videoDiscoveryFixture = async (command, args) => {
     assert.equal(command, 'bili_video_description')
@@ -80,11 +92,18 @@ test('comments and the description dialog share one request and render selectabl
   assert.equal(preview, dialog)
   assert.equal(calls, 1)
   const render = (component, props) => renderToStaticMarkup(createElement(QueryClientProvider, {client}, createElement(component, props)))
-  assert.match(render(CommentVideoDescription, {bvid}), /data-collapsed="true" data-native-text-selection="true">制作笔记\n第二行 &lt;script&gt;/)
+  client.setQueryData(commentQuery(aid).queryKey, {pages: [{items: [], next: 2, isEnd: true, total: 4750}], pageParams: [1]})
+  const renderComments = () => render(CommentsPanel, {aid, bvid, trackId: 'fixture', open: true, onClose() {}})
+  const comments = renderComments()
+  assert.match(comments, /评论[^<]*\(11034\)/)
+  assert.match(comments, /data-collapsed="true" data-native-text-selection="true">制作笔记\n第二行 &lt;script&gt;/)
   const body = render(VideoDescriptionBody, {bvid, title: '备用标题'})
   assert.match(body, /视频标题.*UP 主.*BV1EAHyeKEkG/s)
   assert.match(body, /data-native-text-selection="true">制作笔记\n第二行 &lt;script&gt;/)
-  client.setQueryData(videoDescriptionQuery(bvid).queryKey, {...detail, description: null})
-  assert.equal(render(CommentVideoDescription, {bvid}), '')
+  client.setQueryData(videoDescriptionQuery(bvid).queryKey, {...detail, commentCount: 0, description: null})
+  assert.match(renderComments(), /评论[^<]*\(0\)/)
+  assert.doesNotMatch(renderComments(), /视频简介/)
   assert.match(render(VideoDescriptionBody, {bvid, title: '备用标题'}), /这条视频没有简介/)
+  client.setQueryData(videoDescriptionQuery(bvid).queryKey, {...detail, commentCount: null})
+  assert.match(renderComments(), /评论[^<]*\(4750\)/)
 })

@@ -203,7 +203,6 @@ export function LibraryView({
     <section className={`library-view${playlist ? '' : ' library-tab-content'}`} data-track-selecting={selection.selected.length > 0 || undefined}>
       <header>
         <div>
-          <span className="eyebrow">YOUR COLLECTION</span>
           <h2>{playlist?.name || (recent ? '最近播放' : '已收藏')}</h2>
           <p>{playlist ? `${playlist.trackCount} 首歌曲 · ${playlist.isSystem ? '默认歌单，点击红心即可收藏或取消喜欢。' : '本地歌单'}` : recent ? '按最近一次播放整理，播放历史不会自动加入收藏。' : '收藏喜欢的歌曲，或将歌曲加入歌单，统一整理在这里。'}</p>
         </div>

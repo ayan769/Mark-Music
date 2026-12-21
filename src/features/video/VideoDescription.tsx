@@ -22,12 +22,7 @@ export function videoDescriptionQuery(bvid: string | undefined) {
   })
 }
 
-export function CommentVideoDescription({bvid}: {readonly bvid: string}) {
-  const {data} = useQuery(videoDescriptionQuery(bvid))
-  return data?.description ? <DescriptionPreview key={bvid} text={data.description} /> : null
-}
-
-function DescriptionPreview({text}: {readonly text: string}) {
+export function CommentVideoDescription({text}: {readonly text: string}) {
   const [expanded, setExpanded] = useState(false)
   const [overflows, setOverflows] = useState(false)
   const content = useRef<HTMLParagraphElement>(null)

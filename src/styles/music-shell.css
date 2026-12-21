@@ -74,7 +74,7 @@
   --glass-dock-top: 3px;
   --glass-dock-edge: 12px;
   --glass-dock-bottom: 5px;
-  --glass-dock-radius: 19px;
+  --glass-dock-radius: var(--glass-surface-radius);
   background: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -150,7 +150,6 @@
   --desktop-dock-height: 94px;
 }
 :root[data-platform="desktop"] .app-shell .player-dock {
-  --glass-dock-radius: 21px;
   --dock-art-width: 68px;
   --dock-art-height: 52px;
 }

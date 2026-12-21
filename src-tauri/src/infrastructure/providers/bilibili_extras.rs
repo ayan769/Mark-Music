@@ -429,6 +429,7 @@ pub struct VideoDescription {
     pub title: String,
     pub uploader_name: String,
     pub published_at: Option<u64>,
+    pub comment_count: Option<u64>,
     pub description: Option<String>,
 }
 
@@ -458,6 +459,7 @@ impl From<DetailData> for VideoDescription {
             title: detail.title,
             uploader_name: detail.owner.name,
             published_at: detail.pubdate.filter(|date| *date > 0),
+            comment_count: detail.stat.and_then(|stat| stat.reply),
             description,
         }
     }
@@ -1244,6 +1246,7 @@ mod description_tests {
         let detail: DetailData = serde_json::from_value(json!({
             "bvid": "BV1EAHyeKEkG", "aid": 31, "title": "制作笔记", "pic": "",
             "owner": {"name": "示例 UP 主", "mid": 42}, "pubdate": 1700000000,
+            "stat": {"view": 26000, "reply": 11034},
             "desc": desc, "desc_v2": desc_v2
         }))
         .unwrap();
@@ -1263,6 +1266,7 @@ mod description_tests {
                 title: "制作笔记".into(),
                 uploader_name: "示例 UP 主".into(),
                 published_at: Some(1700000000),
+                comment_count: Some(11034),
                 description: Some("第一行\n第二行".into()),
             }
         );

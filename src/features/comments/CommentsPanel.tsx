@@ -1,4 +1,4 @@
-import {CommentVideoDescription} from '../video/VideoDescription'
+import {CommentVideoDescription, videoDescriptionQuery} from '../video/VideoDescription'
 import {accountQueryKey} from '../../services/queryKeys'
 import {CommentEmotes, useCommentEmotes} from './CommentEmotes'
 import {CommentEditor, type CommentEditorHandle} from './CommentEditor'
@@ -55,6 +55,8 @@ function CommentsPages({threadOpen, children}: {readonly threadOpen: boolean; re
 export const CommentsPanel = memo(function CommentsPanel({aid, bvid, trackId, open, onClose, video, chapters}: {open: boolean; aid: number; bvid?: string; trackId: string; onClose: () => void; video?: HTMLElement | null; chapters?: ChaptersForComments}) {
   const client = useQueryClient()
   const comments = useInfiniteQuery(commentQuery(aid))
+  const detailQuery = videoDescriptionQuery(bvid)
+  const {data: videoDetail, isLoading: loadingVideoDetail} = useQuery({...detailQuery, enabled: open && Boolean(bvid)})
   const [expanded, setExpanded] = useState<Record<number, BiliComment[]>>({})
   const [replyPages, setReplyPages] = useState<Record<number, number>>({})
   const [loadingReplies, setLoadingReplies] = useState<number | null>(null)
@@ -276,7 +278,7 @@ export const CommentsPanel = memo(function CommentsPanel({aid, bvid, trackId, op
         if (scope !== accountEpoch()) return
         setExpanded(value => (value[target.rootId] ? {...value, [target.rootId]: [...new Map([...value[target.rootId], ...fresh].map(item => [commentId(item), item])).values()]} : value))
       }
-      await Promise.all([client.invalidateQueries({queryKey: accountQueryKey('comments', aid)})])
+      await Promise.all([client.invalidateQueries({queryKey: accountQueryKey('comments', aid)}), client.invalidateQueries({queryKey: detailQuery.queryKey})])
     } catch (cause) {
       setError(commandErrorMessage(cause))
     } finally {
@@ -302,6 +304,7 @@ export const CommentsPanel = memo(function CommentsPanel({aid, bvid, trackId, op
     }
   }
   const items = [...new Map(comments.data?.pages.flatMap(page => page.items).map(comment => [commentId(comment), comment]) || []).values()]
+  const commentCount = videoDetail?.commentCount ?? (loadingVideoDetail ? undefined : comments.data?.pages[0]?.total)
   const threadReplies = thread ? expanded[thread.id] || [] : []
 
   return (
@@ -352,16 +355,13 @@ export const CommentsPanel = memo(function CommentsPanel({aid, bvid, trackId, op
             )}
             <div className="comments-page comments-index" inert={threadOpen || Boolean(chapterImport)}>
               <header>
-                <div>
-                  <span className="eyebrow">COMMENTS</span>
-                  <h3>评论 {comments.data ? `(${comments.data.pages[0].total})` : ''}</h3>
-                </div>
+                <h3>评论 {commentCount === undefined ? '' : `(${commentCount})`}</h3>
                 <button onClick={onClose} aria-label="关闭评论">
                   {isMobile ? <ChevronDown /> : <X />}
                 </button>
               </header>
               <div className="comments-scroll" ref={listRef}>
-                {open && bvid && <CommentVideoDescription bvid={bvid} />}
+                {open && videoDetail?.description && <CommentVideoDescription key={bvid} text={videoDetail.description} />}
                 {comments.isLoading ? (
                   <div className="comments-status">
                     <LoaderCircle className="spin" />

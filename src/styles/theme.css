@@ -9,8 +9,12 @@
   --glass-edge: #ffffff24;
   --glass-highlight: #ffffff38;
   --glass-depth: #0a060e62;
+  --glass-surface-radius: 19px;
   --glass-sheen: radial-gradient(115% 145% at 14% 0%, var(--glass-glow), transparent 54%), linear-gradient(168deg, var(--glass-light), transparent 58%);
   --glass-rim: inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--glass-edge);
+}
+:root[data-platform="desktop"] {
+  --glass-surface-radius: 21px;
 }
 :root[data-theme="light"] {
   color-scheme: light;

@@ -15,6 +15,7 @@
   box-shadow: 0 16px 48px rgba(0, 0, 0, .22);
 }
 .comments-panel .comments-page > header { padding: 18px 20px; }
+.comments-panel .comments-index > header { align-items: center; }.comments-index > header > h3 { margin: 0; }
 .comments-panel .comments-page > header > button { width: 32px; height: 32px; border-radius: 11px; }
 .comments-panel .comments-scroll { padding: 4px 18px; }
 .comments-pages { position:relative;min-width:0;min-height:0;overflow:hidden;overflow:clip; }
@@ -92,7 +93,6 @@
   backdrop-filter: none;
   contain: layout paint;
 }
-.comments-panel.comments-sheet.mobile-comments .comments-page > header .eyebrow { display:none; }
 .comments-panel.comments-sheet.mobile-comments .comments-page > header h3 { margin:0;font-size:var(--text-19); }
 .comments-panel.comments-sheet.mobile-comments .comments-scroll { padding:0 16px; }
 .comments-panel.comments-sheet.mobile-comments .comment-row { grid-template-columns:38px minmax(0,1fr);gap:11px;padding:15px 0; }

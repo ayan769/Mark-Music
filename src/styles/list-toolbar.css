@@ -106,3 +106,30 @@
 .track-selection-checkbox { position:absolute;top:0;bottom:0;right:0;display:flex;align-items:center;justify-content:center;width:44px;cursor:pointer; }
 .track-selection-checkbox > input { margin:0; }
 [data-track-selecting] { padding-bottom:70px; }
+
+.library-view > .playlist-sticky-toolbar { background:transparent; }
+.library-view .track-selection-toolbar {
+  --toolbar-inset:10px;
+  isolation:isolate;
+  margin:12px 0 16px;
+  padding:8px var(--toolbar-inset);
+  border-radius:var(--glass-surface-radius);
+}
+.library-view .track-selection-toolbar::before {
+  content:'';
+  position:absolute;
+  top:0;
+  right:0;
+  bottom:0;
+  left:0;
+  z-index:-1;
+  pointer-events:none;
+  border:1px solid var(--glass-edge);
+  border-radius:inherit;
+  background:var(--glass-sheen),var(--glass-frost-fill,var(--panel));
+  box-shadow:var(--glass-rim),0 5px 16px var(--glass-depth);
+  -webkit-backdrop-filter:var(--glass-frost,none);
+  backdrop-filter:var(--glass-frost,none);
+}
+.library-view .track-selection-toolbar .library-list-toolbar { margin:0; }
+.library-view .track-selection-toolbar .track-selection-controls { left:var(--toolbar-inset);right:var(--toolbar-inset); }
