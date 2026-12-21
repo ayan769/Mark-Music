@@ -259,7 +259,7 @@
     padding: 12px 14px 10px;
     border-top: 1px solid var(--line);
   }
-  .app-shell:not(.lyrics-immersive) > .content-stage { grid-area: 1 / 2 / 3 / 3; }
+  .app-shell:not(.lyrics-immersive) > .content-stage, .app-shell:not(.lyrics-immersive) > .floating-list-actions { grid-area: 1 / 2 / 3 / 3; }
   .app-shell:not(.lyrics-immersive) > .player-dock { grid-area: 3 / 1 / 4 / 3; }
   .app-shell:not(.lyrics-immersive) > .sidebar-resize-handle { left: calc(var(--music-sidebar-width) - 4px); }
   .app-shell .topbar {

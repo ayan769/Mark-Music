@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "platforms": ["windows", "windows-arm64", "mac", "mac-intel", "linux-x64-deb", "linux-x64-appimage", "linux-arm64-deb", "linux-arm64-appimage", "android", "ios", "ohos"],
+  "summary": "播放页默认折叠合集链接，歌单页移除标题下方的说明。",
+  "detail": "有合集的歌曲显示与 UP 主名称同色的「合集」按钮，点击可展开入口。修复歌单全选后批量操作按钮溢出的问题。"
+}

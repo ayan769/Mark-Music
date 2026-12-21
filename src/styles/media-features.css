@@ -15,7 +15,7 @@
 .lyrics-subtitle-language select { width:100%;min-width:0;min-height:40px;padding:6px 8px;border:0;border-radius:9px;background:var(--panel-raised);color:var(--ink);font:inherit; }
 .lyrics-meta-copy .lyrics-season-link {
   display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:30px;margin-top:4px;
-  padding:0;border:0;background:none;color:var(--cyan);font:inherit;font-size:var(--text-12);text-align:left;cursor:pointer;
+  padding:0 4px;border:0;border-radius:6px;background:none;color:var(--cyan);font:inherit;font-size:var(--text-12);text-align:left;cursor:pointer;
 }
 .lyrics-season-link svg { flex:none; }
 .lyrics-season-link span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }

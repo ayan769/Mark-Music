@@ -36,7 +36,7 @@ import {TrackLyricsDialog} from './TrackLyricsDialog'
 import {useArtworkFit} from './useArtworkFit'
 import {AiSubtitleIcon} from './AiSubtitleIcon'
 import {createPortal, flushSync} from 'react-dom'
-import {Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject} from 'react'
+import {Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject} from 'react'
 import type {KeyboardEvent as ReactKeyboardEvent} from 'react'
 import {ArrowLeft, ChevronDown, Download, Gauge, Image, LoaderCircle, Maximize2, MessageCircle, Minimize2, Pencil, RefreshCw, SlidersHorizontal, TvMinimalPlay, FolderPlus, ChevronRight, ListVideo, Settings2, Captions, PictureInPicture2, Play, Pause} from '../../shared/icons'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
@@ -131,6 +131,8 @@ export function LyricsView({open = true, duplicatePreview, chapters, fullscreenR
   const floatingError = useFloatingLyrics(state => state.error)
 
   const [seasonOpen, setSeasonOpen] = useState(false)
+  const [expandedSeason, setExpandedSeason] = useState<string>()
+  const seasonLinkId = useId()
   const [editing, setEditing] = useState<Track | null>(null)
   const [replacingVideo, setReplacingVideo] = useState<Track | null>(null)
   const current = usePlayerStore(state => state.current)
@@ -163,6 +165,11 @@ export function LyricsView({open = true, duplicatePreview, chapters, fullscreenR
   const offline = isPlaybackOffline(useOfflinePlayback(state => state.offline))
   const [videoOfflineNotice, setVideoOfflineNotice] = useState(false)
   const videoScope = `${titleEpoch}:${titlePlayback}:${current?.id ?? ''}`
+  const seasonScope = season && `${videoScope}:${season.uploaderId}:${season.id}`
+  const seasonExpanded = Boolean(open && seasonScope && expandedSeason === seasonScope)
+  useEffect(() => {
+    setExpandedSeason(undefined)
+  }, [open, seasonScope])
   const [mediaPreference, setMediaPreference] = useState<LyricsMediaMode>(() => (localStorage.getItem('lyrics-media-mode') === 'video' ? 'video' : 'cover'))
   const [videoFailedScope, setVideoFailedScope] = useState<string>()
   const [videoIssue, setVideoIssue] = useState<{scope: string; issue: PlaybackIssue}>()
@@ -1124,7 +1131,17 @@ export function LyricsView({open = true, duplicatePreview, chapters, fullscreenR
               )}
               {current.source.uploaderName && season && <span className="lyrics-source-divider" aria-hidden="true" />}
               {season && (
+                <button type="button" className="ui-btn ui-btn-ghost lyrics-season-toggle" aria-expanded={seasonExpanded} aria-controls={seasonLinkId} onClick={() => setExpandedSeason(seasonExpanded ? undefined : seasonScope)}>
+                  <ListVideo size={14} aria-hidden="true" />
+                  合集
+                  <ChevronDown size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            {season && (
+              <div id={seasonLinkId} hidden={!seasonExpanded}>
                 <button
+                  type="button"
                   className="lyrics-season-link"
                   title={season.title}
                   onClick={() => {
@@ -1132,12 +1149,11 @@ export function LyricsView({open = true, duplicatePreview, chapters, fullscreenR
                     else onOpenCollection(seasonCollection(season))
                   }}
                 >
-                  <ListVideo size={14} />
                   <span>{season.title || '查看合集'}</span>
-                  <ChevronRight size={13} />
+                  <ChevronRight size={13} aria-hidden="true" />
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
           {compact && (
             <div className="lyrics-meta-actions">

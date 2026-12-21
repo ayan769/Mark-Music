@@ -128,6 +128,8 @@ test('floating list actions own button typography and fit a responsive grid with
   const mobileGroup = mobile.nodes.find(node => node.selector === group)
   const wrappedGroup = mobile.nodes.find(node => node.selector === `${group}[data-wrap]`)
   const declarations = rule => Object.fromEntries(rule.nodes.filter(node => node.type === 'decl').map(({prop, value}) => [prop, value]))
+  const desktopGroup = postcss.parse(contract).nodes.find(node => node.selector === group)
+  assert.equal(declarations(desktopGroup)['flex-wrap'], 'wrap')
   const slots = declarations(mobileGroup)
   assert.equal(slots['--floating-action-column'], 'minmax(0,64px)')
   assert.equal(slots['grid-auto-columns'], 'var(--floating-action-column)')
@@ -143,4 +145,12 @@ test('floating list actions own button typography and fit a responsive grid with
       })
     })
   }
+})
+
+test('wide browsing shells anchor floating batch actions to the main content area', async () => {
+  const css = await readFile(new URL('../src/styles/music-shell.css', import.meta.url), 'utf8')
+  const wide = postcss.parse(css).nodes.find(node => node.type === 'atrule' && node.name === 'media' && node.params === '(min-width: 961px)')
+  const shell = '.app-shell:not(.lyrics-immersive)'
+  const area = wide?.nodes.find(node => node.type === 'rule' && node.selectors.includes(`${shell} > .content-stage`) && node.nodes.some(decl => decl.prop === 'grid-area'))
+  assert.ok(area?.selectors.includes(`${shell} > .floating-list-actions`))
 })
