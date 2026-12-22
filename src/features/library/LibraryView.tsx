@@ -20,6 +20,7 @@ import {hydrateSourceTitles} from '../player/sourceTitles'
 import {hydrateVisibleTracks} from '../../app/libraryRefresh'
 import {ActionMenu} from '../../shared/ActionMenu'
 import {Artwork} from '../../shared/Artwork'
+import {CoverFlow, CoverFlowToggle} from '../../shared/CoverFlow'
 import {ListBackToTop} from '../../shared/ListBackToTop'
 import {useOrganizer} from '../../shared/useOrganizer'
 import {ListSearch, matchesTrackSearch} from '../../shared/ListSearch'
@@ -104,6 +105,8 @@ export function LibraryView({
   const playbackActive = usePlayerStore(({status}) => status === 'playing' || status === 'buffering' || status === 'resolving')
   const grid = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState('')
+  const [coverFlow, setCoverFlow] = useState(false)
+  const [coverId, setCoverId] = useState<string>()
   const sortEntity = playlist ? playlistEntity(playlist) : 'view:saved'
   const listSort = useListSort(sortEntity)
   const isFavorites = playlist?.id === FAVORITES_PLAYLIST_ID
@@ -151,9 +154,10 @@ export function LibraryView({
     }
   })
   const displayTracks = organizer.order(visibleTracks, track => track.id)
+  const showCoverFlow = Boolean(playlist && coverFlow && !organizer.editing && !selection.selecting)
   const playingIndex = playlist ? displayTracks.findIndex(track => track.id === currentId) : -1
-  const locateCurrent = useLocateCurrentRow(grid, Boolean(playlist) && active, playingIndex >= 0 ? currentId : undefined)
-  const rendered = useListRows(displayTracks, sortEntity, {active, through: playingIndex, manualFallback: true, all: organizer.editing})
+  const locateCurrent = useLocateCurrentRow(grid, Boolean(playlist) && active && !showCoverFlow, playingIndex >= 0 ? currentId : undefined)
+  const rendered = useListRows(displayTracks, sortEntity, {active: active && !showCoverFlow, through: playingIndex, manualFallback: true, all: organizer.editing})
   const duplicates = usePlaylistDuplicateNotice(editable && active ? playlist!.id : undefined, trackRows ?? [])
   useEffect(() => {
     organizer.cancel()
@@ -171,6 +175,11 @@ export function LibraryView({
         row?.querySelector<HTMLButtonElement>('[aria-label="歌曲操作"]')?.focus({preventScroll: true})
       })
     )
+  }
+  const playCover = (id: string) => {
+    const player = usePlayerStore.getState()
+    if (player.current?.id === id) void player.toggle()
+    else void play(visibleTracks, id)
   }
   const toggleFavorite = async (track: Track) => {
     if (favoritePending.has(track.id)) return
@@ -201,11 +210,12 @@ export function LibraryView({
   }
   return (
     <section className={`library-view${playlist ? '' : ' library-tab-content'}`} data-track-selecting={selection.selected.length > 0 || undefined}>
-      <header>
+      <header className={playlist ? 'cover-flow-heading' : undefined}>
         <div>
           <h2>{playlist?.name || (recent ? '最近播放' : '已收藏')}</h2>
           {!playlist && <p>{recent ? '按最近一次播放整理，播放历史不会自动加入收藏。' : '收藏喜欢的歌曲，或将歌曲加入歌单，统一整理在这里。'}</p>}
         </div>
+        {playlist && Boolean(trackRows?.length) && <CoverFlowToggle enabled={showCoverFlow} disabled={organizer.editing || selection.selecting} onToggle={() => setCoverFlow(value => !value)} />}
       </header>
 
       <div className={playlist ? 'playlist-sticky-toolbar' : undefined}>
@@ -256,7 +266,7 @@ export function LibraryView({
               )}
             </div>
             <div className="library-toolbar-icons">
-              <LocateCurrentButton playingIndex={playingIndex} onLocate={locateCurrent} />
+              <LocateCurrentButton playingIndex={playingIndex} onLocate={() => (showCoverFlow ? setCoverId(currentId) : locateCurrent())} />
               {!recent && !organizer.editing && <ListSort entity={sortEntity} customOrder={editable} />}
               {editable && organizer.controls}
               <ListSearch query={filter} onChange={setFilter} count={visibleTracks.length} disabled={organizer.editing} />
@@ -345,7 +355,32 @@ export function LibraryView({
             detail={isFavorites ? '点击歌曲旁的红心，或通过“加入歌单”添加到我喜欢。' : playlist ? '通过歌曲菜单把歌曲加入这里。' : recent ? '播放过的歌曲会出现在这里。' : '点击红心，或把歌曲加入歌单后，它会出现在这里。'}
           />
         )}
-        {Boolean(trackRows?.length) && (
+        {showCoverFlow && visibleTracks.length > 0 && (
+          <CoverFlow
+            items={visibleTracks.map(track => {
+              const song = imported.byTrack.get(track.id)?.song
+              const original = track.titleOverridden ? undefined : song
+              return {
+                id: track.id,
+                title: playlistTrackTitle(track, song),
+                coverUrl: original?.coverUrl || track.coverUrl,
+                subtitle: [original ? original.artists.join(' / ') || '歌手未知' : trackSubtitle(track), original?.album || track.album].filter(Boolean).join(' · '),
+                unavailable: offlineUnavailable(track, offline)
+              }
+            })}
+            selectedId={coverId ?? currentId}
+            playingId={playbackActive ? currentId : undefined}
+            onSelect={setCoverId}
+            onActivate={playCover}
+            action={item => {
+              const current = item.id === currentId
+              const playing = current && playbackActive
+              return {label: playing ? '暂停' : '播放', icon: playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />, disabled: item.unavailable && !playing, playbackToggle: current}
+            }}
+            label="歌单歌曲封面"
+          />
+        )}
+        {!showCoverFlow && Boolean(trackRows?.length) && (
           <div className="library-grid" ref={grid} {...organizer.listProps}>
             {rendered.rows.map((source, index) => {
               const track = favoriteOverrides[source.id] === undefined ? source : {...source, liked: favoriteOverrides[source.id]}
@@ -383,9 +418,7 @@ export function LibraryView({
                         selection.toggle(track.id)
                         return
                       }
-                      const player = usePlayerStore.getState()
-                      if (player.current?.id === track.id) void player.toggle()
-                      else void play(visibleTracks, track.id)
+                      playCover(track.id)
                     }}
                     aria-label={`${selection.selecting ? '选择' : playLabel} ${track.title}`}
                     aria-current={isCurrent && !selection.selecting ? 'true' : undefined}

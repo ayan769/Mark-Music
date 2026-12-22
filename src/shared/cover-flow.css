@@ -1,0 +1,59 @@
+.cover-flow-heading { display:flex;align-items:center;justify-content:space-between; }
+.cover-flow-heading > div { min-width:0; }
+.cover-flow-toggle { flex:none;margin-left:12px;padding:0 9px;white-space:nowrap;font-size:var(--text-12);--ui-button-ink:var(--muted); }
+.cover-flow-toggle > svg,.cover-flow-action > svg { margin-right:6px; }
+.cover-flow-toggle[aria-pressed="true"] { --ui-button-ink:var(--brand-accent);--ui-button-surface:var(--accent-tint); }
+
+.cover-flow {
+  --cover-flow-size:246px;
+  margin:12px 0 18px;
+  padding:6px 10px 16px;
+  border:1px solid var(--line);
+  border-radius:var(--glass-surface-radius,19px);
+  background:radial-gradient(ellipse at 50% 40%,var(--glass-light),transparent 76%),var(--panel);
+  text-align:center;
+}
+.cover-flow-stage {
+  position:relative;
+  height:calc(var(--cover-flow-size) + 70px);
+  overflow:hidden;
+  isolation:isolate;
+  perspective:900px;
+  /* Older desktop Safari ignores this touch setting and still handles mouse input. */
+  /* doiuse-disable css-touch-action */
+  touch-action:pan-y;
+  /* doiuse-enable css-touch-action */
+}
+.cover-flow-card {
+  position:absolute;top:15px;left:50%;width:var(--cover-flow-size);height:var(--cover-flow-size);
+  margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--panel-raised);
+  transition:transform 280ms cubic-bezier(.2,.7,.2,1),opacity 200ms;
+  user-select:none;
+}
+.cover-flow-card > .artwork { width:100%;height:100%;border-radius:inherit;pointer-events:none;-webkit-box-reflect:below 6px linear-gradient(transparent 65%,#0003); }
+.cover-flow-card > .artwork img { -webkit-user-drag:none; }
+.cover-flow-card[aria-current="true"] { border-color:var(--glass-edge);box-shadow:0 12px 32px var(--glass-depth); }
+.cover-flow-card:focus-visible { outline-offset:3px; }
+.cover-flow-stage[data-dragging] .cover-flow-card { transition:none;cursor:grabbing; }
+.cover-flow-card .playing-mark {
+  position:absolute;left:10px;bottom:10px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  color:var(--on-accent);background:var(--brand-accent);pointer-events:none;
+}
+.cover-flow-caption { display:flex;align-items:center;justify-content:center;max-width:540px;margin:0 auto; }
+.cover-flow-step { flex:0 0 44px;width:44px;min-height:44px;padding:0;border-radius:50%; }
+.cover-flow-copy { flex:0 1 400px;min-width:0;margin:0 10px; }
+.cover-flow-copy > strong,.cover-flow-copy > small { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.cover-flow-copy > strong { color:var(--ink);font-size:var(--text-17); }
+.cover-flow-copy > small { margin-top:4px;color:var(--muted);font-size:var(--text-12); }
+.cover-flow-action { min-height:40px;margin-top:9px;border-radius:999px; }
+@media(max-width:640px) {
+  .cover-flow { --cover-flow-size:164px;margin-top:8px;padding:4px 5px 12px; }
+  .cover-flow-stage { height:calc(var(--cover-flow-size) + 58px); }
+  .cover-flow-toggle,.cover-flow-action { min-height:44px; }
+}
+@media(max-width:360px) {
+  .cover-flow { --cover-flow-size:134px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cover-flow-card { transition:none; }
+}

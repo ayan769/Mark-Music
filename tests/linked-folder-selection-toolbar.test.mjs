@@ -23,7 +23,8 @@ const bundle = await build({
     contents: `export {LinkedFolderView} from './src/features/library/LinkedFolderView'
     export {VideoPartsList} from './src/features/library/VideoPartsList'
     export {linkedFolderKey} from './src/services/linkedFolders'
-    export {FloatingListAction, FloatingListActions, FloatingListActionStatus} from './src/shared/FloatingListActions'`,
+    export {FloatingListAction, FloatingListActions, FloatingListActionStatus} from './src/shared/FloatingListActions'
+    export {CoverFlow} from './src/shared/CoverFlow'`,
     resolveDir: process.cwd()
   },
   bundle: true,
@@ -37,7 +38,7 @@ const bundle = await build({
 })
 const mod = {exports: {}}
 new Function('exports', 'require', 'module', bundle.outputFiles[0].text)(mod.exports, require, mod)
-const {LinkedFolderView, VideoPartsList, linkedFolderKey, FloatingListAction, FloatingListActions, FloatingListActionStatus} = mod.exports
+const {LinkedFolderView, VideoPartsList, linkedFolderKey, FloatingListAction, FloatingListActions, FloatingListActionStatus, CoverFlow} = mod.exports
 
 const page = document.querySelector('.mobile-page')
 const pill = () => page.querySelector('.floating-list-actions')
@@ -112,6 +113,36 @@ test('shared track batch actions appear after select all and disappear after cle
   assert.equal(pill(), null)
   assert(view.getByText('已选 0 首'))
   assert(view.getByRole('button', {name: '完成'}))
+})
+
+test('a cover drag continues when touch capture moves from the card to the stage', () => {
+  const selected = []
+  let activated = false
+  const {container} = render(
+    createElement(CoverFlow, {
+      items: [
+        {id: 'first', title: '第一首'},
+        {id: 'second', title: '第二首'}
+      ],
+      onSelect: id => selected.push(id),
+      onActivate: () => {
+        activated = true
+      },
+      action: () => ({label: '播放'}),
+      label: '歌曲封面'
+    })
+  )
+  const stage = container.querySelector('[data-cover-flow]')
+  const card = within(stage).getByRole('button', {name: '播放 第一首'})
+  const point = (target, type, clientX) => fireEvent(target, Object.assign(new window.Event(type, {bubbles: true}), {pointerId: 1, isPrimary: true, button: 0, clientX, clientY: 40}))
+  point(card, 'pointerdown', 125)
+  point(card, 'pointermove', 35)
+  point(card, 'lostpointercapture', 35)
+  assert.equal(stage.hasAttribute('data-dragging'), true)
+  point(stage, 'pointerup', 35)
+  assert.deepEqual(selected, ['second'])
+  assert.equal(stage.hasAttribute('data-dragging'), false)
+  assert.equal(activated, false)
 })
 
 test('floating grid wraps six visible actions and keeps progress outside the action group', () => {

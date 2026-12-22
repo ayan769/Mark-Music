@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "platforms": ["windows", "windows-arm64", "mac", "mac-intel", "linux-x64-deb", "linux-x64-appimage", "linux-arm64-deb", "linux-arm64-appimage", "android", "ios", "ohos"],
+  "summary": "首页推荐歌单和歌单详情支持 Cover Flow 封面浏览。",
+  "detail": "首页默认展示封面流。歌单详情可在歌曲列表和封面流之间切换，支持播放或暂停当前选中的歌曲。"
+}

@@ -12,10 +12,10 @@ import {formatPlayCount} from '../../shared/count'
 import {useVisibleVideoPages} from '../../shared/useVisibleVideoPages'
 import {VideoAccessBadge} from '../../shared/VideoAccessBadge'
 import {favoriteVideoExpired, favoriteVideoTrack} from '../../services/mediaSources'
-import {seasonPlaybackQueue} from '../player/playerStore'
+import {playbackIntent, seasonPlaybackQueue} from '../player/playerStore'
 import {useContext, useEffect, useMemo, useRef, useState} from 'react'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
-import {ChevronDown, ChevronRight, ListChecks, Play, Plus, RefreshCw} from '../../shared/icons'
+import {ChevronDown, ChevronRight, ListChecks, Pause, Play, Plus, RefreshCw} from '../../shared/icons'
 import {changeLinkedVideo, commandErrorMessage, getLinkedFolder, getVideoParts} from '../../services/desktopApi'
 import type {FavoriteVideo} from '../../domain/bilibili'
 import type {Playlist} from '../../domain/library'
@@ -24,6 +24,7 @@ import {accountEpoch} from '../../services/accountScope'
 import {toTrack} from '../../services/collectionTrack'
 import {PlayingMark} from '../../shared/PlayingMark'
 import {Artwork} from '../../shared/Artwork'
+import {CoverFlow, CoverFlowToggle} from '../../shared/CoverFlow'
 import {useLocateCurrentRow} from '../../shared/useLocateCurrentRow'
 import {TrackMenuButton} from './TrackMenuButton'
 import {showTrackMenu} from './trackActionStore'
@@ -51,6 +52,8 @@ export function LinkedFolderView({playlist, onUnlink}: {readonly playlist: Playl
   const matchedCovers = useLinkedMatchedCovers(videoIds)
   const loadingFolder = folder.isLoading || Boolean(folder.data && !visibleFolder)
   const [filter, setFilter] = useState('')
+  const [coverFlow, setCoverFlow] = useState(false)
+  const [coverId, setCoverId] = useState<string>()
   const sortEntity = `linkedFolder:${folderId}`,
     listSort = useListSort(sortEntity)
   const orderedVideos = sortList(visibleFolder?.videos || [], listSort.rule, video => ({id: video.bvid, name: matchedCovers.byVideo.get(video.bvid)?.title || video.title, date: video.pubtime || listSort.dates[video.bvid], playCount: video.cnt_info?.play ?? listSort.playCounts[video.bvid]}))
@@ -62,13 +65,18 @@ export function LinkedFolderView({playlist, onUnlink}: {readonly playlist: Playl
   const [bvid, setBvid] = useState('')
   const [adding, setAdding] = useState(false)
   const currentBvid = usePlayerStore(state => (state.current?.source.provider === 'bilibili' ? state.current.source.bvid : undefined))
+  const playbackActive = usePlayerStore(({status}) => status === 'playing' || status === 'buffering' || status === 'resolving')
+  const queue = visibleVideos.map(video => applyLinkedTrackOverrides(favoriteVideoTrack(video), matchedCovers.byVideo.get(video.bvid)))
+  const selection = useTrackSelection(queue)
+  const showCoverFlow = coverFlow && !selection.selecting
   const list = useRef<HTMLDivElement>(null)
   useListReveal(list, loadingFolder, visibleVideos.length > 0)
   const initialVideo = useRef<string | undefined>(usePlayerStore.getState().current?.source.bvid)
   const playingIndex = visibleVideos.findIndex(video => video.bvid === currentBvid)
-  const rendered = useListRows(visibleVideos, `linked-folder:${folderId}`, {through: playingIndex})
+  const rendered = useListRows(visibleVideos, `linked-folder:${folderId}`, {active: !showCoverFlow, through: playingIndex})
   const locate = playingIndex >= 0 ? currentBvid : undefined
-  const locateCurrent = useLocateCurrentRow(list, true, locate)
+  const currentId = queue[playingIndex]?.id
+  const locateCurrent = useLocateCurrentRow(list, !showCoverFlow, locate)
   useEffect(() => {
     if (!folder.data || !initialVideo.current || !folder.data.videos.some(video => video.bvid === initialVideo.current)) return
     const bvid = initialVideo.current
@@ -97,15 +105,20 @@ export function LinkedFolderView({playlist, onUnlink}: {readonly playlist: Playl
     await client.invalidateQueries({queryKey: accountQueryKey('playlists')})
   }
 
-  const queue = visibleVideos.map(video => applyLinkedTrackOverrides(favoriteVideoTrack(video), matchedCovers.byVideo.get(video.bvid)))
-  const selection = useTrackSelection(queue)
+  const playCover = (id: string) => {
+    const entry = queue.find(track => track.id === id)
+    if (!entry || busy) return
+    const player = usePlayerStore.getState()
+    if (player.current?.source.bvid === entry.source.bvid) void player.toggle()
+    else void run(() => playLinkedVideo(entry, queue, name, matchedCovers.byPart))
+  }
   const folderChanged = (updated: import('../../domain/bilibili').LinkedFolder) => {
     client.setQueryData(linkedFolderKey(folderId), updated)
     void client.invalidateQueries({queryKey: accountQueryKey('playlists')})
   }
   return (
     <section className="library-view linked-folder">
-      <header>
+      <header className="cover-flow-heading">
         <div>
           <span className="eyebrow">BILIBILI</span>
           <div className="linked-folder-title">
@@ -116,6 +129,7 @@ export function LinkedFolderView({playlist, onUnlink}: {readonly playlist: Playl
           </div>
           <p>{folder.data?.videos.length ?? playlist.trackCount} 个视频 · 关联 B 站收藏夹</p>
         </div>
+        {Boolean(visibleFolder?.videos.length) && <CoverFlowToggle enabled={showCoverFlow} disabled={selection.selecting} onToggle={() => setCoverFlow(value => !value)} />}
       </header>
       <div className="linked-folder-tools playlist-sticky-toolbar">
         <LinkedSelectionActions
@@ -146,7 +160,7 @@ export function LinkedFolderView({playlist, onUnlink}: {readonly playlist: Playl
                   <PlaylistMenu playlist={playlist} onRefresh={refresh} onRemoved={onUnlink} />
                 </div>
                 <div className="library-toolbar-icons">
-                  <LocateCurrentButton playingIndex={playingIndex} onLocate={locateCurrent} />
+                  <LocateCurrentButton playingIndex={playingIndex} onLocate={() => (showCoverFlow ? setCoverId(currentId) : locateCurrent())} />
                   <ListSort entity={sortEntity} />
                   <ListSearch query={filter} onChange={setFilter} count={visibleVideos.length} label="搜索歌单中的视频" />
                 </div>
@@ -214,32 +228,70 @@ export function LinkedFolderView({playlist, onUnlink}: {readonly playlist: Playl
         </p>
       )}
       {refreshedAt && visibleFolder?.videos.length === 0 ? <p className="batch-message">这个收藏夹里还没有视频</p> : null}
-      <div className="result-list" ref={list} data-track-selecting={selection.selected.length > 0 || undefined}>
-        {rendered.rows.map((video, index) => (
-          <LinkedVideoRow
-            key={video.bvid}
-            folderId={folderId}
-            video={video}
-            entry={queue[index]}
-            partOverrides={matchedCovers.byPart}
-            queue={queue}
-            title={name}
-            current={currentBvid === video.bvid}
-            expanded={expanded === video.bvid}
-            selecting={selection.selecting}
-            checked={selection.ids.has(queue[index].id)}
-            onSelect={() => selection.toggle(queue[index].id)}
-            onOpen={() => setExpanded(value => (value === video.bvid ? undefined : video.bvid))}
-            onRemove={() => {
-              setError('')
-              setConfirm(video)
-            }}
-          />
-        ))}
-        {rendered.more && <div ref={rendered.tail} className="list-render-tail" aria-hidden="true" />}
-      </div>
+      {showCoverFlow && queue.length > 0 && (
+        <CoverFlow
+          items={queue.map((entry, index) => {
+            const video = visibleVideos[index]
+            const expired = favoriteVideoExpired(video)
+            return {id: entry.id, title: entry.title || video.bvid, coverUrl: entry.coverUrl || video.cover, subtitle: linkedVideoByline(video, entry.artist, expired), unavailable: offline.offline ? offlineUnavailable(entry, offline) : expired}
+          })}
+          selectedId={coverId ?? currentId}
+          playingId={playbackActive ? currentId : undefined}
+          onSelect={setCoverId}
+          onActivate={playCover}
+          action={item => {
+            const current = item.id === currentId
+            const playing = current && playbackActive
+            return {label: playing ? '暂停' : '播放', icon: playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />, disabled: busy || (item.unavailable && !playing), playbackToggle: current}
+          }}
+          label="收藏夹视频封面"
+        />
+      )}
+      {!showCoverFlow && (
+        <div className="result-list" ref={list} data-track-selecting={selection.selected.length > 0 || undefined}>
+          {rendered.rows.map((video, index) => (
+            <LinkedVideoRow
+              key={video.bvid}
+              folderId={folderId}
+              video={video}
+              entry={queue[index]}
+              partOverrides={matchedCovers.byPart}
+              queue={queue}
+              title={name}
+              current={currentBvid === video.bvid}
+              expanded={expanded === video.bvid}
+              selecting={selection.selecting}
+              checked={selection.ids.has(queue[index].id)}
+              onSelect={() => selection.toggle(queue[index].id)}
+              onOpen={() => setExpanded(value => (value === video.bvid ? undefined : video.bvid))}
+              onRemove={() => {
+                setError('')
+                setConfirm(video)
+              }}
+            />
+          ))}
+          {rendered.more && <div ref={rendered.tail} className="list-render-tail" aria-hidden="true" />}
+        </div>
+      )}
     </section>
   )
+}
+
+async function playLinkedVideo(entry: Track, queue: Track[], title: string, partOverrides: ReadonlyMap<string, LinkedTrackOverrides>) {
+  const source = {kind: 'season' as const, title, origin: 'linked-favorite' as const}
+  if (useOfflinePlayback.getState().offline) {
+    await usePlayerStore.getState().playFromList(queue, entry.id, source)
+    return
+  }
+  const epoch = accountEpoch()
+  const intent = playbackIntent()
+  const detail = await getVideoParts(entry.source.bvid)
+  if (accountEpoch() !== epoch || playbackIntent() !== intent) return
+  const tracks = detail.parts.map(part => {
+    const track = toTrack(detail, part)
+    return applyLinkedTrackOverrides(track, partOverrides.get(track.id))
+  })
+  if (tracks[0]) await usePlayerStore.getState().playFromList(seasonPlaybackQueue(queue, tracks[0], tracks), tracks[0].id, source)
 }
 
 function LinkedVideoRow({
@@ -277,21 +329,10 @@ function LinkedVideoRow({
   const {ref, pages, access} = useVisibleVideoPages<HTMLElement>(video.bvid, !expired && !offline.offline, true)
   const unavailable = offline.offline ? offlineUnavailable(entry, offline) : expired
   const multiple = !offline.offline && (pages?.length ?? 0) > 1
-  const playVideo = async () => {
-    if (unavailable) return
-    if (offline.offline) {
-      await usePlayerStore.getState().playFromList(queue, entry.id, {kind: 'season', title, origin: 'linked-favorite'})
-      return
-    }
-    const detail = await getVideoParts(video.bvid)
-    const tracks = detail.parts.map(part => {
-      const track = toTrack(detail, part)
-      return applyLinkedTrackOverrides(track, partOverrides.get(track.id))
-    })
-    if (tracks[0]) await usePlayerStore.getState().playFromList(seasonPlaybackQueue(queue, tracks[0], tracks), tracks[0].id, {kind: 'season', title, origin: 'linked-favorite'})
-  }
   const [playError, setPlayError] = useState('')
-  const play = () => void playVideo().catch(error => setPlayError(commandErrorMessage(error)))
+  const play = () => {
+    if (!unavailable) void playLinkedVideo(entry, queue, title, partOverrides).catch(error => setPlayError(commandErrorMessage(error)))
+  }
   const rowTitle = entry.title || video.bvid
   const playing = current && !expanded
   const actions = {openParts: multiple ? onOpen : undefined, play, linkedVideo: {onRemove, multipart: multiple}, editLyrics: true}

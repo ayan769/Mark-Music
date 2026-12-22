@@ -1,8 +1,9 @@
-import {useRef} from 'react'
+import {useRef, useState} from 'react'
 import type {RecommendedPlaylist} from '../../domain/bilibili'
 import {trackSubtitle} from '../../domain/sourceTitle'
 import type {Track} from '../../domain/track'
 import {Artwork} from '../../shared/Artwork'
+import {CoverFlow, CoverFlowToggle} from '../../shared/CoverFlow'
 import {formatPlayCount} from '../../shared/count'
 import {ChevronRight, Download, Heart, ListMusic, Pause, Play, Search} from '../../shared/icons'
 import {ListSkeleton} from '../../shared/ListSkeleton'
@@ -90,7 +91,9 @@ export function HomePage({current, tracks, playing, offline, onPlay, onToggle, o
 }
 
 function HomeRecommendations({recommendations, recommendationsLoading, recommendationsFailed, onOpenRecommendation, offline, current, playing}: RecommendationProps & Pick<Props, 'current' | 'playing'> & {readonly offline: boolean}) {
-  const list = useRef<HTMLUListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const [coverFlow, setCoverFlow] = useState(true)
+  const [coverId, setCoverId] = useState<string>()
   const hasRecommendations = recommendations.length > 0
   useListReveal(list, recommendationsLoading, hasRecommendations)
   let notice: string | undefined
@@ -106,28 +109,45 @@ function HomeRecommendations({recommendations, recommendationsLoading, recommend
             {notice}
           </p>
         )}
-        <ul className="home-albums" ref={list}>
-          {recommendations.map(item => {
-            const selected = current?.source.bvid === item.bvid
-            const cardId = `home-playlist-${item.bvid}`
-            return (
-              <li key={item.bvid} className="home-album" data-current-row={selected ? current?.id : undefined}>
-                <button type="button" className="home-album-open" onClick={() => onOpenRecommendation(item)} aria-label={`打开歌单 ${item.title}`} aria-describedby={`${cardId}-duration ${cardId}-plays`} aria-current={selected ? 'true' : undefined}>
-                  <span className="home-album-image">
-                    <Artwork src={item.coverUrl} variant="thumbnail" />
-                    <span className="video-result-duration" id={`${cardId}-duration`}>
-                      {formatDuration(item.durationSeconds)}
-                    </span>
-                    {selected && playing && <PlayingMark />}
-                  </span>
-                  <strong title={item.title}>{item.title}</strong>
-                  {item.uploaderName && <small title={item.uploaderName}>{item.uploaderName}</small>}
-                  <small id={`${cardId}-plays`}>{formatPlayCount(item.playCount)} 次播放</small>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <div ref={list}>
+          {coverFlow ? (
+            <CoverFlow
+              items={recommendations.map(item => ({id: item.bvid, title: item.title, coverUrl: item.coverUrl, subtitle: [item.uploaderName, formatDuration(item.durationSeconds), `${formatPlayCount(item.playCount)} 次播放`].filter(Boolean).join(' · ')}))}
+              selectedId={coverId ?? current?.source.bvid}
+              playingId={playing ? current?.source.bvid : undefined}
+              onSelect={setCoverId}
+              onActivate={bvid => {
+                const item = recommendations.find(recommendation => recommendation.bvid === bvid)
+                if (item) onOpenRecommendation(item)
+              }}
+              action={() => ({label: '打开歌单', icon: <ListMusic size={16} aria-hidden="true" />})}
+              label="推荐歌单封面"
+            />
+          ) : (
+            <ul className="home-albums">
+              {recommendations.map(item => {
+                const selected = current?.source.bvid === item.bvid
+                const cardId = `home-playlist-${item.bvid}`
+                return (
+                  <li key={item.bvid} className="home-album" data-current-row={selected ? current?.id : undefined}>
+                    <button type="button" className="home-album-open" onClick={() => onOpenRecommendation(item)} aria-label={`打开歌单 ${item.title}`} aria-describedby={`${cardId}-duration ${cardId}-plays`} aria-current={selected ? 'true' : undefined}>
+                      <span className="home-album-image">
+                        <Artwork src={item.coverUrl} variant="thumbnail" />
+                        <span className="video-result-duration" id={`${cardId}-duration`}>
+                          {formatDuration(item.durationSeconds)}
+                        </span>
+                        {selected && playing && <PlayingMark />}
+                      </span>
+                      <strong title={item.title}>{item.title}</strong>
+                      {item.uploaderName && <small title={item.uploaderName}>{item.uploaderName}</small>}
+                      <small id={`${cardId}-plays`}>{formatPlayCount(item.playCount)} 次播放</small>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
       </>
     )
   } else if (recommendationsLoading) {
@@ -142,7 +162,10 @@ function HomeRecommendations({recommendations, recommendationsLoading, recommend
 
   return (
     <section className="home-recommendations" aria-labelledby="home-recommendations-title">
-      <h2 id="home-recommendations-title">推荐歌单</h2>
+      <div className="cover-flow-heading">
+        <h2 id="home-recommendations-title">推荐歌单</h2>
+        {hasRecommendations && <CoverFlowToggle enabled={coverFlow} onToggle={() => setCoverFlow(value => !value)} />}
+      </div>
       {content}
     </section>
   )

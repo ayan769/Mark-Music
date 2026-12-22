@@ -157,8 +157,9 @@
 .home-shortcuts > button > svg:first-child { color: var(--brand-accent); }
 .home-shortcuts > button > svg:last-child { color: var(--muted); }
 
-.home-recommendations > h2 {
-  margin: 0 0 10px;
+.home-recommendations > .cover-flow-heading { margin-bottom: 10px; }
+.home-recommendations > .cover-flow-heading > h2 {
+  margin: 0;
   color: var(--ink);
   font-size: var(--text-24);
   font-weight: 750;
@@ -237,6 +238,6 @@
   .home-feature .home-feature-action { min-height: 44px; padding: 7px 15px; }
   .home-shortcuts { margin-top: 11px; margin-bottom: 20px; }
   .home-shortcuts > button { flex: 1; min-width: 110px; min-height: 44px; }
-  .home-recommendations > h2 { font-size: var(--text-22); }
+  .home-recommendations > .cover-flow-heading > h2 { font-size: var(--text-22); }
   .home-albums, .home-recommendations > .list-skeleton { grid-auto-columns: minmax(128px, 44%); column-gap: 12px; }
 }
