@@ -288,6 +288,7 @@ export function App() {
   const basePageVisible = !selectedCollection
   const hubActive = basePageVisible && activeNav === defaultNav
   const downloadsActive = basePageVisible && activeNav === '下载'
+  const browseTitle = hubActive ? defaultNav : downloadsActive ? '下载' : undefined
   const creatorsActive = basePageVisible && activeNav === '关注'
   const settingsActive = basePageVisible && activeNav === '我的'
   const detailActive = Boolean(selectedCollection) || libraryDetail
@@ -909,7 +910,11 @@ export function App() {
                     <ArrowLeft size={18} />
                   </button>
                 )}
-                <strong>{selectedCollection ? (selectedCollection.bvid.startsWith('up:') ? 'UP 主详情' : '合集详情') : activePlaylist?.name || (activeCreatorFolder !== undefined ? '关注文件夹' : activeFolder !== undefined ? '收藏夹' : searchActive ? searchLabel : activeNav)}</strong>
+                {browseTitle ? (
+                  <h1 className="compact-browse-title">{browseTitle}</h1>
+                ) : (
+                  <strong>{selectedCollection ? (selectedCollection.bvid.startsWith('up:') ? 'UP 主详情' : '合集详情') : activePlaylist?.name || (activeCreatorFolder !== undefined ? '关注文件夹' : activeFolder !== undefined ? '收藏夹' : searchActive ? searchLabel : activeNav)}</strong>
+                )}
               </div>
               {exploreLandingActive ? (
                 <h1 className="explore-topbar-title">搜索</h1>
@@ -1023,10 +1028,11 @@ export function App() {
               </div>
             </div>
             <RetainedStagePage key={`hub:${pageAccount}`} active={hubActive} swipe>
+              <h1 className="browse-page-title">{defaultNav}</h1>
               {hub}
             </RetainedStagePage>
             <RetainedStagePage key={`downloads:${pageAccount}`} active={downloadsActive}>
-              {!isMobile && <h1 className="downloads-page-title">下载</h1>}
+              <h1 className="browse-page-title">下载</h1>
               <DownloadsView active={downloadsActive} />
             </RetainedStagePage>
             <RetainedStagePage key={`creators:${pageAccount}`} active={creatorsActive}>

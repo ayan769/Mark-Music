@@ -157,3 +157,56 @@
   .downloads-toolbar > .downloads-toolbar-icon { width:32px; }
   .download-directory-title { font-size:var(--text-15); }
 }
+
+/* The download list uses one surface with dividers between rows. */
+.downloads-view .download-list {
+  gap: 0;
+  margin-top: 12px;
+  padding-top: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--glass-surface-radius);
+  background: var(--panel);
+}
+.downloads-view .download-list > .download-row,
+.downloads-view .download-list > .download-directory {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.downloads-view .download-list > :is(.download-row, .download-directory) + :is(.download-row, .download-directory) {
+  border-top: 1px solid var(--line);
+}
+.downloads-view .download-list > :is(.download-row, .download-directory):first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.downloads-view .download-list > :is(.download-row, .download-directory):last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+.downloads-view .download-list > .download-directory:hover { background: var(--panel-raised); }
+.downloads-view .download-list > .download-row[data-download-selected],
+.downloads-view .download-list > .download-directory[aria-checked="true"] { background: var(--accent-tint); }
+
+.download-row > .download-track-art,
+.download-row > .download-state {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+.download-row > .download-track-art > img { object-fit: cover; }
+.download-row .download-copy > strong,
+.download-directory-copy > strong { font-size: var(--text-14); }
+.download-row .download-copy > small { font-size: var(--text-12); }
+
+.downloads-switch {
+  border-color: transparent;
+  background: var(--panel-raised);
+}
+.downloads-toolbar .downloads-switch > button { min-height: 38px; }
+.downloads-switch > button[aria-pressed="true"] {
+  --ui-button-surface: var(--panel);
+  --ui-button-ink: var(--brand-accent);
+  box-shadow: 0 1px 3px var(--glass-depth);
+}

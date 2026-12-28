@@ -450,9 +450,13 @@ export function DownloadsView({active = true}: {active?: boolean} = {}) {
                         }
                   }
                 >
-                  <span className={'download-state ' + item.status} aria-hidden="true">
-                    <DownloadStateIcon status={item.status} preparing={preparing} />
-                  </span>
+                  {completed && track?.coverUrl ? (
+                    <Artwork className="download-track-art" variant="thumbnail" src={track.coverUrl} />
+                  ) : (
+                    <span className={'download-state ' + item.status} aria-hidden="true">
+                      <DownloadStateIcon status={item.status} preparing={preparing} />
+                    </span>
+                  )}
                   <div className="download-copy">
                     <strong title={title}>{title}</strong>
                     <small title={retryable ? status : item.targetPath}>

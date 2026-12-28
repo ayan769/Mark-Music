@@ -715,3 +715,10 @@ html[data-layout="large"],html[data-layout="large"] body,html[data-layout="large
 .large-queue-tools { position:sticky;top:0;z-index:2;background:var(--panel); }
 .large-queue-tools > span { margin-right:auto; }
 .large-queue-tools > button { margin-left:8px; }
+
+/* Match the standard mini player while retaining large touch targets. */
+[data-layout="large"] .large-dock .large-play {
+  background: transparent;
+  color: var(--ink);
+}
+[data-layout="large"] .large-dock .large-play:hover { background: var(--panel-raised); }
