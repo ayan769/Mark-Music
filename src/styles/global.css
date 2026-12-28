@@ -31,6 +31,7 @@
   --text-28: calc(28px * var(--text-multiplier, 1) * var(--text-scale, 1));
   --text-30: calc(30px * var(--text-multiplier, 1) * var(--text-scale, 1));
   --text-32: calc(32px * var(--text-multiplier, 1) * var(--text-scale, 1));
+  --text-34: calc(34px * var(--text-multiplier, 1) * var(--text-scale, 1));
   --text-38: calc(38px * var(--text-multiplier, 1) * var(--text-scale, 1));
   --text-39: calc(39px * var(--text-multiplier, 1) * var(--text-scale, 1));
   --text-40: calc(40px * var(--text-multiplier, 1) * var(--text-scale, 1));
@@ -63,7 +64,7 @@
   /* Keep the custom-size editor and reset usable at extreme percentages. */
   --text-size-editor-limit: 1.125rem;
   --text-size-editor-limit-large: 1.5rem;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   color: var(--ink);
   background: var(--base);
   font-synthesis: none;

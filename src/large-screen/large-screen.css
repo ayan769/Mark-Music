@@ -716,6 +716,10 @@ html[data-layout="large"],html[data-layout="large"] body,html[data-layout="large
 .large-queue-tools > span { margin-right:auto; }
 .large-queue-tools > button { margin-left:8px; }
 
+.large-page-heading h1:lang(zh),
+.large-section-heading h2:lang(zh),
+.large-player-title h1:lang(zh) { letter-spacing: normal; }
+
 /* Match the standard mini player while retaining large touch targets. */
 [data-layout="large"] .large-dock .large-play {
   background: transparent;
