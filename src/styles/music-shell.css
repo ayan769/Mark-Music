@@ -355,14 +355,80 @@
   @media (forced-colors: active) {
     .app-shell .rail-nav > .rail-button.active::before { border: 1px solid Highlight; }
   }
+  :root[data-layout="mobile"] .app-shell .rail-nav { align-self: stretch; }
+  :root[data-layout="mobile"] .app-shell .rail-nav > .rail-button {
+    grid-template-rows: 24px auto;
+    row-gap: 4px;
+  }
+  :root[data-layout="mobile"] .app-shell .rail-nav > .rail-button > svg { width: 24px; height: 24px; }
+  :root[data-layout="mobile"] .app-shell .rail-nav .mobile-nav-label {
+    font-size: var(--text-12);
+    line-height: 1.25;
+  }
+
   :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] {
     --glass-dock-bottom: 1px;
-    grid-template-rows: minmax(44px, 1fr) 20px;
-    padding-top: 2px;
-    padding-bottom: 2px;
+    --mini-dock-control-size: 52px;
+    --mini-dock-control-count: 2;
+    --mini-dock-control-gap: 4px;
+    --mini-dock-controls-width: calc(var(--mini-dock-control-count) * var(--mini-dock-control-size) + (var(--mini-dock-control-count) - 1) * var(--mini-dock-control-gap));
+    --mini-dock-cover-size: 48px;
+    --mini-dock-progress-height: 26px;
+    grid-template-columns: minmax(0, 1fr) var(--mini-dock-controls-width);
+    grid-template-rows: minmax(0, 1fr) var(--mini-dock-progress-height);
+    padding-block: 4px;
+    row-gap: 2px;
   }
-  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-heart { height: 44px; }
-  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .progress input[type="range"] { height: 20px; min-height: 20px; }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-controls {
+    grid-template-columns: repeat(var(--mini-dock-control-count), var(--mini-dock-control-size));
+    column-gap: var(--mini-dock-control-gap);
+    width: var(--mini-dock-controls-width);
+    max-width: var(--mini-dock-controls-width);
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-controls > button:is(.play-toggle, .queue-control, :nth-child(2), :nth-child(4)) {
+    width: var(--mini-dock-control-size) !important;
+    height: var(--mini-dock-control-size) !important;
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-track .dock-cover {
+    flex: 0 0 var(--mini-dock-cover-size);
+    width: var(--mini-dock-cover-size);
+    height: var(--mini-dock-cover-size);
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-track .dock-cover img {
+    width: 100%;
+    height: 100%;
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-heart {
+    flex: 0 0 44px;
+    width: 44px;
+    height: var(--mini-dock-control-size);
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-heart > svg,
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-controls .theme-control-icon > svg {
+    width: 24px;
+    height: 24px;
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .play-toggle .theme-control-icon > svg {
+    width: 28px;
+    height: 28px;
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .progress input[type="range"] {
+    height: var(--mini-dock-progress-height);
+    min-height: var(--mini-dock-progress-height);
+  }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .progress small { font-size: var(--text-12); }
+}
+
+@media (min-width: 640px) and (max-width: 960px) {
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] { --mini-dock-control-count: 4; }
+}
+
+@media (max-width: 960px) and (max-height: 700px) {
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] {
+    --mini-dock-control-size: 48px;
+    --mini-dock-cover-size: 44px;
+    --mini-dock-progress-height: 24px;
+  }
 }
 
 @media (max-width: 639px) {
@@ -374,12 +440,18 @@
     --glass-dock-edge: -1px;
     --glass-dock-bottom: -1px;
     margin: 2px 9px 4px;
-    padding-top: 0;
-    padding-bottom: 0;
     border: 1px solid transparent;
     border-radius: var(--glass-dock-radius);
   }
   :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-track { padding-top: 2px; padding-bottom: 2px; }
+}
+
+@media (max-width: 360px) {
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-track-group { gap: 4px; }
+  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-track {
+    gap: 6px;
+    padding-inline-end: 2px;
+  }
 }
 
 /* Large page titles share the same leading edge as their controls. */
