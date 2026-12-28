@@ -10,12 +10,13 @@ export function ListBackToTop() {
     if (!host) return
     const update = () => {
       const rect = host.getBoundingClientRect()
-      if (host.scrollTop < host.clientHeight || !rect.width || !rect.height) {
+      const reserved = Number.parseFloat(window.getComputedStyle(host).scrollPaddingBottom) || 0
+      if (host.scrollTop < Math.max(0, host.clientHeight - reserved) || !rect.width || !rect.height) {
         setPosition(previous => (previous ? undefined : previous))
         return
       }
       const right = Math.max(12, window.innerWidth - rect.right + 16)
-      const bottom = Math.max(12, window.innerHeight - rect.bottom + 16)
+      const bottom = Math.max(12, window.innerHeight - rect.bottom + reserved + 16)
       setPosition(previous => (previous?.right === right && previous.bottom === bottom ? previous : {right, bottom}))
     }
     host.addEventListener('scroll', update, {passive: true})

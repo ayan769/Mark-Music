@@ -6,10 +6,12 @@ function scrollToCurrentRow(host: HTMLElement | null, rowId: string, manual = fa
   if (!row || !scroller?.clientHeight || !row.getClientRects().length) return false
   const viewport = scroller.getBoundingClientRect()
   const bounds = row.getBoundingClientRect()
+  const reserved = Number.parseFloat(window.getComputedStyle(scroller).scrollPaddingBottom) || 0
+  const bottom = Math.max(viewport.top, viewport.bottom - reserved)
   const toolbar = row.closest('.library-view')?.querySelector('.playlist-sticky-toolbar') ?? scroller.querySelector('.large-queue-tools, .large-playlist-heading')
-  const top = Math.min(viewport.bottom, Math.max(viewport.top, toolbar?.getBoundingClientRect().bottom ?? viewport.top))
-  if (manual || bounds.top < top + 8 || bounds.bottom > viewport.bottom - 8) {
-    const offset = bounds.top - top - (viewport.bottom - top - row.offsetHeight) / 2
+  const top = Math.min(bottom, Math.max(viewport.top, toolbar?.getBoundingClientRect().bottom ?? viewport.top))
+  if (manual || bounds.top < top + 8 || bounds.bottom > bottom - 8) {
+    const offset = bounds.top - top - (bottom - top - row.offsetHeight) / 2
     if (manual && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       scroller.scrollTo({top: scroller.scrollTop + offset, behavior: 'smooth'})
       row.classList.remove('located-current-row')

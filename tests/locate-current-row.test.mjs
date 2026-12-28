@@ -13,9 +13,10 @@ const {LocateCurrentButton} = await loadComponent('src/shared/LocateCurrentButto
 test('manual location centers and highlights the same row after scrolling away again', t => {
   const frames = new Map()
   let frame = 0
+  let scrollPaddingBottom = 'auto'
   const globals = {
     CSS: {escape: value => value},
-    window: {matchMedia: () => ({matches: false})},
+    window: {matchMedia: () => ({matches: false}), getComputedStyle: () => ({scrollPaddingBottom})},
     requestAnimationFrame: callback => {
       frames.set(++frame, callback)
       return frame
@@ -66,6 +67,11 @@ test('manual location centers and highlights the same row after scrolling away a
     Array(2).fill({top: 450, behavior: 'smooth'})
   )
   assert.equal(row.classList.add.mock.callCount(), 2)
+  scrollPaddingBottom = '64px'
+  scroller.scrollTop = 0
+  locate()
+  flush()
+  assert.equal(scroller.scrollTop, 482)
   hooks.unmount()
 })
 

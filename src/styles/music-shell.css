@@ -27,6 +27,19 @@
   background: var(--panel);
 }
 
+:root .app-shell:not(.lyrics-immersive) {
+  --browse-footer-inset: 8px;
+  --browse-footer-height: var(--tablet-dock-height, var(--desktop-dock-height, 80px));
+  --browse-scroll-end-gap: 32px;
+}
+
+/* Keep the page behind the glass, with room to scroll its last row above the controls. */
+:root .app-shell:not(.lyrics-immersive) > .content-stage { grid-row-end: -1; }
+:root .app-shell:not(.lyrics-immersive) > .content-stage :is(.stage-scroll:not(.library-stage-pager), .library-stage-pager .swipe-pane-content) {
+  padding-bottom: calc(var(--browse-scroll-end-gap) + var(--browse-footer-height));
+  scroll-padding-bottom: var(--browse-footer-height);
+}
+
 .app-shell .stage-route-frame { --browse-header-height: 63px; }
 .app-shell .topbar {
   border-bottom: 1px solid var(--line);
@@ -258,10 +271,11 @@
     box-shadow: var(--glass-rim);
   }
   .app-shell:not(.lyrics-immersive) > .library-panel {
-    grid-area: 2 / 1;
+    grid-area: 2 / 1 / -1 / 2;
     min-height: 0;
     margin: 0;
-    padding: 12px 14px 10px;
+    padding: 12px 14px calc(10px + var(--browse-footer-height));
+    scroll-padding-bottom: var(--browse-footer-height);
     border-top: 1px solid var(--line);
   }
   .app-shell:not(.lyrics-immersive) > .content-stage, .app-shell:not(.lyrics-immersive) > .floating-list-actions { grid-area: 1 / 2 / 3 / 3; }
@@ -278,6 +292,18 @@
 }
 
 @media (max-width: 960px) {
+  :root .app-shell:not(.lyrics-immersive) { --browse-scroll-end-gap: 24px; }
+  :root[data-platform="desktop"] .app-shell:not(.lyrics-immersive) {
+    --desktop-nav-height: calc(60px + var(--safe-area-bottom) + var(--browse-footer-inset));
+    --browse-footer-height: calc(var(--desktop-dock-height) + var(--desktop-nav-height));
+  }
+  :root[data-layout="mobile"] .app-shell:not(.lyrics-immersive) {
+    --browse-footer-height: calc(var(--mobile-footer-reserve) + var(--browse-footer-inset));
+    grid-template-rows: minmax(0, 1fr) var(--mobile-player-height) calc(var(--mobile-navigation-height) + var(--safe-area-bottom) + var(--browse-footer-inset));
+  }
+  :root[data-layout="mobile"] .app-shell:not(.lyrics-immersive) > .playback-error {
+    bottom: calc(var(--browse-footer-height) + 12px);
+  }
   :root[data-platform="desktop"] .app-shell { --desktop-dock-height: 104px; }
   :root[data-platform="desktop"] .app-shell .player-dock {
     --dock-art-width: 62px;
@@ -288,6 +314,18 @@
   }
 
   :root .app-shell > .rail { background: var(--base); border-top-color: transparent; }
+  :root .app-shell:not(.lyrics-immersive) > .rail {
+    background: transparent;
+    border: 0;
+    padding-bottom: calc(var(--safe-area-bottom) + var(--browse-footer-inset));
+    pointer-events: none;
+  }
+  :root .app-shell:not(.lyrics-immersive) > .rail > .rail-nav {
+    background: var(--glass-sheen), var(--glass-frost-fill, var(--player-surface));
+    -webkit-backdrop-filter: var(--glass-frost, none);
+    backdrop-filter: var(--glass-frost, none);
+    pointer-events: auto;
+  }
   .app-shell .rail-nav {
     --tab-bar-radius: 24px;
     display: grid;
@@ -420,6 +458,7 @@
 }
 
 @media (min-width: 640px) and (max-width: 960px) {
+  :root[data-layout="mobile"] .app-shell:not(.lyrics-immersive) { --browse-scroll-end-gap: 28px; }
   :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] { --mini-dock-control-count: 4; }
 }
 
@@ -434,6 +473,7 @@
 @media (max-width: 639px) {
   :root[data-platform="desktop"] .app-shell .player-dock { --dock-art-width: 48px; --dock-art-height: 44px; }
   .app-shell > .rail { padding-right: 5px; padding-left: 5px; }
+  :root[data-layout="mobile"] .app-shell:not(.lyrics-immersive) > .rail { padding-inline: 9px; }
   .app-shell .topbar:not(.searching):not(.scoped-content-search) { border-bottom-color: transparent; }
   :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] {
     --glass-dock-top: -1px;
