@@ -23,7 +23,7 @@ import {getSeason, seasonTracks} from '../../services/mediaSources'
 import {adoptSeasonQueue, playbackIntent, seasonPlaybackQueue, usePlayerStore} from '../player/playerStore'
 import {commandErrorMessage, getVideoParts, inDesktopShell, saveLibraryTrack, searchBilibili, toggleStoredFavorite} from '../../services/desktopApi'
 import type {BiliSearchItem, BiliVideoAccess, BiliVideoParts} from '../../domain/bilibili'
-import {retryOnceUnlessBiliPaused} from '../../services/biliRequestStatus'
+import {biliRequestPause, retryOnceUnlessBiliPaused} from '../../services/biliRequestStatus'
 import {useVisibleVideoPages} from '../../shared/useVisibleVideoPages'
 import {LoadMore} from '../../shared/LoadMore'
 import {Artwork} from '../../shared/Artwork'
@@ -41,6 +41,24 @@ function readColumnPreference() {
   } catch {
     return false
   }
+}
+
+function useSearchRetryWait(retryAt: number | undefined) {
+  const [expiredRetryAt, setExpiredRetryAt] = useState<number>()
+  useEffect(() => {
+    if (retryAt === undefined) return
+    let timer: number
+    const schedule = () => {
+      const delay = Math.min(Math.max(0, retryAt - Date.now()), 2_147_483_647)
+      timer = window.setTimeout(() => {
+        if (Date.now() < retryAt) schedule()
+        else setExpiredRetryAt(retryAt)
+      }, delay)
+    }
+    schedule()
+    return () => window.clearTimeout(timer)
+  }, [retryAt])
+  return retryAt !== undefined && retryAt !== expiredRetryAt
 }
 
 type VideoResultsProps = {
@@ -100,6 +118,7 @@ function VideoResultsView({query, active = true, onCollectionOpen}: VideoResults
     refetchOnMount: false,
     retry: retryOnceUnlessBiliPaused
   })
+  const waitingForRetry = useSearchRetryWait(biliRequestPause(result.error)?.retryAt)
   const searchData = useListDataDuringNavigation(result.data, listKey)
   const loadingResults = result.isLoading || Boolean(result.data && !searchData)
   const items = [...new Map(searchData?.pages.flatMap(page => page.items).map(item => [item.bvid, item]) || []).values()]
@@ -252,8 +271,7 @@ function VideoResultsView({query, active = true, onCollectionOpen}: VideoResults
       </section>
     )
   const errorMessage = commandErrorMessage(result.error)
-  const retryResults = () => void (result.isFetchNextPageError ? result.fetchNextPage() : result.refetch())
-  const loadMore = result.hasNextPage && !rendered.more && <LoadMore busy={result.isFetchingNextPage} automatic={active && searchData === result.data && !result.isFetchNextPageError} onLoad={() => void result.fetchNextPage({cancelRefetch: false})} label={result.isFetchNextPageError ? '重试加载' : '加载更多结果'} />
+  const loadMore = result.hasNextPage && !rendered.more && <LoadMore busy={result.isFetchingNextPage} disabled={waitingForRetry} automatic={active && searchData === result.data && !result.isFetchNextPageError} onLoad={() => void result.fetchNextPage({cancelRefetch: false})} label={result.isFetchNextPageError ? '重试加载' : '加载更多结果'} />
   if (result.isError && !items.length)
     return (
       <EmptyState
@@ -261,7 +279,7 @@ function VideoResultsView({query, active = true, onCollectionOpen}: VideoResults
         title="搜索暂时不可用"
         detail={errorMessage}
         action={
-          <button onClick={retryResults}>
+          <button type="button" className="ui-btn ui-btn-secondary" disabled={waitingForRetry || result.isFetching} onClick={() => void result.refetch({cancelRefetch: false})}>
             <RefreshCw size={15} />
             重新尝试
           </button>
@@ -510,7 +528,7 @@ function EmptyState({icon: Icon, title, detail, spinning, action}: {readonly ico
         <Icon className={spinning ? 'spin' : ''} />
       </span>
       <h2>{title}</h2>
-      {detail && <p>{detail}</p>}
+      {detail && <p role="status">{detail}</p>}
       {action}
     </div>
   )

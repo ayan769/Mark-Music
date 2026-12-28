@@ -25,7 +25,7 @@ export function biliPauseMessage({reason, retryAt}: BiliPause, now = Date.now())
   if (reason === 'authRequired') return '请重新登录 B 站'
   if (!retryAt || retryAt <= now) return 'B 站暂时限制了请求，可重试'
   const date = new Date(retryAt)
-  const time = date.toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'})
+  const time = date.toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit', second: '2-digit'})
   const day = date.toDateString() === new Date(now).toDateString() ? '' : date.toLocaleDateString('zh-CN') + ' '
   return `B 站暂时限制了请求 · ${day}${time} 后可重试`
 }

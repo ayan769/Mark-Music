@@ -1,9 +1,10 @@
 import {useEffect, useRef} from 'react'
 
-export function LoadMore({onLoad, busy, label, automatic = true, presentation = 'button'}: {readonly onLoad: () => void; readonly busy: boolean; readonly label: string; readonly automatic?: boolean; readonly presentation?: 'button' | 'status'}) {
+export function LoadMore({onLoad, busy, disabled = false, label, automatic = true, presentation = 'button'}: {readonly onLoad: () => void; readonly busy: boolean; readonly disabled?: boolean; readonly label: string; readonly automatic?: boolean; readonly presentation?: 'button' | 'status'}) {
   const ref = useRef<HTMLElement | null>(null)
-  const state = useRef({onLoad, busy, automatic})
-  state.current = {onLoad, busy, automatic}
+  const blocked = busy || disabled
+  const state = useRef({onLoad, blocked, automatic})
+  state.current = {onLoad, blocked, automatic}
 
   useEffect(() => {
     if (!ref.current) return
@@ -15,7 +16,7 @@ export function LoadMore({onLoad, busy, label, automatic = true, presentation = 
           return
         }
         const current = state.current
-        if (triggered || !current.automatic || current.busy) return
+        if (triggered || !current.automatic || current.blocked) return
         triggered = true
         current.onLoad()
       },
@@ -23,7 +24,7 @@ export function LoadMore({onLoad, busy, label, automatic = true, presentation = 
     )
     observer.observe(ref.current)
     return () => observer.disconnect()
-  }, [busy, automatic, presentation])
+  }, [blocked, automatic, presentation])
 
   if (presentation === 'status')
     return (
@@ -43,7 +44,7 @@ export function LoadMore({onLoad, busy, label, automatic = true, presentation = 
         ref.current = node
       }}
       className="load-more"
-      disabled={busy}
+      disabled={blocked}
       onClick={onLoad}
     >
       {busy ? '加载中…' : label}
