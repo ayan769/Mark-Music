@@ -1,0 +1,83 @@
+:root {
+  --lite-nav-press: scale(.97);
+  --lite-cover-highlight: scale(1.035);
+  --lite-cover-press: scale(.98);
+}
+
+@keyframes lite-nav-select {
+  from { transform: translateY(2px) scale(.94); }
+  to { transform: translateY(0) scale(1); }
+}
+
+@keyframes lite-download-search-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.app-shell .rail-nav > .rail-button,
+[data-layout="large"] .large-nav-items > button {
+  transition: background-color 170ms ease, color 150ms ease, box-shadow 170ms ease, transform 150ms cubic-bezier(.22,1,.36,1);
+}
+
+.rail-nav > .rail-button[aria-current="page"] > svg,
+.large-nav-items > button[aria-current="page"] > svg {
+  animation: lite-nav-select 190ms cubic-bezier(.22,1,.36,1);
+}
+
+[data-layout="large"] .large-nav-items > button:active {
+  transform: var(--lite-nav-press);
+}
+
+.listening-library .library-entry > .playlist-card > .playlist-card-cover > .artwork,
+.large-grid .large-playlist-card > .large-card-art {
+  transition: transform 190ms cubic-bezier(.22,1,.36,1);
+}
+
+.listening-library .library-entry > .playlist-card:not([aria-disabled="true"]):focus-visible > .playlist-card-cover > .artwork {
+  transform: var(--lite-cover-highlight);
+}
+
+.large-grid .large-playlist-card:not([aria-disabled="true"]):active > .large-card-art {
+  transform: var(--lite-cover-press);
+}
+
+.downloads-view .downloads-toolbar > button,
+.downloads-view .downloads-switch > button,
+[data-layout="large"] .download-heading .download-selection-controls > button {
+  transition: background-color 160ms ease, color 160ms ease, opacity 140ms ease, transform 150ms cubic-bezier(.22,1,.36,1);
+}
+
+.downloads-toolbar > .downloads-search {
+  animation: lite-download-search-in 170ms cubic-bezier(.22,1,.36,1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .listening-library .library-entry > .playlist-card:not([aria-disabled="true"]):hover > .playlist-card-cover > .artwork {
+    transform: var(--lite-cover-highlight);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lite-nav-press: none;
+    --lite-cover-highlight: none;
+    --lite-cover-press: none;
+  }
+
+  .app-shell .rail-nav > .rail-button,
+  .listening-library .library-entry > .playlist-card > .playlist-card-cover > .artwork,
+  .downloads-view .downloads-toolbar > button,
+  .downloads-view .downloads-switch > button,
+  :root[data-layout="desktop"] .listening-library .library-gallery-item > .playlist-card .playlist-card-cover {
+    transition: none;
+  }
+
+  .rail-nav > .rail-button[aria-current="page"] > svg,
+  .downloads-toolbar > .downloads-search {
+    animation: none;
+  }
+
+  :root[data-layout="desktop"] .listening-library .library-gallery-item > .playlist-card:hover .playlist-card-cover {
+    transform: none;
+  }
+}

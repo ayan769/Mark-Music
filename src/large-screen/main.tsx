@@ -37,6 +37,7 @@ import './library-import.css'
 import '../features/search/explore.css'
 import '../features/chapters/chapters.css'
 import '../features/settings/diagnostics.css'
+import '../styles/lite-motion.css'
 
 document.documentElement.dataset.layout = 'large'
 document.documentElement.style.setProperty('--large-scale', String([0.9, 1, 1.15].includes(Number(localStorage.getItem('large-ui-size'))) ? Number(localStorage.getItem('large-ui-size')) : 1))
