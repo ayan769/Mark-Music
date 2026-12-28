@@ -44,7 +44,6 @@
 .mobile-lyrics-chooser .candidate-list button>span:nth-child(2) { font-size:var(--text-11); }
 .mobile-lyrics-chooser .chooser-status { font-size:var(--text-14);line-height:1.6;text-align:center; }
 .mobile-page .lyrics-warning { padding:0;font-size:var(--text-12); }
-.mobile-lyrics-chooser .mobile-lookup-fields>.mobile-page-primary { justify-self:end; }
 .mobile-manual-lyrics textarea { display:block;width:100%;min-height:55dvh;resize:vertical;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font-size:var(--text-16);line-height:1.7;outline:none; }
 .mobile-parts-summary { display:flex;align-items:center;gap:14px;margin-bottom:18px; }
 .mobile-parts-summary>.artwork { width:80px;height:45px;flex:0 0 80px;border-radius:10px;overflow:hidden; }

@@ -120,7 +120,7 @@ export function LyricsChooser(p: Props) {
           </span>
         </label>
       </div>
-      <button className={`lyrics-search-submit${isMobile ? ' mobile-page-primary' : ''}`} disabled={p.loading || p.saving || !p.title.trim()}>
+      <button type="submit" className="ui-btn ui-btn-primary lyrics-search-submit" disabled={p.loading || p.saving || !p.title.trim()}>
         {p.loading ? <LoaderCircle size={16} className="spin" /> : <Search size={16} />}
         <span>{p.loading ? '搜索中' : '搜索歌词'}</span>
       </button>
@@ -235,10 +235,7 @@ export function LyricsChooser(p: Props) {
     >
       <div className="lyric-chooser">
         <header>
-          <div>
-            <span className="eyebrow">LYRICS</span>
-            <h3>选择歌词版本</h3>
-          </div>
+          <h3>选择歌词版本</h3>
           <button onClick={p.onClose} aria-label="关闭">
             <X />
           </button>
