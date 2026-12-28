@@ -69,10 +69,8 @@ export function LargeTrackActions({
   queue = false,
   visibilityScope,
   replaceVideo,
-  linked,
-  onDeleteHistory
+  linked
 }: {
-  readonly onDeleteHistory?: () => void
   readonly replaceVideo?: () => void
   readonly visibilityScope?: string
   readonly playlistId?: string
@@ -170,7 +168,7 @@ export function LargeTrackActions({
             if (current()) onClose()
           }}
         >
-          从当前歌单移除「{track.displayTitle || track.title}」？歌曲仍会保留在其他歌单和音乐库中。
+          从当前歌单移除「{track.displayTitle || track.title}」？歌曲仍会保留在其他歌单中。
         </ConfirmRemovalDialog>
       )}
       <div className="large-action-list">
@@ -269,12 +267,6 @@ export function LargeTrackActions({
               <button className="action-danger" disabled={busy} onClick={() => setRemoving(true)}>
                 <Trash2 />
                 从当前歌单移除
-              </button>
-            )}
-            {onDeleteHistory && (
-              <button className="action-danger" disabled={busy} onClick={onDeleteHistory}>
-                <Trash2 />
-                删除播放记录
               </button>
             )}
             {queue && (

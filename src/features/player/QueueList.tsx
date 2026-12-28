@@ -99,7 +99,7 @@ function QueueListRows({open, sorting, memory, locateHost}: Omit<QueueListProps,
           <QueueTrack key={item.key} track={item.tracks[0]} active={active} observe={open} group={structured} label={partsOnly ? `P${item.tracks[0].source.page}` : String(index + 1)} groupIndex={index} groupCount={groups.length} startDrag={startDrag} />
         )
       })}
-      {!queue.length && <p className="queue-empty">队列为空，可以从音乐库或搜索结果添加歌曲。</p>}
+      {!queue.length && <p className="queue-empty">队列为空，可以从收藏库或搜索结果添加歌曲。</p>}
     </div>
   )
 }

@@ -238,7 +238,7 @@ export function DownloadsView({active = true}: {active?: boolean} = {}) {
   if (pausedId) batchStatus = '下载已暂停'
   const emptyTitle = group ? '此目录暂无下载' : '还没有下载'
   return (
-    <section className="downloads-view library-tab-content">
+    <section className="downloads-view" aria-label="下载">
       <div className="downloads-toolbar" role="group" aria-label="下载工具栏">
         {removal.selecting ? (
           <>
@@ -524,7 +524,7 @@ export function DownloadsView({active = true}: {active?: boolean} = {}) {
         <div className="download-empty">
           <Download />
           <h3>{keyword ? '没有匹配的下载' : emptyTitle}</h3>
-          {!keyword && !group && <p>在音乐库中点击歌曲右侧的下载按钮。</p>}
+          {!keyword && !group && <p>你可以在歌曲的更多菜单中下载音乐。</p>}
         </div>
       )}
       {diagnostics && <DiagnosticsViewer initialArea="download" onClose={() => setDiagnostics(false)} />}

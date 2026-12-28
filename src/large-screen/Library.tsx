@@ -76,7 +76,7 @@ import type {ImportedEntry, ImportedEntriesSnapshot} from '../domain/importedEnt
 
 export type LibraryTab = 'playlists' | 'collections' | 'creators'
 export type Route =
-  | {kind: 'home' | 'library' | 'history' | 'search' | 'offline' | 'settings'}
+  | {kind: 'library' | 'search' | 'offline' | 'settings'}
   | {kind: 'player'; previewFrom?: Playlist}
   | {kind: 'playlist'; playlist: Playlist}
   | {kind: 'folder'; id: string; title: string; scope: LibraryTab}
@@ -265,7 +265,7 @@ export function LargeLibrary({tab, setTab, navigate, folder, filterState}: {read
       )}
       {!folder && (
         <div className="large-library-heading">
-          <div className="large-tabs" role="tablist" aria-label="音乐库分类">
+          <div className="large-tabs" role="tablist" aria-label="收藏库分类">
             {(['playlists', 'collections', 'creators'] as const).map((t, i) => (
               <button
                 role="tab"
@@ -282,14 +282,10 @@ export function LargeLibrary({tab, setTab, navigate, folder, filterState}: {read
               </button>
             ))}
           </div>
-          <button type="button" data-focus="library-history" onClick={() => navigate({kind: 'history'})}>
-            <History aria-hidden="true" />
-            播放历史
-          </button>
         </div>
       )}
       <div className="large-library-tools">
-        <ListFilter value={filter} onChange={setFilter} label={scope === 'creators' ? '查找关注的 UP 主' : '查找音乐库'} />
+        <ListFilter value={filter} onChange={setFilter} label={scope === 'creators' ? '查找关注的 UP 主' : '查找收藏库'} />
         {!folder && <LargeLibraryImport key={scope} scope={scope} navigate={navigate} onViewCollections={() => setFilter('')} onImported={setImportNotice} />}
       </div>
       {importNotice && (

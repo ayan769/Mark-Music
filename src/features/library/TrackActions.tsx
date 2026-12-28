@@ -288,7 +288,7 @@ export function TrackActionsHost() {
             if (current()) refresh()
           }}
         >
-          从当前歌单移除「{removal.track.displayTitle || removal.track.title}」？歌曲仍会保留在其他歌单和音乐库中。
+          从当前歌单移除「{removal.track.displayTitle || removal.track.title}」？歌曲仍会保留在其他歌单中。
         </ConfirmRemovalDialog>
       )}
       <DownloadDialogHost />

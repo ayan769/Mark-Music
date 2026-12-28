@@ -50,8 +50,8 @@
 .app-shell .history-buttons button { border-radius: 8px; }
 .app-shell .explore-topbar-title { color: var(--ink); font-weight: 690; }
 
-.app-shell .music-library .library-tabs button[aria-selected="true"] { color: var(--brand-accent); }
-.music-library-title { display: none; }
+.downloads-page-title { display: none; }
+.app-shell .downloads-view { padding-top: 0; }
 .app-shell .library-header h2,
 .app-shell .playlist-hub h2,
 .app-shell .settings-h2 {
@@ -196,7 +196,7 @@
 :root[data-platform="desktop"] .app-shell .player-dock input[type="range"]::-webkit-slider-thumb { width: 11px; height: 11px; margin-top: -3.25px; }
 
 @media (min-width: 961px) {
-  .music-library-title {
+  .downloads-page-title {
     display: block;
     margin: 8px 0 16px;
     color: var(--ink);
@@ -292,7 +292,6 @@
   .app-shell .rail-button { flex: 1 1 0; min-width: 0; max-width: 115px; color: var(--muted); }
   .app-shell .rail-button.active { color: var(--brand-accent); border-radius: 20px; background: var(--accent-tint); box-shadow: var(--glass-rim); }
   .app-shell .rail-button.active .mobile-nav-label { font-weight: 700; }
-  .app-shell .topbar[data-home] { border-color: transparent; background: transparent; }
   :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] {
     --glass-dock-bottom: 1px;
     grid-template-rows: minmax(44px, 1fr) 20px;

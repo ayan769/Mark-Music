@@ -9,32 +9,25 @@ import {accountQueryKey} from '../services/queryKeys'
 import {CopyPlaybackDiagnostics, PlaybackErrorText} from '../features/player/PlaybackError'
 import {LargeDownloadDialogHost} from './DownloadDialog'
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {useQuery, useQueryClient} from '@tanstack/react-query'
-import {ArrowLeft, Download, Heart, Home, Library, ListMusic, Music2, Play, Search, Settings, Trash2, UserRound} from '../shared/icons'
+import {useQueryClient} from '@tanstack/react-query'
+import {ArrowLeft, Download, ListMusic, Music2, Search, Settings, Trash2, UserRound} from '../shared/icons'
 import type {Track} from '../domain/track'
 import {Artwork} from '../shared/Artwork'
 import {captureBookmark, restoreView, type FocusBookmark} from './navigation'
 import {LargeKeyboardBar, dismissLargeKeyboard} from './keyboard'
-import {commandErrorMessage, listPlaylists, listRecentTracks, saveLibraryTrack, toggleStoredFavorite} from '../services/desktopApi'
+import {commandErrorMessage, saveLibraryTrack, toggleStoredFavorite} from '../services/desktopApi'
 import {accountEpoch} from '../services/accountScope'
-import {hydrateVisibleTracks} from '../app/libraryRefresh'
 import {startPlaybackOnLaunch, usePlayerStore} from '../features/player/playerStore'
 import {connectMediaSession} from '../features/player/mediaSession'
 import {controlMobileAudio} from '../features/player/mobileAudio'
 import {isAndroid} from '../services/platform'
 import {LargeSleep} from './Sleep'
-import {formatDuration} from '../shared/time'
-import {formatPlayCount} from '../shared/count'
-import {useListDataDuringNavigation, useListReveal} from '../shared/useListMotion'
-import {useOfflinePlayback} from '../features/player/offlinePlayback'
-import {useRecommendedPlaylists} from '../services/recommendedPlaylists'
 import {hydrateSourceTitles} from '../features/player/sourceTitles'
 import {installDirectionalFocus} from './focus'
-import {Card, Failure, LargeLibrary, LargePlaylist, LargeCollection, LargeCreator, LargeSearch, TrackRows, type Route, type LibraryTab} from './Library'
+import {LargeLibrary, LargePlaylist, LargeCollection, LargeCreator, LargeSearch, TrackRows, type Route, type LibraryTab} from './Library'
 import {LargeControls, LargePlayer} from './Player'
 import {LargeDialog} from './LargeDialog'
 import {LargeSettings} from './Settings'
-import {HistoryDeleteDialog} from '../features/library/HistoryDeleteDialog'
 import {LargeTrackActions, type LinkedTrackActions} from './TrackActions'
 import {LargeOffline} from './Offline'
 
@@ -43,7 +36,7 @@ export function LargeScreenApp() {
   useVisibilityRules()
   const [filters, setFilters] = useState<Record<string, string>>({}),
     [searchKind, setSearchKind] = useState<'video' | 'creator'>('video')
-  const [route, setRoute] = useState<Route>({kind: 'home'}),
+  const [route, setRoute] = useState<Route>({kind: 'library'}),
     [tab, setTab] = useState<LibraryTab>('playlists'),
     [query, setQuery] = useState('')
   const history = useRef<ReturnPoint[]>([]),
@@ -52,12 +45,11 @@ export function LargeScreenApp() {
     initialFocus = useRef(false)
   const pageMotion = useRef<'back' | 'player' | undefined>(undefined)
   const pageKey = route.kind === 'creator' || route.kind === 'collection' ? `${route.kind}:${route.item.bvid}` : route.kind === 'folder' ? `folder:${route.id}` : route.kind === 'playlist' ? `playlist:${route.playlist.id}` : route.kind
-  const pageDepth = ['creator', 'collection', 'folder', 'playlist', 'history', 'player'].includes(route.kind) ? 1 : 0
+  const pageDepth = ['creator', 'collection', 'folder', 'playlist', 'player'].includes(route.kind) ? 1 : 0
   usePageMotion(main, pageKey, pageDepth, false, pageMotion)
   const [queueOpen, setQueueOpen] = useState(false),
-    [menu, setMenu] = useState<{track: Track; playlistId?: string; queue?: boolean; recent?: boolean; visibilityScope?: string; replaceVideo?: () => void; linked?: LinkedTrackActions}>(),
+    [menu, setMenu] = useState<{track: Track; playlistId?: string; queue?: boolean; visibilityScope?: string; replaceVideo?: () => void; linked?: LinkedTrackActions}>(),
     [sleep, setSleep] = useState(false)
-  const [historyDelete, setHistoryDelete] = useState<Track[]>()
   const current = usePlayerStore(s => s.current),
     queue = usePlayerStore(s => s.queue)
   const playbackError = usePlayerStore(s => s.error)
@@ -84,13 +76,13 @@ export function LargeScreenApp() {
       return true
     }
     const previous = history.current.pop()
-    if (previous || route.kind !== 'home') pageMotion.current = 'back'
+    if (previous || route.kind !== 'library') pageMotion.current = 'back'
     if (previous) {
       restore.current = previous
       setRoute(previous.route)
-    } else if (route.kind !== 'home') {
+    } else if (route.kind !== 'library') {
       initialFocus.current = true
-      setRoute({kind: 'home'})
+      setRoute({kind: 'library'})
     } else return false
     return true
   }, [query, route.kind])
@@ -111,7 +103,7 @@ export function LargeScreenApp() {
   }, [])
   useEffect(() => {
     document.getElementById('app-bootstrap')?.remove()
-    document.querySelector<HTMLElement>('[data-focus="nav-home"]')?.focus()
+    document.querySelector<HTMLElement>('[data-focus="nav-library"]')?.focus()
     return installDirectionalFocus({
       onEdit: () => {
         if (isAndroid) void controlMobileAudio('keyboard', 1).catch(() => undefined)
@@ -133,25 +125,19 @@ export function LargeScreenApp() {
       setQuery('')
       setSearchKind('video')
       setMenu(undefined)
-      setHistoryDelete(undefined)
       setQueueOpen(false)
       setSleep(false)
       setActionError('')
-      setRoute({kind: 'home'})
+      setRoute({kind: 'library'})
     }
     const status = (event: Event) => setMessage(String((event as CustomEvent).detail || ''))
-    const recent = () => {
-      void client.invalidateQueries({queryKey: accountQueryKey('home-recent')})
-    }
     window.addEventListener('bilimusic-account-changing', changed)
     window.addEventListener('bilimusic-library-refresh-status', status)
-    window.addEventListener('bilimusic-recent-changed', recent)
     return () => {
       window.removeEventListener('bilimusic-account-changing', changed)
       window.removeEventListener('bilimusic-library-refresh-status', status)
-      window.removeEventListener('bilimusic-recent-changed', recent)
     }
-  }, [client])
+  }, [])
   useEffect(() => {
     if (!message) {
       return
@@ -225,12 +211,18 @@ export function LargeScreenApp() {
   const activePlaylist = route.kind === 'playlist' ? route.playlist : route.kind === 'player' ? route.previewFrom : undefined
   const filterKey = route.kind === 'folder' ? `folder:${route.id}` : activePlaylist ? `playlist:${activePlaylist.id}` : route.kind === 'collection' ? `collection:${route.item.bvid}` : `library:${tab}`
   const filterState: [string, (value: string) => void] = [filters[filterKey] || '', value => setFilters(previous => ({...previous, [filterKey]: value}))]
-  const active = ['playlist', 'folder', 'collection', 'creator', 'history'].includes(route.kind) ? 'library' : route.kind
+  const active = ['playlist', 'folder', 'collection', 'creator'].includes(route.kind) ? 'library' : route.kind
   return (
     <>
-      <div onSubmitCapture={dismissLargeKeyboard} className={`large-shell${route.kind === 'player' ? ' player-open' : route.kind === 'home' ? ' home-open' : ''}`}>
+      <div onSubmitCapture={dismissLargeKeyboard} className={`large-shell${route.kind === 'player' ? ' player-open' : ''}`}>
         <nav className="large-nav" aria-label="主导航">
-          <button className="large-brand" aria-label="Mark Music 主页" onClick={() => navigate({kind: 'home'})}>
+          <button
+            className="large-brand"
+            aria-label="Mark Music 收藏库"
+            onClick={() => {
+              if (route.kind !== 'library') navigate({kind: 'library'})
+            }}
+          >
             <span className="music-brand-icon">
               <Music2 size={20} strokeWidth={2.5} aria-hidden="true" />
             </span>
@@ -239,10 +231,9 @@ export function LargeScreenApp() {
           <div className="large-nav-items">
             {(
               [
-                {kind: 'home', title: '首页', Icon: Home},
-                {kind: 'library', title: '音乐库', Icon: Library},
+                {kind: 'library', title: '收藏库', Icon: ListMusic},
                 {kind: 'search', title: '搜索', Icon: Search},
-                {kind: 'offline', title: '离线', Icon: Download},
+                {kind: 'offline', title: '下载', Icon: Download},
                 {kind: 'settings', title: '设置', Icon: Settings}
               ] as const
             ).map(({kind, title, Icon}) => (
@@ -263,7 +254,7 @@ export function LargeScreenApp() {
         <main ref={main} className="large-main" aria-label="内容区">
           {route.kind !== 'player' && route.kind !== 'search' && (
             <div className="large-topbar">
-              <button className="large-icon" aria-label="返回上一页" disabled={route.kind === 'home' && !history.current.length} onClick={() => back()}>
+              <button className="large-icon" aria-label="返回上一页" disabled={route.kind === 'library' && !history.current.length} onClick={() => back()}>
                 <ArrowLeft />
               </button>
               <button className="large-sync" onClick={() => navigate({kind: 'settings'})}>
@@ -272,9 +263,7 @@ export function LargeScreenApp() {
               </button>
             </div>
           )}
-          {route.kind === 'home' && <LargeHome navigate={navigate} />}
           {route.kind === 'library' && <LargeLibrary filterState={filterState} tab={tab} setTab={setTab} navigate={navigate} />}
-          {route.kind === 'history' && <LargeHistory onMore={track => setMenu({track, recent: true})} />}
           {route.kind === 'folder' && <LargeLibrary filterState={filterState} key={route.id} tab={tab} setTab={setTab} navigate={navigate} folder={route} />}
           {activePlaylist && (
             <div hidden={route.kind === 'player'}>
@@ -330,31 +319,8 @@ export function LargeScreenApp() {
             replaceVideo={menu.replaceVideo}
             linked={menu.linked}
             queue={menu.queue}
-            onDeleteHistory={
-              menu.recent
-                ? () => {
-                    setMenu(undefined)
-                    setHistoryDelete([menu.track])
-                  }
-                : undefined
-            }
             onClose={() => setMenu(undefined)}
             onFavorite={favorite}
-          />
-        )}
-        {historyDelete && (
-          <HistoryDeleteDialog
-            tracks={historyDelete}
-            onClose={() => setHistoryDelete(undefined)}
-            onDeleted={() => {
-              setHistoryDelete(undefined)
-              setMessage('已删除播放记录')
-            }}
-            renderDialog={(body, close) => (
-              <LargeDialog title="删除播放记录" onClose={close}>
-                {body}
-              </LargeDialog>
-            )}
           />
         )}
         <LargeDownloadDialogHost />
@@ -391,149 +357,6 @@ export function LargeScreenApp() {
         )}
       </div>
     </>
-  )
-}
-function LargeHome({navigate}: {readonly navigate: (r: Route) => void}) {
-  const playlists = useQuery({queryKey: accountQueryKey('playlists'), queryFn: listPlaylists})
-  return (
-    <div className="large-home">
-      <div className="large-home-top">
-        <ResumeCard navigate={navigate} />
-        <div className="large-home-shortcuts">
-          <button
-            onClick={() => {
-              const liked = playlists.data?.find(p => p.isSystem)
-              if (liked) navigate({kind: 'playlist', playlist: liked})
-              else navigate({kind: 'library'})
-            }}
-          >
-            <Heart />
-            <span>
-              <strong>我喜欢</strong>
-            </span>
-          </button>
-          <button onClick={() => navigate({kind: 'offline'})}>
-            <Download />
-            <span>
-              <strong>离线音乐</strong>
-            </span>
-          </button>
-        </div>
-      </div>
-      {Boolean(playlists.data?.length) && (
-        <>
-          <div className="large-section-heading">
-            <h2>歌单</h2>
-            <button onClick={() => navigate({kind: 'library'})}>查看全部</button>
-          </div>
-          <div className="large-grid large-home-playlists">
-            {playlists.data?.slice(0, 4).map(p => (
-              <Card playlist key={p.id} id={`home-playlist-${p.id}`} title={p.name} subtitle={`${p.trackCount} 首`} linked={Boolean(p.biliFolderId)} cover={p.coverUrl} onClick={() => navigate({kind: 'playlist', playlist: p})} />
-            ))}
-          </div>
-        </>
-      )}
-      <LargeRecommendations navigate={navigate} />
-      <Failure error={playlists.error} retry={() => void playlists.refetch()} />
-    </div>
-  )
-}
-function LargeRecommendations({navigate}: {readonly navigate: (r: Route) => void}) {
-  const offline = useOfflinePlayback(state => state.offline)
-  const query = useRecommendedPlaylists(true, offline)
-  const items = useListDataDuringNavigation(query.data, 'large-home-recommendations')
-  const grid = useRef<HTMLDivElement>(null)
-  const loading = query.isLoading || Boolean(query.data && !items)
-  const hasItems = Boolean(items?.length)
-  useListReveal(grid, loading, hasItems)
-
-  let notice: string | undefined
-  if (offline) notice = hasItems ? '当前离线，显示已缓存的推荐。' : '联网后可查看推荐歌单。'
-  else if (query.isError) notice = hasItems ? '推荐歌单更新失败，显示上次的推荐。' : '推荐歌单暂时无法加载。'
-  else if (!loading && !hasItems) notice = '今天暂无推荐歌单。'
-  return (
-    <section aria-labelledby="large-recommendations-title">
-      <div className="large-section-heading">
-        <h2 id="large-recommendations-title">推荐歌单</h2>
-      </div>
-      {notice && (
-        <p className="large-muted" role="status">
-          {notice}
-        </p>
-      )}
-      {items?.length ? (
-        <div className="large-grid large-home-playlists" ref={grid}>
-          {items.map(item => (
-            <Card playlist key={item.bvid} id={`recommended-playlist-${item.bvid}`} title={item.title} subtitle={`${formatDuration(item.durationSeconds)} · ${formatPlayCount(item.playCount)} 次播放`} cover={item.coverUrl} onClick={() => navigate({kind: 'collection', item: {...item, folderId: ''}})} />
-          ))}
-        </div>
-      ) : (
-        !notice && (
-          <div className="large-grid large-home-playlists" role="status" aria-label="正在读取推荐歌单">
-            {[1, 2, 3, 4].map(index => (
-              <div className="large-card large-playlist-card large-recommendation-placeholder" aria-hidden="true" key={index}>
-                <span className="large-card-art" />
-                <span />
-                <span />
-              </div>
-            ))}
-          </div>
-        )
-      )}
-    </section>
-  )
-}
-function LargeHistory({onMore}: {readonly onMore: (track: Track) => void}) {
-  const recent = useQuery({queryKey: accountQueryKey('home-recent'), queryFn: listRecentTracks})
-  const client = useQueryClient()
-  useEffect(() => {
-    void hydrateVisibleTracks(recent.data, client).catch(() => undefined)
-  }, [recent.data, client])
-  return (
-    <>
-      <header className="large-page-heading">
-        <h1>最近播放</h1>
-      </header>
-      <Failure error={recent.error} retry={() => void recent.refetch()} />
-      {recent.data?.length ? (
-        <TrackRows tracks={recent.data} onMore={onMore} />
-      ) : (
-        !recent.isError && (
-          <p className="large-muted" role="status">
-            {recent.isPending ? '正在读取播放历史…' : '暂无播放记录。'}
-          </p>
-        )
-      )}
-    </>
-  )
-}
-function ResumeCard({navigate}: {readonly navigate: (r: Route) => void}) {
-  const current = usePlayerStore(s => s.current),
-    progress = usePlayerStore(s => s.progressSeconds),
-    status = usePlayerStore(s => s.status)
-  return (
-    <section className="large-resume large-surface">
-      <Artwork adaptAspect src={current?.coverUrl} />
-      <div>
-        {current && <small>上次听到 {formatDuration(progress)}</small>}
-        <h2>{current?.displayTitle || current?.title || '找到下一首喜欢的歌'}</h2>
-        <p>{current?.artist || current?.source.uploaderName || '搜索 B 站歌曲、歌手或视频。'}</p>
-      </div>
-      <button
-        className="large-primary"
-        data-focus="resume"
-        data-primary-focus
-        onClick={() => {
-          if (current) {
-            navigate({kind: 'player'})
-            if (status !== 'playing' && status !== 'buffering' && status !== 'resolving') void usePlayerStore.getState().toggle()
-          } else navigate({kind: 'search'})
-        }}
-      >
-        <Play fill="currentColor" />
-        {current ? (status === 'playing' ? '正在播放' : '继续播放') : '寻找音乐'}
-      </button>
-    </section>
   )
 }
 function LargeQueue({onClose, onMore}: {readonly onClose: () => void; readonly onMore: (t: Track) => void}) {
