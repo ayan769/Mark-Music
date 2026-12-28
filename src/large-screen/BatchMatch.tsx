@@ -34,7 +34,7 @@ export function LargeBatchMatch({tracks, onClose, onMatched}: {readonly tracks: 
           >
             {selected.has(track.id) ? <Check /> : <Sparkles />}
             <span className="large-match-track-art">
-              <Artwork adaptAspect src={track.coverUrl} />
+              <Artwork className="song-thumbnail" variant="thumbnail" src={track.coverUrl} />
             </span>
             <span>{track.displayTitle || track.title}</span>
           </button>

@@ -5,7 +5,6 @@
 .metadata-editor-form>header>button { display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--muted); }
 .metadata-editor-content { min-height:0;overflow:auto;padding:6px 24px 22px;overscroll-behavior:contain; }
 .metadata-track-preview { display:flex;align-items:center;gap:14px;padding:10px 0 22px; }
-.metadata-track-preview>.artwork { width:68px;height:68px;flex:0 0 68px;border-radius:12px; }
 .metadata-track-preview>div { min-width:0;display:grid;gap:5px; }
 .metadata-track-preview strong { font-size:var(--text-15);line-height:1.5;font-weight:600;overflow-wrap:anywhere; }
 .metadata-track-preview small { color:var(--muted);font-size:var(--text-12); }
@@ -27,7 +26,6 @@
 .metadata-match-results>header strong { font-size:var(--text-12);font-weight:600; }
 .metadata-match-results>header small { font-size:var(--text-11);color:var(--muted); }
 .metadata-editor-form .metadata-match-result { display:flex;align-items:center;gap:12px;min-height:76px;width:100%;padding:11px 9px;border:0;border-radius:12px;background:transparent;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer; }
-.metadata-match-result>.artwork { width:48px;height:48px;flex:0 0 48px;border-radius:9px; }
 .metadata-match-result>span { display:grid;gap:4px;flex:1;min-width:0; }
 .metadata-match-result strong { font-size:var(--text-13);font-weight:600;line-height:1.5; }
 .metadata-match-result small { color:var(--muted);font-size:var(--text-11);line-height:1.5; }
@@ -39,7 +37,7 @@
 @media(max-width:680px){
  .mobile-metadata-page .mobile-page-content { padding:8px 18px max(24px,var(--safe-area-bottom,var(--native-safe-bottom,env(safe-area-inset-bottom,0px)))); }
  .mobile-metadata-page .metadata-editor-content { padding:0;overflow:visible; }
- .metadata-track-preview { padding:12px 0 22px; }.metadata-track-preview>.artwork { width:64px;height:64px;flex-basis:64px; }
+ .metadata-track-preview { padding:12px 0 22px; }
  .metadata-fields { gap:16px 12px; }.metadata-editor-form input { font-size:var(--text-16);min-height:47px; }
  .metadata-editor-form .metadata-fields label { font-size:var(--text-12);gap:9px; }
  .metadata-editor-form .metadata-match-button,.metadata-editor-form .metadata-source-picker>button { min-height:44px;font-size:var(--text-13); }

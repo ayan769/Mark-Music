@@ -82,7 +82,7 @@ export function MiniPlayer({busy, onRestore, onFavorite, favoritePending, onErro
         </button>
       </div>
       <button className="mini-artwork-button" title="切换歌词显示" aria-label="切换歌词显示" disabled={!current || busy} onClick={() => setLyricsVisible(value => !value)}>
-        <Artwork src={current?.coverUrl} adaptAspect />
+        <Artwork className="song-thumbnail" src={current?.coverUrl} variant="thumbnail" />
       </button>
       <div className="mini-player-info" data-tauri-drag-region>
         <MarqueeText text={current?.title || 'Mark Music'} title />

@@ -255,7 +255,6 @@
 
 .lyrics-timing-preview p.timing-target { color: var(--cyan); opacity: 1; background: color-mix(in srgb, var(--cyan) 12%, transparent); }
 .lyrics-cover .video-startup img { object-fit: contain; }
-.lyrics-cover:has([data-artwork-wide]) { background: color-mix(in srgb, var(--base) 60%, transparent); }
 .lyrics-media { isolation: isolate; }
 .lyrics-actions > .lyrics-supplement-toggle { display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;background:transparent; }
 .lyrics-supplement-toggle { color:var(--muted);font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent; }
@@ -287,13 +286,6 @@
   :root[data-layout="mobile"] .lyrics-album-pane:not(.video-fullscreen) .video-tools > button:active { background:var(--line); }
   :root[data-layout="mobile"] .lyrics-media .video-tools > button:focus-visible { outline:2px solid var(--cyan);outline-offset:2px; }
 }
-@media (min-width: 961px) {
-  .lyrics-album-pane:not(.video-fullscreen) .lyrics-cover:has([data-artwork-wide]) { aspect-ratio: 16 / 9; }
-}
-@media (max-width: 960px) {
-  :is(.app-shell,.desktop-lyrics-surface).lyrics-immersive .lyrics-media .lyrics-cover:has([data-artwork-wide]) { max-width: 100%; aspect-ratio: 16 / 9; }
-}
-
 /* Narrow desktop windows share the vertical player used by mobile layouts. */
 @media (max-width:960px) {
   .desktop-lyrics-surface.lyrics-immersive .lyrics-view { grid-template-rows:48px minmax(72px,24dvh) minmax(64px,1fr) auto; }

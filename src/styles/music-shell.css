@@ -166,28 +166,12 @@
 :root[data-platform="desktop"] .app-shell {
   --desktop-dock-height: 94px;
 }
-:root[data-platform="desktop"] .app-shell .player-dock {
-  --dock-art-width: 68px;
-  --dock-art-height: 52px;
-}
 :root[data-platform="desktop"] .app-shell > .playback-error {
   bottom: calc(var(--desktop-dock-height) + var(--desktop-nav-height, 0px) + 16px);
 }
 :root[data-platform="desktop"] .app-shell .player-dock .dock-track-group > .dock-track { max-width: none; }
 :root[data-platform="desktop"] .app-shell .player-dock .dock-track-copy strong { font-size: var(--text-16); }
 :root[data-platform="desktop"] .app-shell .player-dock .dock-track-copy small { font-size: var(--text-14); }
-:root[data-platform="desktop"] .app-shell .player-dock .dock-track .dock-cover {
-  width: var(--dock-art-width);
-  height: var(--dock-art-height);
-  flex-basis: var(--dock-art-width);
-}
-:root[data-platform="desktop"] .app-shell .player-dock .dock-cover img {
-  width: var(--dock-art-height);
-  height: var(--dock-art-height);
-  max-width: 100%;
-  max-height: 100%;
-}
-:root[data-platform="desktop"] .app-shell .player-dock .dock-cover[data-artwork-wide] img { width: 100%; height: auto; }
 :root[data-platform="desktop"] .app-shell .player-dock .dock-heart { flex-basis: 38px; width: 38px; height: 40px; }
 :root[data-platform="desktop"] .app-shell .player-dock .dock-controls {
   grid-template-columns: repeat(2, 36px) 48px repeat(2, 36px);
@@ -306,8 +290,6 @@
   }
   :root[data-platform="desktop"] .app-shell { --desktop-dock-height: 104px; }
   :root[data-platform="desktop"] .app-shell .player-dock {
-    --dock-art-width: 62px;
-    --dock-art-height: 46px;
     grid-template-columns: minmax(0, 1fr) auto 38px;
     grid-template-rows: 54px 24px;
     height: var(--desktop-dock-height);
@@ -410,7 +392,6 @@
     --mini-dock-control-count: 2;
     --mini-dock-control-gap: 4px;
     --mini-dock-controls-width: calc(var(--mini-dock-control-count) * var(--mini-dock-control-size) + (var(--mini-dock-control-count) - 1) * var(--mini-dock-control-gap));
-    --mini-dock-cover-size: 48px;
     --mini-dock-progress-height: 26px;
     grid-template-columns: minmax(0, 1fr) var(--mini-dock-controls-width);
     grid-template-rows: minmax(0, 1fr) var(--mini-dock-progress-height);
@@ -426,15 +407,6 @@
   :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-controls > button:is(.play-toggle, .queue-control, :nth-child(2), :nth-child(4)) {
     width: var(--mini-dock-control-size) !important;
     height: var(--mini-dock-control-size) !important;
-  }
-  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-track .dock-cover {
-    flex: 0 0 var(--mini-dock-cover-size);
-    width: var(--mini-dock-cover-size);
-    height: var(--mini-dock-cover-size);
-  }
-  :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-track .dock-cover img {
-    width: 100%;
-    height: 100%;
   }
   :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] .dock-heart {
     flex: 0 0 44px;
@@ -465,13 +437,11 @@
 @media (max-width: 960px) and (max-height: 700px) {
   :root[data-layout="mobile"] .app-shell > .player-dock[data-mini-dock] {
     --mini-dock-control-size: 48px;
-    --mini-dock-cover-size: 44px;
     --mini-dock-progress-height: 24px;
   }
 }
 
 @media (max-width: 639px) {
-  :root[data-platform="desktop"] .app-shell .player-dock { --dock-art-width: 48px; --dock-art-height: 44px; }
   .app-shell > .rail { padding-right: 5px; padding-left: 5px; }
   :root[data-layout="mobile"] .app-shell:not(.lyrics-immersive) > .rail { padding-inline: 9px; }
   .app-shell .topbar:not(.searching):not(.scoped-content-search) { border-bottom-color: transparent; }
@@ -553,7 +523,6 @@
   height: 100%;
   border-radius: inherit;
 }
-:root .listening-library .playlist-grid .playlist-card-cover > .artwork > img { object-fit: contain; }
 :root .listening-library .playlist-grid .playlist-card-cover > .artwork > svg {
   width: 34%;
   height: 34%;

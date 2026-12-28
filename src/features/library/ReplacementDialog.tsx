@@ -231,7 +231,7 @@ export function ReplacementSearch(props: ReplacementProps | PlaylistReplacementP
   return (
     <div className="import-match-content">
       <div className="import-match-origin">
-        <Artwork src={song.coverUrl} fallback={<Music2 />} />
+        <Artwork className="song-thumbnail" src={song.coverUrl} fallback={<Music2 />} />
         <div>
           <strong>{song.title}</strong>
           <span>

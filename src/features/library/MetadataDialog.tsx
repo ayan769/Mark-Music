@@ -122,7 +122,7 @@ export function MetadataDialog({track, onClose, onSaved, renderDialog}: {readonl
   const editor = (
     <div className="metadata-editor-content">
       <div className="metadata-track-preview">
-        <Artwork src={coverUrl} adaptAspect />
+        <Artwork className="song-thumbnail" src={coverUrl} />
         <div>
           <strong>{title || '歌曲名'}</strong>
           <small>{artist || '歌手未知'}</small>
@@ -224,7 +224,7 @@ export function MetadataDialog({track, onClose, onSaved, renderDialog}: {readonl
           )}
           {catalog.map(item => (
             <button type="button" key={item.trackId} className="metadata-match-result" aria-pressed={selectedCatalogId === item.trackId} onClick={() => pickCatalog(item)}>
-              <Artwork src={item.artworkUrl} />
+              <Artwork className="song-thumbnail" src={item.artworkUrl} />
               <span>
                 <strong>{item.trackName}</strong>
                 <small>

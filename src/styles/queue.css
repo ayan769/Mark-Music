@@ -83,7 +83,6 @@
 .queue-drawer[data-resizing-queue] { user-select:none;cursor:col-resize; }
 .queue-drawer:not(.queue-sheet) { left:auto; }
 .queue-drawer:not(.queue-sheet) .now-card { display:flex;align-items:center;gap:12px; }
-.queue-drawer:not(.queue-sheet) .now-art { width:52px;height:52px;flex:0 0 52px;aspect-ratio:1;border-radius:9px; }
 .queue-drawer:not(.queue-sheet) .now-meta { min-width:0;flex:1;padding:0; }
 
 .queue-track-title { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }

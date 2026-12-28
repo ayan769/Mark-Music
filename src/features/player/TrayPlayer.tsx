@@ -85,7 +85,7 @@ export function TrayPlayer() {
   return (
     <section className="tray-player" aria-label="状态栏播放器">
       <div className="tray-player-track">
-        <Artwork className="tray-player-artwork" src={snapshot?.coverUrl ?? undefined} />
+        <Artwork className="song-thumbnail" src={snapshot?.coverUrl ?? undefined} />
         <div className="tray-player-info">
           <strong title={snapshot?.title || undefined}>{snapshot?.title || '未在播放'}</strong>
           {hasTrack && <span title={snapshot?.artist}>{snapshot?.artist}</span>}

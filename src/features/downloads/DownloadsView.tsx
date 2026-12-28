@@ -370,7 +370,7 @@ export function DownloadsView({active = true}: {active?: boolean} = {}) {
                   disabled={removal.selecting && (!eligible.length || removal.removing)}
                   onClick={() => (removal.selecting ? removal.toggleGroup(item.records) : changeDirectory(item.id))}
                 >
-                  <Artwork src={item.coverUrl} fallback={<Folder size={20} aria-hidden="true" />} variant="thumbnail" />
+                  <Artwork className="song-thumbnail" src={item.coverUrl} fallback={<Folder size={20} aria-hidden="true" />} variant="thumbnail" />
                   <span className="download-directory-copy">
                     <strong title={item.title}>{item.title}</strong>
                     <small>
@@ -397,7 +397,7 @@ export function DownloadsView({active = true}: {active?: boolean} = {}) {
                 const title = track.displayTitle || track.title
                 return (
                   <article key={`catalog:${track.id}`} className="download-row download-catalog-row" data-offline-unavailable={!playable || undefined}>
-                    <Artwork src={track.coverUrl} variant="thumbnail" />
+                    <Artwork className="song-thumbnail" src={track.coverUrl} variant="thumbnail" />
                     <div className="download-copy">
                       <strong title={title}>{title}</strong>
                       <small>
@@ -451,7 +451,7 @@ export function DownloadsView({active = true}: {active?: boolean} = {}) {
                   }
                 >
                   {completed && track?.coverUrl ? (
-                    <Artwork className="download-track-art" variant="thumbnail" src={track.coverUrl} />
+                    <Artwork className="song-thumbnail" variant="thumbnail" src={track.coverUrl} />
                   ) : (
                     <span className={'download-state ' + item.status} aria-hidden="true">
                       <DownloadStateIcon status={item.status} preparing={preparing} />

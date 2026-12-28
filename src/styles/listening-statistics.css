@@ -229,7 +229,6 @@
 .listening-rank[data-leading="1"] { background:color-mix(in srgb,var(--brand-accent) 16%,transparent);color:var(--brand-accent);font-weight:750; }
 .listening-rank[data-leading="2"] { background:color-mix(in srgb,var(--cyan) 15%,transparent);color:var(--cyan);font-weight:700; }
 .listening-rank[data-leading="3"] { background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue);font-weight:700; }
-.listening-statistics .listening-ranking .artwork { display:inline-grid;width:46px;height:46px;flex:0 0 46px;border-radius:10px;background:var(--panel-raised); }
 .listening-song { display:grid;gap:4px;flex:1;min-width:0; }
 .listening-statistics .listening-ranking strong { display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink);font-size:var(--text-13-5);line-height:1.4;font-weight:600;overflow-wrap:anywhere; }
 .listening-statistics .listening-ranking small { font-size:var(--text-11-5);color:var(--muted); }
@@ -258,7 +257,6 @@
  .listening-chart-scale { font-size:var(--text-9-5); }
  .listening-statistics .listening-chart { gap:3px; }
  .listening-ranking>li { padding:10px 4px;gap:9px; }
- .listening-statistics .listening-ranking .artwork { width:42px;height:42px;flex-basis:42px; }
  .listening-statistics-page .listening-period.segmented-tabs { width:100%;margin:0 0 20px; }
  .listening-statistics-page .listening-period.segmented-tabs button { min-height:38px;font-size:var(--text-13); }
 }

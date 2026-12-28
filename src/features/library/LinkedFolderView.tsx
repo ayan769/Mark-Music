@@ -348,7 +348,7 @@ function LinkedVideoRow({
               play()
             }}
           >
-            <Artwork variant="thumbnail" src={entry.coverUrl || video.cover} />
+            <Artwork className="song-thumbnail" variant="thumbnail" src={entry.coverUrl || video.cover} />
             <i>
               <Play size={17} />
             </i>

@@ -11,9 +11,9 @@ html:root[data-aux-window="tray"],
 .tray-player {
   height: 100%;
   display: grid;
-  grid-template-rows: minmax(40px, 1fr) 16px 34px 25px;
+  grid-template-rows: minmax(var(--song-thumbnail-size), 1fr) 16px 34px 25px;
   gap: 4px;
-  padding: 9px 11px 6px;
+  padding: 8px 11px 5px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--panel);
@@ -23,15 +23,9 @@ html:root[data-aux-window="tray"],
 
 .tray-player-track {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: var(--song-thumbnail-size) minmax(0, 1fr);
   align-items: center;
   gap: 9px;
-}
-
-.tray-player-artwork {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
 }
 
 .tray-player-info {

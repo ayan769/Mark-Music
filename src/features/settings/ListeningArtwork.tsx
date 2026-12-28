@@ -28,5 +28,5 @@ export function ListeningArtwork({id, coverUrl}: {readonly id: string; readonly 
   }, [])
   const missing = !coverUrl?.trim() || failed === coverUrl
   const query = useQuery({queryKey: accountQueryKey('listening-artwork', id), queryFn: async () => (await getListeningArtwork(id)) || null, enabled: visible && missing, staleTime: 10 * 60_000, retry: false})
-  return <Artwork key={query.dataUpdatedAt} elementRef={ref} src={missing && query.data ? query.data : coverUrl} onError={() => setFailed(coverUrl)} />
+  return <Artwork className="song-thumbnail" key={query.dataUpdatedAt} elementRef={ref} src={missing && query.data ? query.data : coverUrl} onError={() => setFailed(coverUrl)} />
 }

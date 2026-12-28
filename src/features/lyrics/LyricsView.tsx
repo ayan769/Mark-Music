@@ -176,7 +176,7 @@ export function LyricsView({open = true, duplicatePreview, chapters, fullscreenR
   const videoSelected = mediaPreference === 'video'
   const videoToggleLabel = videoSelected ? '显示封面' : '播放视频'
   const mediaMode = bvid && !offline && videoFailedScope !== videoScope ? mediaPreference : 'cover'
-  const artworkFit = useArtworkFit(coverUrl, mediaMode === 'cover', compact)
+  const artworkFit = useArtworkFit(mediaMode === 'cover', compact)
   const [videoSource, setVideoSource] = useState<{scope: string; url: string; codecs: string; revision: number; diagnostic: VideoDiagnosticTrace} | null>(null)
   const videoUrl = videoSource?.scope === videoScope ? videoSource?.url || '' : ''
   const [readyVideoUrl, setReadyVideoUrl] = useState('')
@@ -1076,7 +1076,7 @@ export function LyricsView({open = true, duplicatePreview, chapters, fullscreenR
                 {open && danmakuVisible && videoReady && danmaku.data && danmaku.data.length > 0 && <DanmakuCanvas items={danmaku.data} scale={danmakuSize} opacity={danmakuOpacity} density={2 ** (danmakuDensity - 3)} />}
               </>
             ) : (
-              <Artwork src={coverUrl} adaptAspect variant="progressive" onAspectRatio={artworkFit.onRatio} />
+              <Artwork src={coverUrl} variant="progressive" />
             )}
             {isMobile && mediaMode === 'video' && videoReady && <button type="button" className="video-reveal-controls" aria-label={mobileFullscreen && !controlsHidden ? '隐藏视频控件' : '显示视频控件'} onClick={toggleVideoControls} />}
           </div>

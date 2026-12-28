@@ -679,7 +679,7 @@ export function App() {
       >
         {!(wideTabletDock && showCollapse) && (
           <>
-            <Artwork variant="thumbnail" src={current?.coverUrl} className="dock-cover" adaptAspect />
+            <Artwork variant="thumbnail" src={current?.coverUrl} className="dock-cover song-thumbnail" />
             <span className="dock-track-copy">
               <strong>{current?.title || '尚未播放'}</strong>
               <small>{current ? trackSubtitle(current) : '从收藏库选择歌曲'}</small>
@@ -1097,7 +1097,7 @@ export function App() {
             </div>
           </header>
           <div className="now-card">
-            <Artwork src={current?.coverUrl} className="now-art" />
+            <Artwork src={current?.coverUrl} className="now-art song-thumbnail" />
             <div className="now-meta">
               <div>
                 <strong>{current?.title || '尚未播放'}</strong>

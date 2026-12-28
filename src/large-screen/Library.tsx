@@ -170,7 +170,7 @@ export function Card({
       onClick={onClick}
     >
       <span className="large-card-art" ref={ref}>
-        {creatorFolder ? <CreatorFolderArtwork id={creatorFolder} /> : <Artwork elementRef={seasonCoverRef} adaptAspect={!creator} onAspectRatio={ratio => setAspect({cover, ratio})} src={cover} fallback={folder ? <Folder /> : creator ? <UserRound /> : title === '我喜欢' ? <Heart /> : undefined} />}
+        {creatorFolder ? <CreatorFolderArtwork id={creatorFolder} /> : <Artwork elementRef={seasonCoverRef} adaptAspect={!creator && !playlist} onAspectRatio={playlist ? undefined : ratio => setAspect({cover, ratio})} src={cover} fallback={folder ? <Folder /> : creator ? <UserRound /> : title === '我喜欢' ? <Heart /> : undefined} />}
         {seasonReference ? <CoverCount count={count} unit="个视频" single /> : <CoverCount count={pages?.length} />}
         {(linked || (folder && !creatorFolder)) && <CoverBadge kind={linked ? 'linked' : 'folder'} />}
         <VideoAccessBadge access={access} onCover />
@@ -353,7 +353,7 @@ function TrackRowArt({track, cover, videoEntry}: {readonly track: Track; readonl
   const {ref, pages} = useVisibleVideoPages<HTMLSpanElement>(track.source.bvid, videoEntry && !track.partCount && !track.sourceExpired)
   return (
     <span className="large-track-art" ref={ref}>
-      <Artwork variant="thumbnail" adaptAspect src={cover} />
+      <Artwork variant="thumbnail" src={cover} />
       {videoEntry && <CoverCount count={track.partCount ?? pages?.length} />}
     </span>
   )
@@ -689,7 +689,7 @@ export function LargePlaylist({
                 <button type="button" className="large-track-main" role="checkbox" data-focus={`track-${track.id}`} aria-checked={selection.ids.has(track.id)} onClick={() => selection.toggle(track.id)}>
                   <span className="large-track-number">{selection.ids.has(track.id) ? <Check /> : <span aria-hidden="true">□</span>}</span>
                   <span className="large-track-art">
-                    <Artwork variant="thumbnail" adaptAspect src={track.coverUrl} />
+                    <Artwork variant="thumbnail" src={track.coverUrl} />
                   </span>
                   <span className="large-track-copy">
                     <strong>{track.title}</strong>

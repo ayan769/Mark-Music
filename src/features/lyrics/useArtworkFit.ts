@@ -1,16 +1,15 @@
-import {useCallback, useLayoutEffect, useRef, useState, type CSSProperties} from 'react'
+import {useLayoutEffect, useRef, useState, type CSSProperties} from 'react'
 
-export function fitArtwork(width: number, height: number, ratio: number, compact: boolean) {
-  if (width <= 0 || height <= 0 || !Number.isFinite(ratio) || ratio <= 0) return undefined
-  const fittedWidth = compact ? Math.min(width, height * ratio) : Math.min(width * 0.88, 480, Math.min(height * 0.86, 320) * ratio)
-  return {width: fittedWidth, height: fittedWidth / ratio}
+export function fitArtwork(width: number, height: number, compact: boolean) {
+  if (width <= 0 || height <= 0) return undefined
+  const side = compact ? Math.min(width, height) : Math.min(width * 0.88, height * 0.86, 320)
+  return {width: side, height: side}
 }
 
-// Reserve one media stage for both modes, but fit the cover's actual frame to its image.
-export function useArtworkFit(src: string | undefined, enabled: boolean, compact: boolean) {
+// The same media stage fits a square cover at every viewport size.
+export function useArtworkFit(enabled: boolean, compact: boolean) {
   const stage = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({width: 0, height: 0})
-  const [image, setImage] = useState({src, ratio: 1})
   useLayoutEffect(() => {
     const element = stage.current
     if (!element) return
@@ -22,9 +21,7 @@ export function useArtworkFit(src: string | undefined, enabled: boolean, compact
     const observer = new ResizeObserver(([{contentRect}]) => update(contentRect.width, contentRect.height))
     observer.observe(element)
     return () => observer.disconnect()
-  }, [enabled, src])
-  const ratio = image.src === src ? image.ratio : 1
-  const fit = enabled ? fitArtwork(size.width, size.height, ratio, compact) : undefined
-  const onRatio = useCallback((ratio: number) => setImage({src, ratio}), [src])
-  return {stage, onRatio, style: fit ? ({...fit, flexShrink: 0} as CSSProperties) : undefined}
+  }, [enabled])
+  const fit = enabled ? fitArtwork(size.width, size.height, compact) : undefined
+  return {stage, style: fit ? ({...fit, flexShrink: 0} as CSSProperties) : undefined}
 }

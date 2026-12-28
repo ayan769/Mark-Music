@@ -177,7 +177,6 @@ export function LargePlayer({
   const mediaStage = useRef<HTMLDivElement>(null),
     [stageSize, setStageSize] = useState({width: 0, height: 0})
   const [videoAspect, setVideoAspect] = useState({trackId: '', ratio: 16 / 9})
-  const [coverAspect, setCoverAspect] = useState<{url?: string; ratio: number}>()
   const hasTrack = Boolean(current)
   useLayoutEffect(() => {
     // The parent is already inside the safe area, including on builds where
@@ -199,8 +198,7 @@ export function LargePlayer({
     })
   }, [hasTrack, density, wideMedia])
   const videoRatio = videoAspect.trackId === current?.id ? videoAspect.ratio : 16 / 9
-  const coverRatio = coverAspect && coverAspect.url === current?.coverUrl ? coverAspect.ratio : 1
-  const mediaFit = fitMediaFrame(stageSize.width, stageSize.height, wideMedia && !video ? coverRatio : videoRatio)
+  const mediaFit = fitMediaFrame(stageSize.width, stageSize.height, video ? videoRatio : 1)
   const wasFullscreen = useRef(false)
   useLayoutEffect(() => {
     if (!fullscreen) {
@@ -422,7 +420,7 @@ export function LargePlayer({
                   )}
                 </div>
               ) : (
-                <Artwork adaptAspect variant="progressive" className="large-player-cover" src={current.coverUrl} onAspectRatio={ratio => setCoverAspect({url: current.coverUrl, ratio})} />
+                <Artwork variant="progressive" className="large-player-cover" src={current.coverUrl} />
               )}
             </div>
             {video && !fullscreen && (

@@ -25,7 +25,7 @@
   .library-track { grid-template-columns: 32px minmax(0,1fr); gap: 6px; padding: 10px 4px; }.library-track > .library-track-actions { display: flex; grid-column: 1/-1; justify-content: flex-end; flex-wrap: wrap; gap: 3px; }.library-duration { display: none; }.library-copy { min-width: 0; }.library-copy strong { overflow: hidden; text-overflow: ellipsis; }.library-track .row-actions button { min-width: 38px; }.library-track-info { min-width: 0; }
   .result-main { grid-template-columns: 68px minmax(0,1fr) 24px; gap: 9px; padding: 9px; }.result-cover { width: 68px; height: 50px; }.result-duration { display: none; }.parts-list { padding: 0 8px 8px; }.result-tools { padding: 0 9px 9px; }.result-copy strong { font-size: var(--text-13); }
   .player-dock { grid-area: 2/1; display: grid; grid-template-columns: minmax(0,1fr) auto auto; grid-template-rows: 62px 34px; gap: 0 4px; padding: 4px 12px; min-width: 0; z-index: 35; }
-  .dock-track-group { min-width: 0; }.dock-track { min-width: 0; }.dock-cover { width: 42px; height: 42px; flex: 0 0 42px; }.dock-track span { min-width: 0; }.dock-heart { width: 38px; min-width: 38px; }
+  .dock-track-group { min-width: 0; }.dock-track { min-width: 0; }.dock-track span { min-width: 0; }.dock-heart { width: 38px; min-width: 38px; }
   .dock-center { display: contents; }.dock-controls { grid-column: 2; grid-row: 1; gap: 2px; }.dock-controls > button:not(.play-toggle) { display: none; }.dock-controls .play-toggle { width: 42px; height: 42px; }.progress { grid-column: 1/-1; grid-row: 2; width: 100%; gap: 8px; }.progress input { min-width: 0; }
   .dock-tools { grid-column: 3; grid-row: 1; width: auto; }.dock-tools > svg, .dock-tools > input { display: none; }.dock-tools button { width: 40px; height: 44px; }
   .queue-drawer { inset: var(--safe-area-top) 0 calc(168px + var(--safe-area-bottom)); width: 100%; max-width: none; z-index: 34; background: var(--panel); }.now-card { display: none; }.queue-entry button { min-height: 44px; }
@@ -188,7 +188,6 @@
     gap:0 6px;
   }
   :root[data-layout="mobile"] .dock-track-group { grid-area:1/1; }
-  :root[data-layout="mobile"] .dock-cover { width:46px;height:46px;flex-basis:46px;border-radius:9px; }
   :root[data-layout="mobile"] .dock-track strong { font-size:var(--text-14); }
   :root[data-layout="mobile"] .dock-track small { font-size:var(--text-12); }
   :root[data-layout="mobile"] .dock-heart { width:42px;min-width:42px;height:48px; }

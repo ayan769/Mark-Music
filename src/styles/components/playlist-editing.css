@@ -50,7 +50,7 @@
 .playlist-duplicate-row label {
   display: grid;
   flex: 1;
-  grid-template-columns: auto 42px minmax(0, 1fr);
+  grid-template-columns: auto var(--song-thumbnail-size) minmax(0, 1fr);
   align-items: center;
   min-width: 0;
   min-height: 52px;
@@ -75,7 +75,7 @@
   border-color: var(--cyan);
   background: radial-gradient(circle closest-side, var(--cyan) 56%, var(--panel-raised) 62%);
 }
-.playlist-duplicate-row label .artwork { width: 42px; height: 34px; border-radius: 6px; }
+
 .playlist-duplicate-row label strong, .playlist-duplicate-row label small {
   display: block;
   overflow: hidden;

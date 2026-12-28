@@ -288,7 +288,7 @@ export function LargeScreenApp() {
         {route.kind !== 'player' && (
           <footer className="large-dock">
             <button className="large-dock-song" data-focus="dock-song" disabled={!current} onClick={() => navigate({kind: 'player'})}>
-              <Artwork variant="thumbnail" adaptAspect src={current?.coverUrl} />
+              <Artwork className="song-thumbnail" variant="thumbnail" src={current?.coverUrl} />
               <span>
                 <strong>{current?.displayTitle || current?.title || '让音乐开始'}</strong>
                 <small>{current?.artist || current?.source.uploaderName || '选择一首喜欢的歌'}</small>
