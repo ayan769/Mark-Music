@@ -825,8 +825,8 @@ class PlayerPlugin: Plugin {
     /// follows the OS while the window is not pinned to light or dark.
     private static let themeBackground = UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 7 / 255, green: 16 / 255, blue: 25 / 255, alpha: 1)
-            : UIColor(red: 244 / 255, green: 246 / 255, blue: 250 / 255, alpha: 1)
+            ? UIColor(white: 20 / 255, alpha: 1)
+            : UIColor(red: 245 / 255, green: 245 / 255, blue: 247 / 255, alpha: 1)
     }
 
     /// New builds store the preference so `system` survives a cold launch;

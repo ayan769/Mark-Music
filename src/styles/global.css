@@ -67,21 +67,21 @@
   color: var(--ink);
   background: var(--base);
   font-synthesis: none;
-  --ink: #f6f2f5;
-  --muted: #ada5ae;
-  --faint: #88808a;
-  --base: #171619;
-  --panel: #201f23;
-  --panel-raised: #2c2a2e;
-  --line: #ffffff1c;
-  --coral: #ff6787;
-  --brand-accent: #ff6787;
-  --on-accent: #240c16;
+  --ink: #f5f5f7;
+  --muted: #ababaf;
+  --faint: #8e8e93;
+  --base: #141414;
+  --panel: #1c1c1e;
+  --panel-raised: #2c2c2e;
+  --line: #ffffff20;
+  --coral: #ff6675;
+  --brand-accent: #ff536a;
+  --on-accent: #1b080b;
   --cyan: var(--brand-accent);
   --blue: #85a7e5;
-  --sidebar-surface: #201e22;
-  --player-surface: #252327;
-  --accent-tint: #472933;
+  --sidebar-surface: #202022;
+  --player-surface: #222224;
+  --accent-tint: #402229;
 }
 
 * { box-sizing: border-box; }
@@ -281,7 +281,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .dialog-backdrop.collection-dialog-stacked-layer{background:rgba(3,9,14,.4)}
 @keyframes fade-in{from{opacity:0}}@keyframes dialog-in{from{opacity:0;transform:translateY(8px) scale(.985)}}
 
-.lyrics-view{position:fixed;inset:0 0 80px;z-index:20;display:grid;grid-template-columns:minmax(300px,.85fr) minmax(430px,1.15fr);grid-template-rows:66px minmax(0,1fr);overflow:hidden;background:radial-gradient(circle at 18% 20%,rgba(52,112,139,.24),transparent 32%),linear-gradient(135deg,#0b1b26,#071019 65%);contain:layout paint}
+.lyrics-view{position:fixed;inset:0 0 80px;z-index:20;display:grid;grid-template-columns:minmax(300px,.85fr) minmax(430px,1.15fr);grid-template-rows:66px minmax(0,1fr);overflow:hidden;background:var(--base);contain:layout paint}
 .lyrics-topbar{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;align-items:center;padding:0 25px;color:var(--muted);font-size:var(--text-10);letter-spacing:.12em;border-bottom:1px solid var(--line)}@media(min-width:961px){.lyrics-topbar[data-duplicate-preview]{grid-template-columns:1fr auto 1fr}}
 .lyrics-close,.lyrics-rematch{border:0;background:transparent;cursor:pointer}.lyrics-close{display:grid;place-items:center;justify-self:start;width:34px;height:34px;color:var(--ink);background:rgba(255,255,255,.045);border-radius:10px}.lyrics-close svg{width:19px}.lyrics-rematch{display:flex;align-items:center;justify-self:end;gap:7px;padding:8px 11px;color:#aab7c0;border:1px solid var(--line);border-radius:9px}
 .lyrics-actions{display:flex;justify-self:end;gap:7px}.lyrics-actions>button{display:flex;align-items:center;gap:7px;padding:8px 10px;color:#aab7c0;background:transparent;border:1px solid var(--line);border-radius:9px;cursor:pointer;font-size:var(--text-10);letter-spacing:0}.lyrics-actions>button:disabled{opacity:.4;cursor:default}

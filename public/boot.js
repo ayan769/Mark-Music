@@ -21,7 +21,7 @@ try {
   }
   document.documentElement.dataset.theme = theme
   var themeColor = document.querySelector('meta[name="theme-color"]')
-  if (themeColor) themeColor.setAttribute('content', theme === 'light' ? '#faf9fa' : '#171619')
+  if (themeColor) themeColor.setAttribute('content', theme === 'light' ? '#f5f5f7' : '#141414')
 } catch (_) {
   // Stored theme lookup is best effort: blocked storage or matchMedia must not stop boot.
 }

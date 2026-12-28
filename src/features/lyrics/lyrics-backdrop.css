@@ -1,7 +1,5 @@
 .lyrics-backdrop {
   --cover-wash-opacity: .32;
-  --wash-cyan: rgba(49, 141, 163, .26);
-  --wash-blue: rgba(77, 104, 166, .21);
   position: absolute;
   top: 0;
   right: 0;
@@ -11,15 +9,10 @@
   overflow: hidden;
   contain: strict;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at 20% 22%, var(--wash-cyan), transparent 66%),
-    radial-gradient(ellipse at 84% 84%, var(--wash-blue), transparent 66%),
-    var(--base);
+  background: radial-gradient(ellipse at 24% 26%, var(--panel-raised), transparent 70%), var(--base);
 }
 :root[data-theme="light"] .lyrics-backdrop {
   --cover-wash-opacity: .27;
-  --wash-cyan: rgba(44, 129, 157, .22);
-  --wash-blue: rgba(88, 111, 166, .17);
 }
 .lyrics-backdrop img {
   position: absolute;

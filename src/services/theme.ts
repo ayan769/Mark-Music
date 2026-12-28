@@ -85,7 +85,7 @@ function resyncWithSystem() {
 function applyTheme(theme: Theme, preference: ThemePreference) {
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#faf9fa' : '#171619')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f5f7' : '#141414')
   }
   const light = theme === 'light' ? 1 : 0
   if (isOHOS) void invoke('plugin:ohos-player|control', {action: 'theme', value: light}).catch(() => undefined)

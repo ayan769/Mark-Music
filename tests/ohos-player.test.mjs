@@ -1320,11 +1320,11 @@ test('Harmony starts with transparent system bars and measures offset cutouts an
     assert.deepEqual((await h.command('control', {action: 'windowInsets'})).value, {active: false, top: 0, right: 0, bottom: 0, left: 0})
     await h.command('control', {action: 'theme', value: 0})
     assert.deepEqual(layouts, [true])
-    assert.deepEqual(backgrounds, ['#FAF9FA', '#171619', '#171619'])
+    assert.deepEqual(backgrounds, ['#F5F5F7', '#141414', '#141414'])
     assert.deepEqual(bars, [
-      {statusBarColor: '#00000000', navigationBarColor: '#00000000', statusBarContentColor: '#203044', navigationBarContentColor: '#203044'},
+      {statusBarColor: '#00000000', navigationBarColor: '#00000000', statusBarContentColor: '#1D1D1F', navigationBarContentColor: '#1D1D1F'},
       {statusBarColor: '#00000000', navigationBarColor: '#00000000', statusBarContentColor: '#FFFFFF', navigationBarContentColor: '#FFFFFF'},
-      {statusBarColor: '#171619', navigationBarColor: '#171619', statusBarContentColor: '#FFFFFF', navigationBarContentColor: '#FFFFFF'}
+      {statusBarColor: '#141414', navigationBarColor: '#141414', statusBarContentColor: '#FFFFFF', navigationBarContentColor: '#FFFFFF'}
     ])
   } finally {
     await h.plugin.destroy()

@@ -142,7 +142,7 @@ test('a stored system preference resolves through the media query before the fir
     assert.equal(useThemeStore.getState().preference, 'system')
     assert.equal(useThemeStore.getState().theme, 'dark')
     assert.equal(env.dataset.theme, 'dark')
-    assert.equal(env.meta.content, '#171619')
+    assert.equal(env.meta.content, '#141414')
   } finally {
     restore()
   }
@@ -157,11 +157,11 @@ test('following the system applies live OS changes in both directions', () => {
     env.setSystem(true)
     assert.equal(useThemeStore.getState().theme, 'dark')
     assert.equal(env.dataset.theme, 'dark')
-    assert.equal(env.meta.content, '#171619')
+    assert.equal(env.meta.content, '#141414')
     env.setSystem(false)
     assert.equal(useThemeStore.getState().theme, 'light')
     assert.equal(env.dataset.theme, 'light')
-    assert.equal(env.meta.content, '#faf9fa')
+    assert.equal(env.meta.content, '#f5f5f7')
   } finally {
     restore()
   }
