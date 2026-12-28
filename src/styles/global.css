@@ -255,7 +255,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outl
 .library-grid { display:grid;gap:5px;padding-top:14px; }
 .library-track { display:grid;grid-template-columns:54px minmax(100px,1fr) 48px repeat(5,30px);align-items:center;gap:6px;min-height:66px;padding:6px 9px;background:var(--panel);border:1px solid transparent;border-radius:11px;transition:background 140ms ease,border-color 140ms ease; }
 @media (hover:hover) { .library-track:hover{background:var(--panel-raised);border-color:var(--line)} }
-.library-art{position:relative;width:48px;height:48px;overflow:hidden;padding:0;background:#182d3b;border:0;border-radius:9px;cursor:pointer}.library-art>img,.library-art>span{display:block;width:100%;height:100%;object-fit:cover}
+.library-art { position:relative;display:grid;place-items:center;justify-self:center;width:48px;height:48px;overflow:hidden;padding:0;background:var(--panel-raised);border:0;border-radius:9px;cursor:pointer; }
+.library-art > span { width:100%;height:100%; }
+.library-art > .artwork > img { position:absolute;inset:0; }
 .library-art > i { position:absolute;inset:0;display:grid;place-items:center;color:#081119;background:rgba(255,255,255,.5) /* theme-white: artwork play/pause overlay */;opacity:0;transition:opacity 140ms; }
 .library-art > i > svg { width:19px; }
 .library-art[aria-current="true"]:not(:disabled) > i,

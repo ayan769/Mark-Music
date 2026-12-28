@@ -347,7 +347,7 @@ export function LibraryView({
                     aria-pressed={selection.selecting ? selection.ids.has(track.id) : undefined}
                     data-playback-toggle={(isCurrent && !selection.selecting) || undefined}
                   >
-                    {originalSong?.coverUrl || track.coverUrl ? <Artwork variant="thumbnail" src={originalSong?.coverUrl || track.coverUrl} adaptAspect /> : <span className={`tone-${index % 4}`} />}
+                    {originalSong?.coverUrl || track.coverUrl ? <Artwork variant="thumbnail" src={originalSong?.coverUrl || track.coverUrl} /> : <span className={`tone-${index % 4}`} />}
                     {!selection.selecting && <i aria-hidden="true">{canPause ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</i>}
                     {isCurrent && <PlayingMark />}
                   </button>

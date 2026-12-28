@@ -25,22 +25,9 @@
   .app-shell .dock-track .dock-cover img { width:40px;height:40px; }
   .app-shell .dock-track .dock-cover[data-artwork-wide] img { width:56px;height:31.5px; }
 }
-.library-grid .library-art { display:flex;align-items:center;justify-content:center;width:52px;height:48px;background:transparent; }
-.library-grid .library-art>.artwork { width:40px;height:40px;border-radius:9px; }
-.library-grid .library-art>.artwork[data-artwork-wide] { width:52px;height:29.25px;background:transparent; }
-.library-grid .library-art>i { inset:50% auto auto 50%;width:40px;height:40px;transform:translate(-50%,-50%);border-radius:9px; }
-.library-grid .library-art:has([data-artwork-wide])>i { width:52px;height:29.25px; }
 .artwork.favorites-playlist-artwork { position:relative;background:color-mix(in srgb,var(--coral) 10%,var(--panel));color:var(--coral); }
 .favorites-heart-overlay { position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(transparent,#0002);color:#fff;pointer-events:none; }
 .favorites-heart-overlay>svg { width:54%;height:54%;max-width:28px;max-height:28px;filter:drop-shadow(0 1px 3px #0008); }
-@media(max-width:960px){
- :root[data-layout="mobile"] .library-grid .library-art,
- :root[data-layout="mobile"] .library-grid .library-art:has([data-artwork-wide]) { width:60px;height:48px;background:transparent; }
- :root[data-layout="mobile"] .library-grid .library-art>.artwork { width:45px;height:45px; }
- :root[data-layout="mobile"] .library-grid .library-art>.artwork[data-artwork-wide] { width:60px;height:33.75px; }
- :root[data-layout="mobile"] .library-grid .library-art>i { width:45px;height:45px; }
- :root[data-layout="mobile"] .library-grid .library-art:has([data-artwork-wide])>i { width:60px;height:33.75px; }
-}
 @media(max-width:960px) {
   .collection-detail > header > .artwork,.collection-detail > header > button { flex-shrink:0; }
 }
