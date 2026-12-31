@@ -1,0 +1,6 @@
+{
+  "kind": "internal",
+  "platforms": ["all"],
+  "summary": "更新 GitHub README 中的标准版和 Lite 版说明。",
+  "detail": "补充 Cover Flow、局域网同步与 Android TV 的分支入口，方便查找对应的使用和构建说明。"
+}
