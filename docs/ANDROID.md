@@ -93,6 +93,17 @@ Release APK 会经过 R8 压缩。Rust 通过 JNI 按类名和方法名调用 `g
 
 `getCookies` 本身还有一处平台差异：`CookieManager.getCookie` 在页面还没有 Cookie 时返回 null，而胶水声明的返回类型非空，Kotlin 的空检查会在 JNI 调用里直接抛异常。刚打开的登录页正是这种状态，所以第一次轮询就会闪退。`scripts/android-glue.mjs` 把胶水里的 `getCookie(url)` 补成 `?: ""`（wry 0.57 的上游修复），并在找不到预期代码时让构建失败，而不是悄悄跳过。
 
+## Android TV
+
+电视版启动名称为 Mark Music TV，应用标识为 `app.bilimusic.tv`。电视桌面使用专用横幅，遥控器方向键可在页面间移动焦点。
+
+```sh
+npm run android:tv                  # ARM64 + ARMv7
+npm run android:tv -- --target aarch64
+```
+
+构建产物位于 `artifacts/android-tv/`。电视、手机和车机各自保存本机资料。输入框的麦克风按钮调用设备的系统语音识别。设备缺少可用的语音识别服务时，可继续使用遥控器键盘。
+
 ## 下载目录
 
 设置 → 音乐资料 → 已下载音乐，展开后可选择保存文件夹。下载歌曲的底部面板也提供同一入口，选择会保存在本机，不参与云同步。取消选择不改变原目录；目录授权失效时需重新选择，不会悄悄改存其他位置。Android 11 及以上限制授权“下载”根目录，可在其中创建并选择子文件夹，或使用默认公共下载目录。

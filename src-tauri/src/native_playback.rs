@@ -625,7 +625,7 @@ async fn resolve_inner(
 pub(crate) fn record_diagnostic(app: &tauri::AppHandle, payload: &Value) {
     use crate::infrastructure::{
         database::account_session,
-        diagnostics::{Area, Diagnostics, Input},
+        diagnostics::{Area, Diagnostics, Input, Outcome},
     };
     let Some(expected) = payload["accountSession"].as_str() else {
         return;
@@ -634,7 +634,7 @@ pub(crate) fn record_diagnostic(app: &tauri::AppHandle, payload: &Value) {
     let Ok(event) = serde_json::from_value::<Input>(payload["event"].clone()) else {
         return;
     };
-    if event.area != Area::Playback {
+    if event.area != Area::Playback || event.outcome != Outcome::Failed {
         return;
     }
     let database = app.state::<Database>();

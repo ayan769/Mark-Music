@@ -279,7 +279,7 @@
 }
 
 /* ==========================================================================
-   3. Desktop Unified Inline Option Picker (播放倍速 / 音质 / 清晰度 / 字幕版本)
+   3. Desktop Unified Inline Option Picker (播放倍速 / 音质 / 清晰度)
    ========================================================================== */
 .action-menu-portal > .action-menu-panel:has(.touch-options):not(.action-menu-sheet):not(.action-menu-floating-panel) {
   max-height: min(700px, calc(100dvh - 24px));

@@ -26,13 +26,16 @@ export function DownloadListButton({tracks, visibilityScope}: {readonly tracks: 
   const busy = useDownloadBatch(s => s.busy)
   const [preparing, setPreparing] = useState(false),
     [error, setError] = useState('')
+  const unavailable = busy || preparing
   return (
     <>
       <button
-        disabled={busy || preparing || !tracks.length}
+        disabled={!tracks.length}
+        aria-disabled={unavailable || undefined}
         aria-label="下载这个列表"
         onClick={() =>
           void (async () => {
+            if (unavailable) return
             const epoch = accountEpoch()
             setPreparing(true)
             setError('')

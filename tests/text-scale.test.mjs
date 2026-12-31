@@ -101,7 +101,8 @@ const typography = [...globSync('src/**/*.css')].map(file => [file, read(file).r
 const independentMedia = /\.(?:lyrics-scroll|lyric-secondary|floating-lyric-line|floating-settings-preview|large-lyric-line|large-lyric-secondary)\b/
 const sizeToken = /^var\(--(?:text-[\w-]+|plugin-(?:title|heading|meta|body))\)$/
 const inheritedSize = /^(?:inherit|0|[\d.]+em)$/
-const carRootSize = /^calc\((?:16|22)px \* var\(--large-scale\)\)$/
+const largeRootSize = /^calc\((?:(?:16|22)px|var\(--tv-font-size\)) \* var\(--large-scale\)\)$/
+const largeRoot = /^:root\[data-layout="large"\](?:\[data-android-tv\])?$/
 
 function validateTypographyRule(selector, body) {
   const offenders = []
@@ -113,7 +114,7 @@ function validateTypographyRule(selector, body) {
     const size = raw.endsWith('!important') ? raw.slice(0, -10).trimEnd() : raw
     if (independentMedia.test(selector)) {
       if (size.includes('--text-')) offenders.push('scaled media text')
-    } else if (!(sizeToken.test(size) || inheritedSize.test(size) || carRootSize.test(size) || (size.startsWith('clamp(') && size.includes('var(--text-')))) {
+    } else if (!(sizeToken.test(size) || inheritedSize.test(size) || (largeRoot.test(selector.trim()) && largeRootSize.test(size)) || (size.startsWith('clamp(') && size.includes('var(--text-')))) {
       offenders.push(`unscaled font-size ${size}`)
     }
   }

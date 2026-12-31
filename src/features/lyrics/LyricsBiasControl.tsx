@@ -66,7 +66,7 @@ export function LyricsBiasControl({
       <button type="button" className="bias-trigger" aria-label="关闭歌词时间调整" title="关闭" onClick={onClose}>
         <X size={16} />
       </button>
-      <button type="button" className="bias-auto" disabled={!enabled || autoBusy} aria-label="自动对齐歌词" title="使用视频字幕自动对齐歌词" aria-busy={autoBusy} onClick={onAutoAlign}>
+      <button type="button" className="bias-auto" disabled={!enabled || autoBusy} aria-label="自动对齐歌词" title="使用视频时间轴自动对齐歌词" aria-busy={autoBusy} onClick={onAutoAlign}>
         {autoBusy ? <LoaderCircle size={16} className="spin" /> : <WandSparkles size={16} />}
         <span>{autoBusy ? '对齐中' : '自动'}</span>
       </button>

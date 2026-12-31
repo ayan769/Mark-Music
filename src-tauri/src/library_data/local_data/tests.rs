@@ -1,5 +1,8 @@
 use super::*;
-use crate::infrastructure::{migrations, repositories::auth::AuthRepository};
+use crate::infrastructure::{
+    migrations,
+    repositories::{auth::AuthRepository, list_preferences},
+};
 use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::{fs, path::PathBuf, sync::Mutex};
@@ -109,6 +112,70 @@ fn read_value(db: &Database, sql: &str) -> String {
         .unwrap()
         .query_row(sql, [], |row| row.get(0))
         .unwrap()
+}
+
+#[test]
+fn playback_count_sort_can_be_backed_up_and_restored() {
+    fn set_sort(db: &Database, entity: &str, rule: &str) {
+        list_preferences::save(
+            &db.0.lock().unwrap(),
+            &[list_preferences::Preference {
+                entity: entity.into(),
+                display_rank: None,
+                sort_rule: Some(rule.into()),
+            }],
+        )
+        .unwrap();
+    }
+
+    let source = TempDirectory::new();
+    let (from, from_session) = database(&source, "");
+    seed_user(&from, "Saved playlist");
+    set_sort(&from, "playlist:shared", "name:asc");
+    set_sort(&from, "playlist:shared", "plays:desc");
+    set_sort(&from, "view:favorites", "plays:asc");
+    set_sort(&from, "collection:season:1:2", "plays:desc");
+
+    let bundle = build(&from, &from_session).unwrap();
+    let json: Value = serde_json::from_str(&bundle.backup_json).unwrap();
+    assert_eq!(
+        json["localSort"],
+        json!({
+            "playlist:shared": "plays:desc",
+            "view:favorites": "plays:asc",
+            "collection:season:1:2": "plays:desc",
+        })
+    );
+    let mut bad = json.clone();
+    bad["localSort"]["view:unknown"] = json!("plays:asc");
+    let bad: library::Library = serde_json::from_value(bad).unwrap();
+    assert!(bad.validate().is_err());
+
+    let target = TempDirectory::new();
+    let (into, session) = database(&target, "");
+    restore(&into, payload(&bundle), ImportMode::Merge, &session).unwrap();
+    let merged: Value = serde_json::from_str(&build(&into, &session).unwrap().backup_json).unwrap();
+    assert_eq!(merged["localSort"], json["localSort"]);
+
+    set_sort(&into, "playlist:shared", "name:desc");
+    set_sort(&into, "view:favorites", "plays:desc");
+    restore(&into, payload(&bundle), ImportMode::Merge, &session).unwrap();
+    let prefs = list_preferences::read(&into.0.lock().unwrap()).unwrap();
+    for (entity, rule) in [
+        ("playlist:shared", "name:desc"),
+        ("view:favorites", "plays:desc"),
+    ] {
+        let rows = prefs["preferences"].as_array().unwrap();
+        assert!(
+            rows.iter()
+                .any(|p| p["entity"] == entity && p["sortRule"] == rule)
+        );
+    }
+
+    restore(&into, payload(&bundle), ImportMode::Overwrite, &session).unwrap();
+    let overwritten: Value =
+        serde_json::from_str(&build(&into, &session).unwrap().backup_json).unwrap();
+    assert_eq!(overwritten["localSort"], json["localSort"]);
 }
 
 #[test]

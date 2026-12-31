@@ -10,6 +10,9 @@
   "permissions": [
     "android-player:default",
     "android-player:allow-export-local-backup-to-directory",
-    "android-player:allow-pick-local-backup-from-directory"
+    "android-player:allow-pick-local-backup-from-directory",
+    "android-player:allow-recognize-voice-input",
+    "android-player:allow-allow-local-network",
+    "android-player:allow-lan-discovery"
   ]
 }

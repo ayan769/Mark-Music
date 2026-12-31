@@ -326,6 +326,25 @@ try {
   await page.evaluate(`(${textSetting}).querySelector('[data-focus="settings-text-scale-reset"]').click()`)
   check('car text size can reset to 100%', await waitFor(page, `(${textSetting}).querySelector('summary small').textContent === '当前 100%'`))
 
+  await page.call('Emulation.setDeviceMetricsOverride', {width: 800, height: 480, deviceScaleFactor: 1, mobile: false})
+  const shortSettings = await page.evaluate(`(() => {
+    const main = document.querySelector('.large-main')
+    main.scrollTop = 0
+    const bounds = main.getBoundingClientRect()
+    const rows = Array.from(main.querySelectorAll('.large-settings-common .settings-card > summary')).slice(0, 2)
+    return {
+      heights: rows.map(row => row.offsetHeight),
+      visible: rows.every(row => row.getBoundingClientRect().bottom < bounds.bottom),
+      overflows: main.scrollWidth > main.clientWidth + 1
+    }
+  })()`)
+  check(
+    'short landscape settings use compact rows with touch targets',
+    shortSettings.heights.length === 2 && shortSettings.heights.every(height => height >= 44 && height <= 60) && shortSettings.visible && !shortSettings.overflows,
+    JSON.stringify(shortSettings)
+  )
+  await page.call('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: false})
+
   const exceptions = page.events.filter(event => event.method === 'Runtime.exceptionThrown')
   check('no uncaught exceptions', exceptions.length === 0, exceptions.map(event => event.params?.exceptionDetails?.exception?.description || event.params?.exceptionDetails?.text).join(' | '))
 

@@ -9,8 +9,8 @@ use std::{
 
 const BACKUP: &str = "library-backup.json";
 const MANIFEST: &str = "manifest.json";
-const MAX_MANIFEST: usize = 64 * 1024;
-const MAX_BACKUP: usize = 32 * 1024 * 1024;
+pub(super) const MAX_MANIFEST: usize = 64 * 1024;
+pub(super) const MAX_BACKUP: usize = 32 * 1024 * 1024;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -24,7 +24,7 @@ pub struct Counts {
     pub listening_records: usize,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Manifest {
     schema_version: u32,

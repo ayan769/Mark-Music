@@ -7,7 +7,7 @@ import {readSubtitlePreference} from '../../services/subtitlePreference'
 import {useOfflinePlayback} from '../player/offlinePlayback'
 
 export async function automaticLyricBias(source: TrackSource, lines: readonly LyricLine[], valid: () => boolean, durationSeconds = 0) {
-  if (source.provider !== 'bilibili' || !source.bvid || source.cid <= 0) throw new Error('这首歌暂时无法获取视频字幕')
+  if (source.provider !== 'bilibili' || !source.bvid || source.cid <= 0) throw new Error('这首歌暂时没有可用于对齐的时间轴')
   if (!valid()) return null
   const preference = readSubtitlePreference()
   const choices = await getSubtitles(source.bvid, source.cid, useOfflinePlayback.getState().offline)

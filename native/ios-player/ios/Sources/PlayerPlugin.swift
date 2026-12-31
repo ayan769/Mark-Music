@@ -1565,7 +1565,7 @@ class PlayerPlugin: Plugin {
     }
 
     private func playbackDiagnostic(_ step: String, _ outcome: String, code: String? = nil) {
-        guard let operation = state.diagnosticId, let owner = diagnosticOwner, let session = diagnosticAccount,
+        guard outcome == "failed", let operation = state.diagnosticId, let owner = diagnosticOwner, let session = diagnosticAccount,
               let track = state.track else { return }
         var event: [String: Any] = [
             "operation": operation, "area": "playback", "step": step, "outcome": outcome,

@@ -340,6 +340,24 @@ fn valid_row(table: &Table, row: &Row) -> bool {
         }
 }
 
+fn valid_local_sort(entity: &str, rule: &str) -> bool {
+    // Preserve compatibility with existing version 1 collection preferences.
+    if entity.starts_with("collection:") && list_preferences::valid_rule(rule) {
+        return true;
+    }
+    if !list_preferences::is_play_sort(rule) || entity.len() > 256 * 1024 || entity.contains('\0') {
+        return false;
+    }
+    match entity.split_once(':') {
+        Some(("view", "favorites" | "saved")) => true,
+        Some(("collection", reference)) => {
+            crate::infrastructure::repositories::collections::valid_reference(reference)
+        }
+        Some(("playlist" | "linkedFolder" | "collectionFolder", id)) => !id.is_empty(),
+        _ => false,
+    }
+}
+
 impl Library {
     pub fn counts(&self) -> Counts {
         Counts {
@@ -393,9 +411,10 @@ impl Library {
             || self.tables["playlist_items"]
                 .iter()
                 .any(|row| !playlists.contains(text(&row[0])) || !tracks.contains(text(&row[1])))
-            || self.local_sort.iter().any(|(key, rule)| {
-                !key.starts_with("collection:") || !list_preferences::valid_rule(rule)
-            })
+            || self
+                .local_sort
+                .iter()
+                .any(|(entity, rule)| !valid_local_sort(entity, rule))
         {
             return Err(invalid());
         }
@@ -520,6 +539,16 @@ pub fn apply(
             }
         }
     }
+    // Check the destination's sort before inserting the backup's base preferences.
+    for (entity, rule) in data.local_sort {
+        c.execute(
+            "INSERT INTO sync_info(key,value) SELECT ?1,?2
+             WHERE NOT EXISTS(SELECT 1 FROM list_preferences WHERE entity=?3 AND sort_rule IS NOT NULL)
+             ON CONFLICT(key) DO NOTHING",
+            params![format!("local-sort:{entity}"), rule, entity],
+        )
+        .map_err(db_error)?;
+    }
     for table in TABLES {
         let entries = data.tables.remove(table.name).ok_or_else(invalid)?;
         if mode == ImportMode::Overwrite && table.name == "linked_bili_folders" {
@@ -532,13 +561,6 @@ pub fn apply(
             }
         }
         apply_rows(c, table, entries, mode, uid)?;
-    }
-    for (key, rule) in data.local_sort {
-        c.execute(
-            "INSERT INTO sync_info VALUES(?1,?2) ON CONFLICT(key) DO NOTHING",
-            params![format!("local-sort:{key}"), rule],
-        )
-        .map_err(db_error)?;
     }
     let has_order: bool = c
         .query_row(

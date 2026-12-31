@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Build
+import android.speech.RecognizerIntent
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.core.graphics.Insets
@@ -13,9 +14,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.webkit.WebViewCompat
+import app.tauri.PermissionState
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
+import app.tauri.annotation.Permission
+import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Channel
 import app.tauri.plugin.Invoke
@@ -23,6 +27,7 @@ import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 
 private const val SYSTEM_THEME_EVENT = "system-theme"
+private const val LOCAL_NETWORK = "localNetwork"
 internal const val APP_DISPLAY_NAME = "Mark Music"
 
 @InvokeArg
@@ -107,8 +112,16 @@ class DownloadPathArgs {
     var overwrite: Boolean = false
 }
 
+@InvokeArg
+class LanDiscoveryArgs {
+    var action: String = ""
+    var id: String = ""
+    var port: Int = 0
+    var offer: String = ""
+}
 
-@TauriPlugin
+
+@TauriPlugin(permissions = [Permission(strings = ["android.permission.ACCESS_LOCAL_NETWORK"], alias = LOCAL_NETWORK)])
 class PlayerPlugin(
     private val activity: Activity,
 ) : Plugin(activity) {
@@ -130,6 +143,72 @@ class PlayerPlugin(
         }
 
     private val localBackupStorage by lazy { LocalBackupStorage(activity.contentResolver) }
+    private val lanDiscovery by lazy { LanDiscovery(activity.applicationContext) }
+
+    @Command
+    fun lanDiscovery(invoke: Invoke) {
+        val args = invoke.parseArgs(LanDiscoveryArgs::class.java)
+        activity.runOnUiThread {
+            try {
+                when (args.action) {
+                    "name" -> { invoke.resolve(JSObject().put("name", lanDiscovery.name())); return@runOnUiThread }
+                    "browse" -> lanDiscovery.browse(args.id)
+                    "advertise" -> lanDiscovery.advertise(args.id, args.port, args.offer)
+                    "stop" -> lanDiscovery.stop(args.id)
+                    "poll" -> Unit
+                    else -> { invoke.reject("未知的局域网发现操作"); return@runOnUiThread }
+                }
+                invoke.resolve(lanDiscovery.snapshot(args.id))
+            } catch (_: Exception) {
+                invoke.reject("局域网发现不可用，请使用二维码配对")
+            }
+        }
+    }
+
+    @Command
+    fun allowLocalNetwork(invoke: Invoke) {
+        if (Build.VERSION.SDK_INT < 37 || getPermissionState(LOCAL_NETWORK) == PermissionState.GRANTED) {
+            invoke.resolve()
+            return
+        }
+        activity.runOnUiThread { requestPermissionForAlias(LOCAL_NETWORK, invoke, "localNetworkPermissionResult") }
+    }
+
+    @PermissionCallback
+    fun localNetworkPermissionResult(invoke: Invoke) {
+        if (getPermissionState(LOCAL_NETWORK) == PermissionState.GRANTED) {
+            invoke.resolve()
+        } else {
+            invoke.reject("请在系统设置中允许 Mark Music 访问本地网络，再试一次")
+        }
+    }
+
+    @Command
+    fun recognizeVoiceInput(invoke: Invoke) {
+        if (activity.packageName != "app.bilimusic.tv") {
+            invoke.reject("仅电视版支持此语音输入入口")
+            return
+        }
+        activity.runOnUiThread {
+            val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "请说出要输入的内容")
+            try {
+                startActivityForResult(invoke, request, "voiceInputResult")
+            } catch (_: Exception) {
+                invoke.reject("电视没有可用的语音识别服务，请使用键盘输入")
+            }
+        }
+    }
+
+    @ActivityCallback
+    fun voiceInputResult(invoke: Invoke, result: ActivityResult) {
+        val text = if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
+        } else null
+        invoke.resolve(JSObject().put("text", text.orEmpty()))
+    }
 
     @Command
     fun exportLocalBackupToDirectory(invoke: Invoke) = openLocalBackupPicker(invoke, true, "localBackupExportChosen")

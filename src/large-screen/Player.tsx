@@ -14,7 +14,7 @@ import {fitMediaFrame, centeredLyricScroll, playerViewportLayout, lyricRowCount,
 import {progressKeyAction} from './playerNavigation'
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties} from 'react'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
-import {ArrowLeft, Captions, Expand, Heart, ListVideo, LoaderCircle, MonitorPlay, Music2, Pause, Play, Settings2, SkipBack, SkipForward, Sparkles, Search, SlidersHorizontal, Timer, MessageSquareText, RefreshCw, X} from '../shared/icons'
+import {ArrowLeft, Expand, Heart, ListVideo, LoaderCircle, MonitorPlay, Music2, Pause, Play, Settings2, SkipBack, SkipForward, Sparkles, Search, SlidersHorizontal, Timer, MessageSquareText, RefreshCw, X} from '../shared/icons'
 import {usePlayerStore, logicalPlaybackIdentity, playbackClock, playbackRates, reloadCurrentAudioSource} from '../features/player/playerStore'
 import {PlaybackModeButton} from '../features/player/PlaybackModeButton'
 import {PlaybackSettings} from '../features/lyrics/PlaybackSettings'
@@ -28,7 +28,6 @@ import {VideoStartup} from '../features/lyrics/VideoStartup'
 import {WordLyric} from '../features/lyrics/WordLyric'
 import {hasTimedLyrics, lyricSupplementModes, nextLyricSupplement, type LyricSupplement} from '../domain/lrc'
 import {storedLyricLines, lyricAt} from '../domain/lyricTimeline'
-import {useBiliSubtitles} from '../features/lyrics/useBiliSubtitles'
 import {useAutoLyricAlignment} from '../features/lyrics/useAutoLyricAlignment'
 import {roundedLyricBias} from '../features/lyrics/biasWriter'
 import {LyricsBackdrop} from '../features/lyrics/LyricsBackdrop'
@@ -37,7 +36,6 @@ import {LyricBiasConflict, type StoredLyrics, type LyricLine} from '../domain/ly
 import {accountEpoch} from '../services/accountScope'
 import {controlMobileAudio} from '../features/player/mobileAudio'
 import {isAndroid} from '../services/platform'
-import {TouchOptions} from '../shared/TouchOptions'
 import {Artwork} from '../shared/Artwork'
 import {formatDuration} from '../shared/time'
 import type {Track} from '../domain/track'
@@ -515,8 +513,6 @@ export function LargePlayer({
             {video && <PlaybackSettings track={current} kind="video" onChanged={() => setRevision(n => n + 1)} />}
             <RateSetting />
             {video && <LargeDanmakuSettings state={danmaku} />}
-            <CaptionSetting inSettings />
-            <CaptionLanguageSetting />
             <button
               onClick={() => {
                 setSettings(false)
@@ -564,23 +560,6 @@ function RateSetting() {
     </section>
   )
 }
-function CaptionSetting({inSettings = false}: {readonly inSettings?: boolean}) {
-  const {preferred, choice, togglePreference} = useBiliSubtitles()
-  return (
-    <button type="button" className={inSettings ? 'large-setting-toggle' : 'large-caption-toggle'} aria-pressed={preferred} onClick={togglePreference}>
-      {choice?.ai ? <Sparkles /> : <Captions />}
-      <span>{choice?.ai ? 'AI 字幕' : '视频字幕'}</span>
-      {inSettings && <small>{preferred ? '已开启' : '未开启'}</small>}
-    </button>
-  )
-}
-
-function CaptionLanguageSetting() {
-  const {active, choices, choice, select} = useBiliSubtitles()
-  if (!active || choices.length < 2) return null
-  return <TouchOptions icon={<Captions />} label="字幕版本" selected={choice?.language ?? ''} options={choices.map(({language, label}) => ({value: language, label: label || language}))} onChange={select} />
-}
-
 function LargeLyrics({track, toolsHost, density}: {readonly track: Track; readonly toolsHost: HTMLElement | null; readonly density: ReturnType<typeof playerViewportLayout>['density']}) {
   const client = useQueryClient(),
     epoch = accountEpoch(),
@@ -614,26 +593,23 @@ function LargeLyrics({track, toolsHost, density}: {readonly track: Track; readon
     window.addEventListener('bilimusic-lyrics-updated', update)
     return () => window.removeEventListener('bilimusic-lyrics-updated', update)
   }, [track.id, client, epoch])
-  const captions = useBiliSubtitles(),
-    bias = captions.lines ? 0 : stored.data?.biasMs || 0
+  const bias = stored.data?.biasMs || 0
   const matched = useMemo(() => (stored.data ? storedLyricLines(stored.data) : []), [stored.data])
-  const timedMatch = useMemo(() => hasTimedLyrics(stored.data?.rawText), [stored.data?.rawText])
-  const lines = captions.lines ?? (enriched && enriched.stored === stored.data ? enriched.lines : matched)
-  const timed = Boolean(captions.lines) || timedMatch
+  const timed = useMemo(() => hasTimedLyrics(stored.data?.rawText), [stored.data?.rawText])
+  const lines = enriched && enriched.stored === stored.data ? enriched.lines : matched
   const Line = timed ? 'button' : 'p'
-  const canAdjustBias = timedMatch && !captions.lines
   const applyBiasConflict = (latest: StoredLyrics | null) => {
     if (client.getQueryData(key) !== stored.data) return
     client.setQueryData(key, latest)
     if (latest) window.dispatchEvent(new CustomEvent('bilimusic-lyric-bias', {detail: latest}))
   }
-  const autoAlignment = useAutoLyricAlignment({track, stored: stored.data, lines, enabled: biasOpen && canAdjustBias && !biasBusy, onAligned: () => setBiasError(''), onConflict: applyBiasConflict})
+  const autoAlignment = useAutoLyricAlignment({track, stored: stored.data, lines, enabled: biasOpen && timed && !biasBusy, onAligned: () => setBiasError(''), onConflict: applyBiasConflict})
   const [supplementPreference, setSupplementPreference] = useState<LyricSupplement>(() => {
     const saved = localStorage.getItem('lyrics-supplement')
     return saved === 'romanization' || saved === 'translation' ? saved : 'off'
   })
   const supplementModes = useMemo(() => lyricSupplementModes(lines), [lines])
-  const supplementMode = !captions.lines && supplementModes.includes(supplementPreference) ? supplementPreference : 'off'
+  const supplementMode = supplementModes.includes(supplementPreference) ? supplementPreference : 'off'
   const cycleSupplement = () => {
     const next = nextLyricSupplement(supplementMode, supplementModes)
     setSupplementPreference(next)
@@ -693,7 +669,7 @@ function LargeLyrics({track, toolsHost, density}: {readonly track: Track; readon
     return () => clearInterval(timer)
   }, [timed, lines, clock])
   const adjustBias = async (delta: number) => {
-    if (!stored.data || !canAdjustBias || biasBusy || autoAlignment.busy || epoch !== accountEpoch()) return
+    if (!stored.data || !timed || biasBusy || autoAlignment.busy || epoch !== accountEpoch()) return
     const playingTrack = usePlayerStore.getState().current
     if (playingTrack?.id !== track.id) return
     const valid = () => epoch === accountEpoch() && usePlayerStore.getState().current === playingTrack
@@ -730,7 +706,7 @@ function LargeLyrics({track, toolsHost, density}: {readonly track: Track; readon
   }, [timed, index, focusedIndex, lines, viewportHeight, rows, supplementMode, browseRevision, track.id])
   const tools = (
     <div className="large-lyrics-tools">
-      {!captions.lines && supplementModes.length > 1 && (
+      {supplementModes.length > 1 && (
         <button className="large-supplement-toggle" aria-label={supplementLabel} title={supplementLabel} aria-pressed={supplementMode !== 'off'} onClick={cycleSupplement}>
           <span aria-hidden="true">{supplementMode === 'romanization' ? '音' : supplementMode === 'translation' ? '译' : '原'}</span>
         </button>
@@ -739,7 +715,7 @@ function LargeLyrics({track, toolsHost, density}: {readonly track: Track; readon
         <Search />
         <span>匹配歌词</span>
       </button>
-      {canAdjustBias && (
+      {timed && (
         <button aria-label="歌词偏移" onClick={() => setBiasOpen(true)}>
           <SlidersHorizontal />
           <span>歌词偏移</span>
@@ -758,7 +734,7 @@ function LargeLyrics({track, toolsHost, density}: {readonly track: Track; readon
       onBlurCapture={e => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocusedIndex(null)
       }}
-      aria-label={captions.active ? '字幕' : '歌词'}
+      aria-label="歌词"
     >
       {lines.length ? (
         <div
@@ -834,19 +810,12 @@ function LargeLyrics({track, toolsHost, density}: {readonly track: Track; readon
       ) : (
         <div className="large-lyrics-empty">
           <Music2 />
-          <h2>{captions.busy || stored.isPending ? '正在寻找歌词…' : '暂无歌词'}</h2>
-          {captions.message && <p>{captions.message}</p>}
-          <CaptionSetting />
+          <h2>{stored.isPending ? '正在寻找歌词…' : '暂无歌词'}</h2>
         </div>
       )}
-      {lines.length > 0 && captions.message && (
-        <p className="large-caption-notice" role="status">
-          {captions.message}
-        </p>
-      )}
       {toolsHost && createPortal(tools, toolsHost)}
-      {chooserOpen && <LargeLyricSearch key={track.id} track={track} stored={stored.data} onClose={() => setChooserOpen(false)} onSaved={captions.clearOverride} />}
-      {biasOpen && canAdjustBias && (
+      {chooserOpen && <LargeLyricSearch key={track.id} track={track} stored={stored.data} onClose={() => setChooserOpen(false)} />}
+      {biasOpen && timed && (
         <LargeDialog title="歌词偏移" onClose={() => setBiasOpen(false)}>
           <p className="large-muted">{((stored.data?.biasMs || 0) / 1000).toFixed(1)} 秒</p>
           <div className="large-options">

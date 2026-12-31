@@ -208,8 +208,7 @@ export async function getStoredLyrics(trackId: string, offlineOnly = globalThis.
   if (!inDesktopShell) return null
   const epoch = accountEpoch()
   const stored = await invoke<StoredLyrics | null>('lyrics_get', {trackId})
-  // Early builds stored Bilibili captions in the lyric slot. Treat that slot as
-  // empty so captions cannot appear when the subtitle switch is off.
+  // Early builds stored Bilibili captions in the lyric slot. Those tracks still need matched lyrics.
   if (epoch !== accountEpoch()) return null
   if (stored?.provider === 'bilibili') return null
   if (!offlineOnly && stored && !stored.rawText && stored.provider !== 'local') {

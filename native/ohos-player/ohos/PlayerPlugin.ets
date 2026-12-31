@@ -495,6 +495,7 @@ export class PlayerPlugin {
   }
 
   private diagnostic(step: string, outcome: string, code?: string): void {
+    if (outcome !== 'failed') return;
     const track = this.id.split(':');
     if (!this.diagnosticSession || track.length !== 3 || track[0] !== 'bilibili') return;
     const payload: PlaybackDiagnosticPayload = {

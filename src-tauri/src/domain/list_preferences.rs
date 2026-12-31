@@ -7,3 +7,7 @@ pub fn valid_rule(value: &str) -> bool {
         "source:asc" | "source:desc" | "name:asc" | "name:desc" | "date:asc" | "date:desc"
     )
 }
+
+pub fn is_play_sort(value: &str) -> bool {
+    matches!(value, "plays:asc" | "plays:desc")
+}

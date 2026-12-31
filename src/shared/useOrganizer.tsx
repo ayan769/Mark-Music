@@ -110,6 +110,8 @@ export function useOrganizer(items: OrganizeItem[], label: string, options: {sav
   }
   return {
     editing: Boolean(draft),
+    canEdit,
+    start,
     cancel,
     error,
     // Preserve slots of fixed entries (e.g. linked folders between folders and collections).

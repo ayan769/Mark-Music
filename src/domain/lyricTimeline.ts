@@ -36,10 +36,6 @@ export function lyricAt(lines: readonly LyricLine[], timeMs: number, holdUntilNe
   const index = low - 1
   return index >= 0 && (holdUntilNext || lines[index].endTimeMs === undefined || timeMs < lines[index].endTimeMs) ? index : -1
 }
-export function floatingTimeline(lines: LyricLine[], biasMs: number, scope: string, captions: {scope: string; active: boolean; lines?: LyricLine[]}) {
-  const subtitles = Boolean(scope && captions.active && captions.scope === scope && captions.lines !== undefined)
-  return {lines: subtitles ? captions.lines! : lines, biasMs: subtitles ? 0 : biasMs, subtitles}
-}
 export function floatingLinePair(lines: LyricLine[], timeMs: number, subtitles = false) {
   const active = lyricAt(lines, timeMs, !subtitles)
   const upcoming = active < 0 ? lines.findIndex(line => line.timeMs > timeMs) : -1

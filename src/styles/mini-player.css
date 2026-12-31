@@ -50,6 +50,5 @@ html[data-mini-player],html[data-mini-player] body,html[data-mini-player] #root 
 @media(min-width:1000px) { .mini-player { inset:auto 24px 24px auto;width:480px;height:72px;box-shadow:0 12px 50px #0003; }.mini-player[data-queue-open] { height:304px; } }
 /* Header actions share the same plain icon treatment as playback controls. */
 .topbar-actions > button,.app-shell .lyrics-actions > button { display:grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--muted);box-shadow:none; }
-.app-shell .lyrics-actions > .lyrics-subtitle-toggle[aria-pressed] { padding:0;border:0;background:transparent;box-shadow:none; }
 .topbar-actions > button:hover,.lyrics-actions > button:hover { color:var(--ink);background:color-mix(in srgb,var(--muted) 9%,transparent); }
 .lyrics-actions > button[aria-pressed="true"] { color:var(--cyan); }

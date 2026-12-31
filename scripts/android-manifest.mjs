@@ -5,19 +5,37 @@ export function appLabelResources(xml, productName) {
 }
 
 // Used by both editions and unit-tested without an SDK or generated project.
-export function editionManifest(xml, large = false) {
+export const tvPackage = 'app.bilimusic.tv'
+
+export function androidTvConfig(config) {
+  const productName = 'Mark Music TV'
+  return {
+    ...config,
+    productName,
+    identifier: tvPackage,
+    build: {...config.build, beforeDevCommand: 'npm run dev:tv', beforeBuildCommand: 'npm run build:tv'},
+    app: {...config.app, windows: config.app.windows.map(window => ({...window, title: productName}))}
+  }
+}
+
+export function editionManifest(xml, large = false, tv = false) {
   xml = xml
     .replace(/\s?<service\b(?=[^>]*android:name="app\.bilimusic\.plugins\.PluginSurfaceService")[^>]*\/>/g, '')
     .replace(/\s?<uses-permission\b[^>]*android:name="android\.permission\.RECORD_AUDIO"[^>]*\/>/g, '')
     .replace(/\s?<uses-feature\b[^>]*android:name="android\.hardware\.microphone"[^>]*\/>/g, '')
+    .replace(/\s?<uses-permission\b[^>]*android:name="android\.permission\.CAMERA"[^>]*\/>/g, '')
+    .replace(/\s?<uses-permission\b[^>]*android:name="android\.permission\.ACCESS_LOCAL_NETWORK"[^>]*\/>/g, '')
+    .replace(/\s?<uses-feature\b[^>]*android:name="android\.hardware\.camera(?:\.autofocus)?"[^>]*\/>/g, '')
     .replace(/\s?<uses-feature\b[^>]*android:name="(?:android\.software\.leanback|android\.hardware\.touchscreen)"[^>]*\/>/g, '')
     .replace(/\s?<category\s+android:name="android\.intent\.category\.LEANBACK_LAUNCHER"\s*\/>/g, '')
     .replace(/\s?<uses-permission\b(?=[^>]*android:name="android.permission.SYSTEM_ALERT_WINDOW")(?=[^>]*tools:node="remove")[^>]*\/>/g, '')
+  xml = xml.replace(/\s?<application/, '\n<uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />\n<application')
+  xml = xml.replace(/\s?<application/, '\n<uses-permission android:name="android.permission.CAMERA" />\n<uses-feature android:name="android.hardware.camera" android:required="false" />\n<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />\n<application')
   if (!large) return xml
   if (!xml.includes('xmlns:tools=')) xml = xml.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ')
   xml = xml.replace(
     /\s?<application/,
-    '\n<uses-feature android:name="android.software.leanback" android:required="false" />\n<uses-feature android:name="android.hardware.touchscreen" android:required="false" />\n<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />\n<application'
+    `\n<uses-feature android:name="android.software.leanback" android:required="${tv}" />\n<uses-feature android:name="android.hardware.touchscreen" android:required="false" />\n<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />\n<application`
   )
   xml = xml.replace(/<application\b[^>]*>/, tag => tag.replace(/\sandroid:banner="[^"]*"/g, '').replace('<application', '<application android:banner="@drawable/tv_banner"'))
   xml = xml.replace(/<activity\b[^>]*>/g, tag => (/android:name="[^"]*MainActivity"/.test(tag) ? tag.replace(/\sandroid:screenOrientation="[^"]*"/g, '').replace('<activity', '<activity android:screenOrientation="sensorLandscape"') : tag))

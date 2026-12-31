@@ -22,7 +22,10 @@ const stubs = {
   LargeDialog: 'export const LargeDialog=()=>null',
   DialogScrollRegion: 'export const DialogScrollRegion=()=>null',
   libraryRefresh: 'export const refreshLocalLibrary=()=>Promise.resolve()',
-  SettingsDisclosure: 'export const SettingsDisclosure=()=>null'
+  SettingsDisclosure: 'export const SettingsDisclosure=()=>null',
+  platform: 'export const isAndroid=false; export const isWindows=false',
+  lanSync: 'export const importLanBackup=()=>null; export const cancelLanReceiver=()=>null',
+  LanSyncActions: 'export const LanSyncActions=()=>null'
 }
 const {
   outputFiles: [output]
@@ -39,7 +42,7 @@ const {
     {
       name: 'local-backup-fixtures',
       setup(builder) {
-        builder.onResolve({filter: /^(?:react|@tanstack\/react-query)$|\/(desktopApi|accountScope|CollectionDialog|LargeDialog|DialogScrollRegion|libraryRefresh|SettingsDisclosure)$/}, ({path}) => ({
+        builder.onResolve({filter: /^(?:react|@tanstack\/react-query)$|\/(desktopApi|accountScope|CollectionDialog|LargeDialog|DialogScrollRegion|libraryRefresh|SettingsDisclosure|platform|lanSync|LanSyncActions)$/}, ({path}) => ({
           path: Object.hasOwn(stubs, path) ? path : path.split('/').at(-1),
           namespace: 'fixture'
         }))

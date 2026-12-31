@@ -157,7 +157,7 @@ impl Input {
     }
 
     fn sanitized(mut self) -> Option<Self> {
-        if self.outcome == Outcome::Failed && self.code.as_deref() == Some("offline_unavailable") {
+        if self.outcome != Outcome::Failed || self.code.as_deref() == Some("offline_unavailable") {
             return None;
         }
         if self.operation.len() != 36
@@ -436,10 +436,12 @@ impl Diagnostics {
     }
 
     pub fn startup_step(&self, step: Step, outcome: Outcome) {
-        self.record(
-            None,
-            Input::new(&self.startup, Area::Startup, step, outcome),
-        );
+        if outcome == Outcome::Failed {
+            self.record(
+                None,
+                Input::new(&self.startup, Area::Startup, step, outcome),
+            );
+        }
         let marker = self.directory.join("startup.json");
         if step == Step::WebviewReady && outcome == Outcome::Succeeded {
             let _ = fs::remove_file(marker);
@@ -537,7 +539,8 @@ fn write_atomic(path: &Path, value: &impl Serialize) -> std::io::Result<()> {
     fs::rename(temp, path)
 }
 
-fn trim(records: &mut VecDeque<(usize, Stored)>, bytes: &mut usize, now: u64) {
+fn trim(records: &mut VecDeque<(usize, Stored)>, bytes: &mut usize, now: u64) -> bool {
+    let before = *bytes;
     records.retain(|(size, item)| {
         let retain = item.record.at <= now && now - item.record.at < MAX_AGE_MS;
         if !retain {
@@ -550,6 +553,7 @@ fn trim(records: &mut VecDeque<(usize, Stored)>, bytes: &mut usize, now: u64) {
             *bytes -= size;
         }
     }
+    *bytes != before
 }
 
 fn serialized_size(item: &Stored) -> usize {
@@ -568,24 +572,35 @@ fn run(
     flush: impl Fn(&Path, &VecDeque<(usize, Stored)>) -> bool,
 ) {
     let path = directory.join("events.json");
+    let mut dirty = false;
     let mut records: VecDeque<_> = read_limited::<Vec<Stored>>(&path, MAX_BYTES)
         .unwrap_or_default()
         .into_iter()
         .filter_map(|mut item| {
-            item.record.event = item.record.event.sanitized()?;
+            let Some(event) = item.record.event.clone().sanitized() else {
+                dirty = true;
+                return None;
+            };
+            dirty |= event != item.record.event;
+            item.record.event = event;
             Some((serialized_size(&item), item))
         })
         .collect();
     let mut bytes = records.iter().map(|(size, _)| *size).sum();
-    let mut dirty = !records.is_empty();
+    dirty |= trim(&mut records, &mut bytes, now_ms());
+    if dirty {
+        dirty = !flush(&path, &records);
+    }
+    // Wait indefinitely while idle. Only a pending write needs a deadline.
+    let mut flush_pending = false;
     let mut last_flush = Instant::now();
     loop {
-        let wait = if dirty {
-            FLUSH_INTERVAL.saturating_sub(last_flush.elapsed())
+        let message = if flush_pending {
+            receiver.recv_timeout(FLUSH_INTERVAL.saturating_sub(last_flush.elapsed()))
         } else {
-            Duration::from_secs(60)
+            receiver.recv().map_err(|_| RecvTimeoutError::Disconnected)
         };
-        match receiver.recv_timeout(wait) {
+        match message {
             Ok(Message::Record(item)) => {
                 let same_native_report = item.record.event.step == Step::ProcessExit
                     && records.iter().any(|(_, saved)| {
@@ -599,12 +614,17 @@ fn run(
                 let size = serialized_size(&item);
                 bytes += size;
                 records.push_back((size, *item));
+                trim(&mut records, &mut bytes, now_ms());
                 dirty = true;
+                flush_pending = true;
             }
             Ok(Message::Flush(reply)) => {
-                if dirty && flush(&path, &records) {
-                    dirty = false;
+                dirty |= trim(&mut records, &mut bytes, now_ms());
+                if dirty {
+                    dirty = !flush(&path, &records);
+                    last_flush = Instant::now();
                 }
+                flush_pending = false;
                 let _ = reply.send(());
             }
             Ok(Message::Snapshot {
@@ -613,7 +633,8 @@ fn run(
                 area,
                 reply,
             }) => {
-                trim(&mut records, &mut bytes, now_ms());
+                dirty |= trim(&mut records, &mut bytes, now_ms());
+                flush_pending = dirty;
                 let mut selected: Vec<_> = records
                     .iter()
                     .rev()
@@ -635,6 +656,7 @@ fn run(
                 let _ = reply.send(result);
             }
             Ok(Message::Clear { profile, reply }) => {
+                dirty |= trim(&mut records, &mut bytes, now_ms());
                 let remaining = records
                     .iter()
                     .filter(|(_, item)| {
@@ -648,21 +670,22 @@ fn run(
                     bytes = records.iter().map(|(size, _)| *size).sum();
                     dirty = false;
                 }
+                flush_pending = false;
+                last_flush = Instant::now();
                 let _ = reply.send(cleared);
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => {
+                dirty |= trim(&mut records, &mut bytes, now_ms());
                 if dirty {
                     let _ = flush(&path, &records);
                 }
                 return;
             }
         }
-        let before = bytes;
-        trim(&mut records, &mut bytes, now_ms());
-        dirty |= before != bytes;
-        if dirty && last_flush.elapsed() >= FLUSH_INTERVAL {
+        if flush_pending && last_flush.elapsed() >= FLUSH_INTERVAL {
             dirty = !flush(&path, &records);
+            flush_pending = false;
             last_flush = Instant::now();
         }
     }
@@ -702,7 +725,9 @@ impl Trace {
     }
 
     pub fn emit(&self, step: Step, outcome: Outcome, code: Option<&str>) {
-        if let Some(journal) = &self.journal {
+        if outcome == Outcome::Failed
+            && let Some(journal) = &self.journal
+        {
             let mut event = self.event.clone();
             event.step = step;
             event.outcome = outcome;
@@ -718,11 +743,14 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn journal_ignores_offline_skips_mislabeled_as_failures() {
+    async fn journal_keeps_only_failures_and_ignores_expected_offline_errors() {
         let directory = Temp::new();
         let journal = Diagnostics::open(directory.0.clone());
         let operation = operation();
         for (step, outcome, code) in [
+            (Step::Start, Outcome::Started, "unknown"),
+            (Step::Start, Outcome::Succeeded, "unknown"),
+            (Step::QualitySwitch, Outcome::Cancelled, "unknown"),
             (Step::Source, Outcome::Failed, "offline_unavailable"),
             (Step::Source, Outcome::Skipped, "offline_unavailable"),
             (Step::Decode, Outcome::Failed, "html_media:3"),
@@ -735,17 +763,9 @@ mod tests {
             .snapshot_filtered("account".into(), Some(operation), Some(Area::Playback))
             .await
             .unwrap();
-        assert_eq!(records.len(), 2);
-        assert!(
-            records
-                .iter()
-                .any(|record| record.event.code.as_deref() == Some("html_media:3"))
-        );
-        assert!(
-            records
-                .iter()
-                .any(|record| record.event.outcome == Outcome::Skipped)
-        );
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].event.code.as_deref(), Some("html_media:3"));
+        assert_eq!(records[0].event.outcome, Outcome::Failed);
         journal.flush_on_exit();
     }
 
@@ -771,7 +791,7 @@ mod tests {
     }
 
     #[test]
-    fn timed_flush_retries_after_the_destination_becomes_writable() {
+    fn failed_flush_waits_for_activity_before_retrying() {
         let directory = Temp::new();
         let path = directory.0.join("events.json");
         fs::create_dir_all(&path).unwrap();
@@ -798,6 +818,19 @@ mod tests {
             .unwrap();
         assert!(!writes.recv_timeout(Duration::from_secs(3)).unwrap());
         fs::remove_dir(&path).unwrap();
+        assert_eq!(
+            writes.recv_timeout(FLUSH_INTERVAL + Duration::from_millis(200)),
+            Err(RecvTimeoutError::Timeout)
+        );
+        let (reply, _result) = oneshot::channel();
+        sender
+            .send(Message::Snapshot {
+                profile: String::new(),
+                operation: None,
+                area: None,
+                reply,
+            })
+            .unwrap();
         assert!(writes.recv_timeout(Duration::from_secs(3)).unwrap());
         let records = read_limited::<Vec<Stored>>(&path, MAX_BYTES).unwrap();
         assert_eq!(records[0].record.event.operation, id);
@@ -850,10 +883,7 @@ mod tests {
             Outcome::Started,
         );
         focus.code = Some("focus_delayed".into());
-        assert_eq!(
-            focus.sanitized().unwrap().code.as_deref(),
-            Some("focus_delayed")
-        );
+        assert!(focus.sanitized().is_none());
         assert!(
             serde_json::from_value::<Input>(serde_json::json!({
                 "operation":operation(), "area":"playback", "step":"source", "outcome":"failed",
@@ -952,6 +982,39 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn startup_prunes_legacy_successes_and_expired_failures_from_disk() {
+        let directory = Temp::new();
+        let path = directory.0.join("events.json");
+        let now = now_ms();
+        let records = [
+            (now, Outcome::Succeeded),
+            (now - MAX_AGE_MS, Outcome::Failed),
+        ]
+        .map(|(at, outcome)| Stored {
+            profile: None,
+            record: Record {
+                at,
+                build: version(),
+                event: Input::new(&operation(), Area::Playback, Step::Start, outcome),
+            },
+        });
+        write_atomic(&path, &records).unwrap();
+        let diagnostics = Diagnostics::open(directory.0.clone());
+        assert!(
+            diagnostics
+                .snapshot_filtered(String::new(), None, None)
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            read_limited::<Vec<Stored>>(&path, MAX_BYTES)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[tokio::test]
     async fn an_incomplete_boot_is_distinct_from_confirmed_system_exit_and_ready_is_idempotent() {
         let directory = Temp::new();
         let previous = operation();
@@ -993,7 +1056,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn report_survives_reopen_and_groups_first_failure_with_final_result() {
+    async fn report_survives_reopen_with_the_initial_error() {
         let directory = Temp::new();
         let diagnostic = Diagnostics::open(directory.0.clone());
         let id = operation();

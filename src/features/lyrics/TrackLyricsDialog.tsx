@@ -13,7 +13,7 @@ import {lyricSearchQuery, rememberLyricSearchQuery} from './lyricSearchQuery'
 import {LyricsChooser} from './LyricsChooser'
 import {saveTrackLyrics} from './saveTrackLyrics'
 
-export function TrackLyricsDialog({track, stored: currentSelection, onClose, onSaved}: {readonly track: Track; readonly stored?: StoredLyrics | null; readonly onClose: () => void; readonly onSaved?: (lyrics: StoredLyrics) => void}) {
+export function TrackLyricsDialog({track, stored: currentSelection, onClose}: {readonly track: Track; readonly stored?: StoredLyrics | null; readonly onClose: () => void}) {
   const client = useQueryClient(),
     epoch = useRef(accountEpoch()).current
   const [query, setQuery] = useState(() => lyricSearchQuery(track, epoch))
@@ -91,7 +91,6 @@ export function TrackLyricsDialog({track, stored: currentSelection, onClose, onS
         const key = accountQueryKey('lyric-editor', track.id)
         void client.cancelQueries({queryKey: key, exact: true}, {revert: false})
         client.setQueryData(key, value)
-        onSaved?.(value)
         onClose()
       }
     } catch (cause) {

@@ -1200,7 +1200,6 @@ function flushPosition(notify = false, completed = false) {
   })
 }
 usePlayerStore.subscribe((state, previous) => {
-  if (state.current?.id !== previous.current?.id && typeof sessionStorage !== 'undefined') sessionStorage.removeItem('lyrics-subtitles-override')
   if (state.shuffled !== previous.shuffled || !state.queue.length) shuffleDeck.reset()
   if ((!isMobile || !nativeAutonomousQueue) && state.shuffled && (state.queue !== previous.queue || state.current?.id !== previous.current?.id || !previous.shuffled)) {
     shuffleDeck.observe(shuffleItems(state.queue), state.current?.id ?? '')

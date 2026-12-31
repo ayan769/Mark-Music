@@ -144,6 +144,7 @@ class PlaybackService : MediaSessionService() {
         outcome: String,
         code: String? = null,
     ) {
+        if (outcome != "failed") return
         val profile = listeningProfile ?: return
         val session = diagnosticAccount ?: return
         val track = id.split(':', limit = 3)

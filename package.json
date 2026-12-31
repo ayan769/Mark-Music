@@ -40,6 +40,9 @@
     "dev:large-screen": "vite --mode large-screen",
     "build:large-screen": "tsc --noEmit && vite build --mode large-screen",
     "android:large-screen": "node scripts/android-local.mjs large-screen",
+    "dev:tv": "vite --mode android-tv",
+    "build:tv": "tsc --noEmit && vite build --mode android-tv",
+    "android:tv": "node scripts/android-local.mjs large-screen --tv",
     "check:css-compat": "node scripts/css-compat.mjs",
     "check:car-engine": "node scripts/car-css-e2e.mjs"
   },
@@ -49,6 +52,7 @@
     "@tauri-apps/plugin-dialog": "~2.8.4",
     "@tauri-apps/plugin-store": "~2.5.1",
     "core-js": "^3.51.0",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.544.0",
     "opencc-js": "1.4.2",
     "qrcode.react": "^4.2.0",

@@ -1,7 +1,7 @@
 import {useLayoutEffect, useRef, type RefObject} from 'react'
 import {subscribeMediaQuery} from './subscribeMediaQuery'
 
-type PageMotion = 'forward' | 'back' | 'switch' | 'player'
+type PageMotion = 'forward' | 'back' | 'switch' | 'player' | 'fade'
 
 const running = new WeakMap<HTMLElement, Animation>()
 
@@ -16,11 +16,14 @@ export function animatePage(element: HTMLElement, motion: PageMotion, touch: boo
   const distance = touch ? 34 : 16
   const direction = motion === 'back' ? -1 : 1
   const startingPosition = motion === 'switch' || motion === 'player' ? `translate3d(0, ${motion === 'player' ? 22 : 6}px, 0)` : `translate3d(${direction * distance}px, 0, 0)`
-  const frames = [
-    {opacity: motion === 'back' ? 1 : motion === 'switch' ? 0.5 : 0.62, transform: startingPosition},
-    {opacity: 1, transform: 'none'}
-  ]
-  const duration = motion === 'switch' ? 175 : touch ? 245 : 215
+  const frames =
+    motion === 'fade'
+      ? [{opacity: 0.84}, {opacity: 1}]
+      : [
+          {opacity: motion === 'back' ? 1 : motion === 'switch' ? 0.5 : 0.62, transform: startingPosition},
+          {opacity: 1, transform: 'none'}
+        ]
+  const duration = motion === 'fade' ? 150 : motion === 'switch' ? 175 : touch ? 245 : 215
   const animation = element.animate(frames, {duration, easing: 'cubic-bezier(.2,.75,.25,1)'})
   running.set(element, animation)
   const update = () => {

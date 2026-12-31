@@ -11,14 +11,16 @@ import {hasTimedLyrics} from '../domain/lrc'
 import type {SongQuery} from '../domain/songIdentity'
 import {rankLyricCandidates} from '../services/musicMatchRanking'
 import {LargeDialog} from './LargeDialog'
+import {TvVoiceInput} from './TvVoiceInput'
 import {lyricSearchQuery, rememberLyricSearchQuery} from '../features/lyrics/lyricSearchQuery'
 import {LyricMatchActions} from '../features/lyrics/LyricMatchActions'
 import {saveTrackLyrics} from '../features/lyrics/saveTrackLyrics'
 
-export function LargeLyricSearch({track, stored: present, onSaved, onClose}: {readonly track: Track; readonly stored?: StoredLyrics | null; readonly onSaved?: (value: StoredLyrics) => void; readonly onClose: () => void}) {
+export function LargeLyricSearch({track, stored: present, onClose}: {readonly track: Track; readonly stored?: StoredLyrics | null; readonly onClose: () => void}) {
   const epoch = useRef(accountEpoch()).current
   const [query, setQuery] = useState(() => lyricSearchQuery(track, epoch))
   const {title, artist} = query
+  const titleInput = useRef<HTMLInputElement>(null), artistInput = useRef<HTMLInputElement>(null)
   const changeQuery = (field: keyof SongQuery, value: string) => setQuery(previous => ({...previous, [field]: value}))
   const [submitted, setSubmitted] = useState(query),
     [busy, setBusy] = useState(false),
@@ -50,7 +52,6 @@ export function LargeLyricSearch({track, stored: present, onSaved, onClose}: {re
         const key = accountKeyAt(epoch, 'lyric-editor', track.id)
         void client.cancelQueries({queryKey: key, exact: true}, {revert: false})
         client.setQueryData(key, value)
-        onSaved?.(value)
         onClose()
       }
     } catch (cause) {
@@ -83,10 +84,12 @@ export function LargeLyricSearch({track, stored: present, onSaved, onClose}: {re
       >
         <div className="large-lyric-fields">
           <label className="large-search">
-            <input data-primary-focus aria-label="歌词搜索歌曲名" placeholder="歌曲名" value={title} onChange={e => changeQuery('title', e.target.value)} />
+            <input ref={titleInput} data-primary-focus aria-label="歌词搜索歌曲名" placeholder="歌曲名" value={title} onChange={e => changeQuery('title', e.target.value)} />
+            <TvVoiceInput input={titleInput} />
           </label>
           <label className="large-search">
-            <input aria-label="歌词搜索歌手" placeholder="歌手（可选）" value={artist} onChange={e => changeQuery('artist', e.target.value)} />
+            <input ref={artistInput} aria-label="歌词搜索歌手" placeholder="歌手（可选）" value={artist} onChange={e => changeQuery('artist', e.target.value)} />
+            <TvVoiceInput input={artistInput} />
           </label>
         </div>
         <button className="large-primary" type="submit" disabled={!title.trim() || results.isFetching}>

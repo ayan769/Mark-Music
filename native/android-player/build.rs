@@ -7,6 +7,9 @@ fn main() {
         "snapshot",
         "register_listener",
         "remove_listener",
+        "recognize_voice_input",
+        "allow_local_network",
+        "lan_discovery",
     ])
     .android_path("android")
     .build();

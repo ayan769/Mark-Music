@@ -13,7 +13,6 @@ const mocks = {
   useCompactLayout: `export const useCompactLayout=()=>globalThis.mediaLayout.compact;export const useTabletWidth=()=>!globalThis.mediaLayout.compact;`,
   playerStore: `export const usePlayerStore=selector=>selector(globalThis.mediaLayout.state);export const logicalPlaybackIdentity=()=>'',playbackClock=()=>0,playbackRates=[1],reloadCurrentAudioSource=()=>{};`,
   floatingLyrics: `export const useFloatingLyrics=selector=>selector({error:''});`,
-  useBiliSubtitles: `export const useBiliSubtitles=()=>({choices:[],toggle(){},active:false,preferred:false});`,
   useAutoLyricAlignment: `export const useAutoLyricAlignment=()=>({busy:false,message:'',failed:false});`,
   useSourceTitleMetadata: `export const useSourceTitleMetadata=()=>null;`,
   useArtworkFit: `export const useArtworkFit=()=>({stage:{current:null},onRatio(){}});`,

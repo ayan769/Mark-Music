@@ -23,9 +23,9 @@ import {resolveSeasonEntry, playbackIntent} from '../features/player/playerStore
 import {ListSort, useListSort} from '../shared/ListSort'
 import {CoverBadge} from '../shared/CoverBadge'
 import {loadCollectionMetadata} from './collectionMetadata'
-import {useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react'
+import {useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref, type RefObject} from 'react'
 import {useInfiniteQuery, useQuery, useQueryClient} from '@tanstack/react-query'
-import {ArrowLeft, Check, ChevronRight, Folder, Heart, History, Link2, ListChecks, MoreHorizontal, Palette, Play, RefreshCw, ScanSearch, Search, Sparkles, Square, SquareCheck, UserRound, X} from '../shared/icons'
+import {ArrowLeft, Check, ChevronRight, Folder, Heart, History, Link2, ListChecks, ListFilter as ListFilterIcon, LocateFixed, MoreHorizontal, Palette, Play, RefreshCw, ScanSearch, Search, Sparkles, Square, SquareCheck, UserRound, X} from '../shared/icons'
 import type {Track} from '../domain/track'
 import {DownloadListButton, type LinkedTrackActions} from './TrackActions'
 import {playlistContext, collectionContext} from './playbackContext'
@@ -71,6 +71,8 @@ import {LargeLibraryImport} from './LibraryImport'
 import {SearchHistoryStrip} from '../features/search/SearchHistoryStrip'
 import {useSearchHistory} from '../features/search/useSearchHistory'
 import {dismissLargeKeyboard} from './keyboard'
+import {focusSearch} from '../shared/focusSearch'
+import {TvVoiceInput} from './TvVoiceInput'
 import {useVideoEntry} from './useVideoEntry'
 import type {ImportedEntry, ImportedEntriesSnapshot} from '../domain/importedEntry'
 
@@ -301,7 +303,7 @@ export function LargeLibrary({tab, setTab, navigate, folder, filterState}: {read
         }}
       />
       <Failure error={opener.error} />
-      <div className="large-grid">
+      <div className="large-grid large-library-grid">
         {scope === 'playlists' ? (
           rankList(playlists.data || [], preferences, playlistEntity)
             .filter(p => matches(p.name))
@@ -336,13 +338,16 @@ export function LargeLibrary({tab, setTab, navigate, folder, filterState}: {read
   )
 }
 
-export function ListFilter({value, onChange, label = '搜索列表中的音乐'}: {readonly value: string; readonly onChange: (value: string) => void; readonly label?: string}) {
+export function ListFilter({value, onChange, label = '搜索列表中的音乐', inputRef, onClose}: {readonly value: string; readonly onChange: (value: string) => void; readonly label?: string; readonly inputRef?: RefObject<HTMLInputElement | null>; readonly onClose?: () => void}) {
+  const ownInput = useRef<HTMLInputElement>(null)
+  const field = inputRef ?? ownInput
   return (
     <label className="large-search">
       <Search size={22} />
-      <input data-primary-focus aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)} />
-      {value && (
-        <button aria-label="清空搜索" onClick={() => onChange('')}>
+      <input ref={field} data-primary-focus aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)} />
+      <TvVoiceInput input={field} />
+      {(value || onClose) && (
+        <button type="button" aria-label={onClose ? '关闭列表搜索' : '清空搜索'} onClick={onClose ?? (() => onChange(''))}>
           <X size={20} />
         </button>
       )}
@@ -455,6 +460,7 @@ export function LargePlaylist({
   playlist,
   onMore,
   onFavorite,
+  onBack,
   navigate,
   filterState,
   previewing
@@ -464,6 +470,7 @@ export function LargePlaylist({
   readonly playlist: Playlist
   readonly onFavorite?: (track: Track) => void
   readonly onMore: (t: Track, replaceVideo?: () => void, linked?: LinkedTrackActions) => void
+  readonly onBack: () => void
   readonly navigate: Navigate
 }) {
   const client = useQueryClient(),
@@ -487,6 +494,11 @@ export function LargePlaylist({
   const query = useQuery<Track[] | LinkedFolder | null>({queryKey: linked ? linkedFolderKey(linked) : accountQueryKey('library', playlist.id), queryFn: () => (linked ? getLinkedFolder(linked) : listPlaylistTracks(playlist.id))})
   const [filter, setFilter] = useFilter(filterState),
     [openerError, setOpenerError] = useState<unknown>()
+  const [searchOpen, setSearchOpen] = useState(() => Boolean(filter)),
+    [moreOpen, setMoreOpen] = useState(false)
+  const header = useRef<HTMLElement>(null)
+  const searchInput = useRef<HTMLInputElement>(null),
+    searchButton = useRef<HTMLButtonElement>(null)
   const offline = useOfflinePlayback()
   const refresh = useLinkedFolderRefresh(linked, query.isPending, offline.offline)
   const regularPlaylist = Array.isArray(query.data)
@@ -549,6 +561,12 @@ export function LargePlaylist({
   const currentRowId = tracks[playingIndex]?.id
   const list = useRef<HTMLDivElement>(null)
   const locateCurrent = useLocateCurrentRow(list, false, currentRowId)
+  const closeSearch = () => {
+    dismissLargeKeyboard()
+    setSearchOpen(false)
+    setFilter('')
+    requestAnimationFrame(() => searchButton.current?.focus({preventScroll: true}))
+  }
 
   const [addingSelected, setAddingSelected] = useState<Track[]>([])
   const replaced = (snapshot: ImportedEntriesSnapshot) => {
@@ -568,71 +586,168 @@ export function LargePlaylist({
   }
   return (
     <>
-      <header className="large-page-heading large-playlist-heading">
-        <div>
-          <h1>
-            {playlist.name}
-            {linked && <Link2 size={22} />}
-          </h1>
-          <p>
-            {raw.length} {linked ? '个视频 · B站关联收藏夹' : '首歌曲'}
-          </p>
+      <header ref={header} className="large-page-heading large-playlist-heading" data-search-open={(searchOpen && !organizer.editing) || undefined}>
+        <div className="large-playlist-header-row">
+          <button type="button" className="large-icon" aria-label="返回上一页" data-focus="playlist-back" onClick={onBack}>
+            <ArrowLeft />
+          </button>
+          <div className="large-playlist-title">
+            <h1 title={playlist.name}>
+              <span>{playlist.name}</span>
+              {linked && <Link2 size={20} aria-hidden="true" />}
+            </h1>
+            <p>
+              {raw.length} {linked ? '个视频 · B站关联收藏夹' : '首歌曲'}
+            </p>
+          </div>
+          <div className="large-playlist-actions">
+            {organizer.editing ? (
+              organizer.controls
+            ) : (
+              <>
+                <ListSort entity={entity} customOrder={editable} />
+                <button
+                  ref={searchButton}
+                  type="button"
+                  className="large-icon"
+                  aria-label={searchOpen ? '收起列表搜索' : '搜索列表中的音乐'}
+                  aria-expanded={searchOpen}
+                  aria-controls={searchOpen ? 'large-playlist-search' : undefined}
+                  data-focus="playlist-search"
+                  onClick={() => (searchOpen ? closeSearch() : focusSearch(() => setSearchOpen(true), searchInput))}
+                >
+                  <Search />
+                </button>
+                {!selection.selecting && (
+                  <>
+                    <button type="button" className="large-icon" aria-label="更多歌单操作" aria-haspopup="dialog" aria-expanded={moreOpen} data-focus="playlist-more" onClick={() => setMoreOpen(true)}>
+                      <MoreHorizontal />
+                    </button>
+                    <button
+                      type="button"
+                      className="large-primary large-playlist-play"
+                      aria-label="播放全部"
+                      data-focus="playlist-play"
+                      disabled={!tracks.some(track => !offlineUnavailable(track, offline) && (offline.offline || !track.sourceExpired))}
+                      onClick={() => void usePlayerStore.getState().playFromList(tracks, tracks[0].id, source)}
+                    >
+                      <Play />
+                      <span>播放全部</span>
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+          </div>
         </div>
-        <div className="large-toolbar">
-          {!selection.selecting && !organizer.editing && <LocateCurrentButton playingIndex={playingIndex} onLocate={locateCurrent} />}
-          {editable && organizer.controls}
-          <ListSort entity={entity} customOrder={editable} disabled={organizer.editing} />
-          {!selection.selecting && (
-            <>
-              {linked ? (
-                <button disabled={!tracks.length} onClick={selection.enter}>
-                  <ListChecks />
-                  多选
-                </button>
-              ) : (
-                <button disabled={!tracks.length} onClick={() => setMatching(true)}>
-                  自动匹配
-                </button>
-              )}
-              {editable && (
-                <>
-                  <button type="button" data-focus="playlist-organize-metadata" disabled={organization.busy || organizer.editing || !raw.length} onClick={() => void organization.start()}>
-                    <Sparkles />
-                    一键整理
-                  </button>
-                  <button disabled={raw.length < 2} title="查找重复" aria-label="查找重复" onClick={() => duplicates.setOpen(true)}>
-                    <ScanSearch />
-                  </button>
-                </>
-              )}
-              {linked && !refresh.message && (
-                <button type="button" disabled={!refresh.canRetry} onClick={() => void refresh.refresh()}>
-                  <RefreshCw />
-                  {refresh.refreshing ? '同步中' : '同步'}
-                </button>
-              )}
-              {imported.missing.length > 0 && (
-                <button onClick={() => setCompletion(true)}>
-                  <RefreshCw />
-                  补全未匹配 · {imported.missing.length}
-                </button>
-              )}
-              <DownloadListButton tracks={tracks} />
-              <button className="large-primary" disabled={!tracks.some(track => !offlineUnavailable(track, offline) && (offline.offline || !track.sourceExpired))} onClick={() => void usePlayerStore.getState().playFromList(tracks, tracks[0].id, source)}>
-                <Play />
-                播放全部
-              </button>
-            </>
-          )}
-        </div>
+        {searchOpen && !organizer.editing && (
+          <div
+            id="large-playlist-search"
+            onKeyDown={event => {
+              if (event.key !== 'Escape') return
+              event.preventDefault()
+              event.stopPropagation()
+              closeSearch()
+            }}
+          >
+            <ListFilter inputRef={searchInput} value={filter} onChange={setFilter} onClose={closeSearch} />
+          </div>
+        )}
       </header>
-      <ListFilter
-        value={filter}
-        onChange={value => {
-          organizer.cancel()
-          setFilter(value)
-        }}
-      />
+      {moreOpen && (
+        <LargeDialog title="歌单操作" className="large-playlist-menu" onClose={() => setMoreOpen(false)}>
+          <div className="large-options">
+            {playingIndex >= 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false)
+                  locateCurrent()
+                }}
+              >
+                <LocateFixed /> 定位当前播放
+              </button>
+            )}
+            <DownloadListButton tracks={tracks} />
+            {linked ? (
+              <button
+                type="button"
+                disabled={!tracks.length}
+                onClick={() => {
+                  setMoreOpen(false)
+                  selection.enter()
+                  requestAnimationFrame(() => header.current?.closest('.large-main')?.querySelector<HTMLElement>('[data-focus="linked-select-all"]')?.focus())
+                }}
+              >
+                <ListChecks /> 多选
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!tracks.length}
+                onClick={() => {
+                  setMoreOpen(false)
+                  setMatching(true)
+                }}
+              >
+                <ScanSearch /> 自动匹配
+              </button>
+            )}
+            {editable && (
+              <>
+                <button
+                  type="button"
+                  data-focus="playlist-organize-metadata"
+                  disabled={organization.busy || !raw.length}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    void organization.start()
+                  }}
+                >
+                  <Sparkles /> 一键整理
+                </button>
+                <button
+                  type="button"
+                  disabled={!organizer.canEdit}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    organizer.start()
+                    requestAnimationFrame(() => header.current?.querySelector<HTMLElement>('.organizer-controls button')?.focus({preventScroll: true}))
+                  }}
+                >
+                  <ListFilterIcon /> 整理曲目
+                </button>
+                <button
+                  type="button"
+                  disabled={raw.length < 2}
+                  onClick={() => {
+                    setMoreOpen(false)
+                    duplicates.setOpen(true)
+                  }}
+                >
+                  <ScanSearch /> 查找重复
+                </button>
+              </>
+            )}
+            {linked && !refresh.message && (
+              <button type="button" disabled={!refresh.canRetry} onClick={() => void refresh.refresh()}>
+                <RefreshCw /> {refresh.refreshing ? '同步中' : '同步'}
+              </button>
+            )}
+            {imported.missing.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false)
+                  setCompletion(true)
+                }}
+              >
+                <RefreshCw /> 补全未匹配 · {imported.missing.length}
+              </button>
+            )}
+          </div>
+        </LargeDialog>
+      )}
       <PlaylistOrganizationStatus organization={organization} />
       {organizer.error && (
         <p className="large-error" role="alert">
@@ -1027,6 +1142,7 @@ export function LargeSearch({query, setQuery, navigate, kind, setKind, onBack}: 
         >
           <Search size={22} />
           <input ref={inputRef} data-primary-focus data-focus="search-input" value={input} onChange={event => setInput(event.target.value)} placeholder="搜索歌曲、歌手或 BV 号" aria-label="搜索歌曲、歌手、BV 号或链接" />
+          <TvVoiceInput input={inputRef} />
           {(input || query) && (
             <button type="button" className="large-icon" aria-label="清空搜索" onClick={clear}>
               <X size={19} />
@@ -1075,6 +1191,7 @@ export function LargeVideoCard({video, opener, focusPrefix}: {readonly video: Bi
 }
 
 export function LargeCreator({route, navigate, replace}: {readonly route: Extract<Route, {kind: 'creator'}>; readonly navigate: Navigate; readonly replace: Navigate}) {
+  const inputRef = useRef<HTMLInputElement>(null)
   const {item} = route,
     mid = Number(item.bvid.slice(3)),
     tab = route.tab || 'videos',
@@ -1174,7 +1291,8 @@ export function LargeCreator({route, navigate, replace}: {readonly route: Extrac
             }}
           >
             <Search size={22} />
-            <input data-primary-focus aria-label="搜索这个UP主的视频" placeholder="搜索这个UP主的视频" value={input} onChange={e => setInput(e.target.value)} />
+            <input ref={inputRef} data-primary-focus aria-label="搜索这个UP主的视频" placeholder="搜索这个UP主的视频" value={input} onChange={e => setInput(e.target.value)} />
+            <TvVoiceInput input={inputRef} />
             <button type="submit">搜索</button>
           </form>
         </div>

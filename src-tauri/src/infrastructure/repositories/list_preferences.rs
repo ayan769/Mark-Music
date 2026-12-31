@@ -9,7 +9,7 @@ pub struct Preference {
     pub display_rank: Option<String>,
     pub sort_rule: Option<String>,
 }
-pub use crate::domain::list_preferences::{valid_rank, valid_rule};
+pub use crate::domain::list_preferences::{is_play_sort, valid_rank, valid_rule};
 pub fn init(c: &Connection) -> rusqlite::Result<()> {
     c.execute_batch("CREATE TABLE IF NOT EXISTS list_preferences(entity TEXT PRIMARY KEY,display_rank TEXT,sort_rule TEXT);")
 }
@@ -110,7 +110,7 @@ pub(super) fn save_in_transaction(c: &Connection, changes: &[Preference]) -> Res
         {
             return Err("收藏已被删除，请刷新列表后重试".into());
         }
-        let play_sort = matches!(row.sort_rule.as_deref(), Some("plays:asc" | "plays:desc"));
+        let play_sort = row.sort_rule.as_deref().is_some_and(is_play_sort);
         if row.display_rank.as_ref().is_some_and(|s| !valid_rank(s))
             || row.sort_rule.as_ref().is_some_and(|s| !valid_rule(s)) && !play_sort
         {

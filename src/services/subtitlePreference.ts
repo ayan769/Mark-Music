@@ -16,9 +16,3 @@ export function readSubtitlePreference(): SubtitlePreference | undefined {
     /* Use the default if the preference is unreadable. */
   }
 }
-
-export function storeSubtitlePreference({language, languageKey, ai}: SubtitlePreference) {
-  if (!languageTag.test(language) || !languageTag.test(languageKey)) return
-  localStorage.setItem(storageKey, JSON.stringify({language, languageKey, ai}))
-  window.dispatchEvent(new Event('bilimusic-subtitle-preference'))
-}

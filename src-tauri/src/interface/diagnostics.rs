@@ -176,8 +176,11 @@ pub fn diagnostics_record(
     expected_account_session: Option<String>,
     event: Input,
 ) -> Result<(), &'static str> {
+    if event.outcome != Outcome::Failed {
+        return Ok(());
+    }
     let profile = match event.area {
-        Area::Startup if event.step == Step::WebviewReady && event.outcome == Outcome::Failed => {
+        Area::Startup if event.step == Step::WebviewReady => {
             if let Some(code @ ("script_error" | "promise_rejection" | "render_error")) =
                 event.code.as_deref()
             {

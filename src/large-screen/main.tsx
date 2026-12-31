@@ -15,8 +15,7 @@ import {StrictMode, useEffect} from 'react'
 import {installStartupDiagnostics} from '../services/diagnostics'
 import {createRoot} from 'react-dom/client'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
-import {SubtitleController} from '../features/lyrics/useBiliSubtitles'
-import {isAndroid} from '../services/platform'
+import {isAndroid, isAndroidTv} from '../services/platform'
 import {installOverlayBack} from '../shared/overlayStack'
 import {installMobileKeyboard} from '../shared/mobileKeyboard'
 import {controlMobileAudio} from '../features/player/mobileAudio'
@@ -38,9 +37,13 @@ import '../features/search/explore.css'
 import '../features/chapters/chapters.css'
 import '../features/settings/diagnostics.css'
 import '../styles/lite-motion.css'
+import './car-landscape.css'
+import './tv.css'
 
 document.documentElement.dataset.layout = 'large'
-document.documentElement.style.setProperty('--large-scale', String([0.9, 1, 1.15].includes(Number(localStorage.getItem('large-ui-size'))) ? Number(localStorage.getItem('large-ui-size')) : 1))
+if (isAndroidTv) document.documentElement.dataset.androidTv = ''
+const savedSize = Number(localStorage.getItem('large-ui-size'))
+document.documentElement.style.setProperty('--large-scale', String([0.9, 1, 1.15].includes(savedSize) ? savedSize : isAndroidTv ? 1.15 : 1))
 document.documentElement.style.setProperty('--large-lyric-scale', String([0.85, 1, 1.2].includes(Number(localStorage.getItem('large-lyrics-size'))) ? Number(localStorage.getItem('large-lyrics-size')) : 1))
 document.documentElement.dataset.platform = isAndroid ? 'android' : 'desktop'
 installMobileKeyboard({scrollContainers: '.dialog-scroll-body,.large-library-import-dialog .import-body,.large-dialog,.large-main', topInset: 58, onDismiss: dismissLargeKeyboard})
@@ -59,7 +62,6 @@ import.meta.hot?.dispose(stopRuntime)
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={client}>
-      <SubtitleController />
       <LargeScreenApp />
       <DiagnosticBoot />
     </QueryClientProvider>

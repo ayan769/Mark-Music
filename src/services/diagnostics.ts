@@ -70,10 +70,10 @@ export const clearDiagnostics = () => scoped<void>('diagnostics_clear')
 export const saveDiagnosticsReport = (operation?: string, area?: DiagnosticArea) => scoped<boolean>('diagnostics_save_report', {operation, area})
 
 function suppressOfflineDiagnostic(event: DiagnosticEvent, offline: boolean) {
-  if (event.outcome === 'failed' && event.code === 'offline_unavailable') return true
+  if (event.code === 'offline_unavailable') return true
   if (!offline) return false
   if (event.area === 'video') return true
-  if (event.outcome !== 'failed' || event.source === 'cache' || event.source === 'local-download') return false
+  if (event.source === 'cache' || event.source === 'local-download') return false
   return event.source === 'online' || ['resolve', 'source', 'start', 'quality-switch', 'recovery'].includes(event.step)
 }
 
@@ -96,7 +96,7 @@ export function startDiagnosticTrace(area: 'playback' | 'video', details: Diagno
       context = {...context, ...details}
     },
     emit(step: DiagnosticStep, outcome: DiagnosticOutcome, details?: DiagnosticDetails) {
-      if (!operation || !session || epoch !== accountEpoch()) return
+      if (outcome !== 'failed' || !operation || !session || epoch !== accountEpoch()) return
       const event: DiagnosticEvent = {...context, ...details, operation, area, step, outcome, elapsedMs: Math.max(0, Date.now() - started)}
       if (suppressOfflineDiagnostic(event, isOffline())) return
       void session

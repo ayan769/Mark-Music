@@ -63,6 +63,26 @@
 .app-shell .history-buttons button { border-radius: 8px; }
 .app-shell .explore-topbar-title { color: var(--ink); font-weight: 700; }
 
+.app-shell .stage-route-frame[data-phone-browse] {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+.app-shell .stage-route-frame[data-phone-browse] > .stage-scroll {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+.app-shell .stage-route-frame[data-phone-browse] > .topbar {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  height: 52px;
+  padding: 0 14px 8px;
+  border: 0;
+  background: transparent;
+}
+.app-shell .stage-route-frame[data-phone-browse] > .topbar .search-field { height: 44px; }
+
 .browse-page-title { display: none; }
 .app-shell .downloads-view { padding-top: 0; }
 .app-shell .library-header h2,

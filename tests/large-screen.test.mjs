@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {readFile} from 'node:fs/promises'
-import {appLabelResources, editionManifest} from '../scripts/android-manifest.mjs'
+import {androidTvConfig, appLabelResources, editionManifest} from '../scripts/android-manifest.mjs'
 const code = (await build({entryPoints: ['src/large-screen/focus.ts'], bundle: true, write: false, format: 'esm'})).outputFiles[0].text
 const {nextFocus} = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
 const box = (id, left, top, width = 60, height = 60) => ({id, left, top, width, height})
@@ -65,6 +65,21 @@ test('large screen target preserves native Android identity and uses isolated ou
 test('manifest preparation is repeatable after regenerating or preparing twice', () => {
   const once = editionManifest(manifest, true)
   assert.equal(editionManifest(once, true), once)
+})
+test('the Android TV target has its own launcher and delegates the microphone to the system', async () => {
+  const car = JSON.parse(await readFile('src-tauri/tauri.large-screen.conf.json', 'utf8'))
+  const tv = androidTvConfig(car)
+  assert.equal(tv.identifier, 'app.bilimusic.tv')
+  assert.notEqual(tv.identifier, car.identifier)
+  assert.equal(tv.productName, 'Mark Music TV')
+  assert.equal(tv.build.frontendDist, car.build.frontendDist)
+  assert.equal(tv.build.beforeBuildCommand, 'npm run build:tv')
+  const xml = editionManifest(manifest.replace('<application>', '<uses-permission android:name="android.permission.RECORD_AUDIO" /><application>'), true, true)
+  assert.match(xml, /software\.leanback" android:required="true"/)
+  assert.match(xml, /touchscreen" android:required="false"/)
+  assert.match(xml, /LEANBACK_LAUNCHER/)
+  assert.doesNotMatch(xml, /RECORD_AUDIO/)
+  assert.equal(editionManifest(xml, true, true), xml)
 })
 test('only the car player receives night-mode configuration changes in place', () => {
   const input = manifest.replace('android:name=".MainActivity"', 'android:name=".MainActivity" android:configChanges="orientation|screenSize"')

@@ -9,6 +9,9 @@ import {CollectionDialog} from '../../shared/CollectionDialog'
 import {DialogScrollRegion} from '../../shared/DialogScrollRegion'
 import {refreshLocalLibrary} from '../../app/libraryRefresh'
 import {SettingsDisclosure} from './SettingsDisclosure'
+import {isAndroid, isWindows} from '../../services/platform'
+import {cancelLanReceiver, importLanBackup, type LanSelection} from '../../services/lanSync'
+import {LanSyncActions} from './LanSyncActions'
 import './local-data.css'
 
 const labels = {
@@ -24,10 +27,14 @@ const labels = {
 export function LocalDataSettings({large = false}: {readonly large?: boolean}) {
   const client = useQueryClient()
   const [busy, setBusy] = useState(false)
-  const [selection, setSelection] = useState<LocalBackupSelection>()
+  const [selection, setSelection] = useState<LocalBackupSelection | LanSelection>()
   const [message, setMessage] = useState<{text: string; error?: boolean}>()
   const operation = useRef(0)
   const pending = useRef(false)
+  const lanId = selection && 'lanId' in selection ? selection.lanId : undefined
+  useEffect(() => () => {
+    if (lanId) void cancelLanReceiver(lanId).catch(() => undefined)
+  }, [lanId])
   useEffect(() => {
     const invalidate = () => {
       operation.current++
@@ -69,7 +76,7 @@ export function LocalDataSettings({large = false}: {readonly large?: boolean}) {
   function confirm(mode: LocalBackupMode) {
     if (!selection) return
     void run(async current => {
-      const result = await importLocalBackup(selection, mode)
+      const result = 'lanId' in selection ? await importLanBackup(selection, mode) : await importLocalBackup(selection, mode)
       if (!current()) return
       setSelection(undefined)
       setMessage({text: `导入完成。安全快照已保存到 ${result.safetySnapshotPath}`})
@@ -110,6 +117,10 @@ export function LocalDataSettings({large = false}: {readonly large?: boolean}) {
       </div>
       {message && !selection && <BackupMessage {...message} />}
       {selection && <LocalBackupDialog large={large} preview={selection.preview} busy={busy} error={message?.error ? message.text : undefined} close={() => !pending.current && setSelection(undefined)} confirm={confirm} />}
+      {(isAndroid || isWindows) && <LanSyncActions large={large} disabled={busy || !!selection} onReceived={selected => {
+        setMessage(undefined)
+        setSelection(selected)
+      }} />}
     </SettingsDisclosure>
   )
 }

@@ -5,6 +5,8 @@ export const isLargeScreen = import.meta.env?.VITE_BILIMUSIC_EDITION === 'large-
 // before bundling the same frontend used by the other four platforms.
 export const isOHOS = isTauri() && import.meta.env?.VITE_BILIMUSIC_PLATFORM === 'ohos'
 export const isAndroid = isTauri() && !isOHOS && /Android/i.test(navigator.userAgent)
+export const isWindows = isTauri() && !isAndroid && !isOHOS && /Windows/i.test(navigator.userAgent)
+export const isAndroidTv = isAndroid && import.meta.env?.VITE_BILIMUSIC_TV === 'true'
 const androidChromium = isAndroid && /\bChrome\/(\d+)/.exec(navigator.userAgent)
 // The old car WebView can stall when video is seeked at HAVE_METADATA.
 export const needsDecodedFrameBeforeVideoSeek = isLargeScreen && !!androidChromium && Number(androidChromium[1]) < 75

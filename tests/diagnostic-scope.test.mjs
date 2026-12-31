@@ -51,24 +51,27 @@ test('a late diagnostic session lookup cannot log a previous account operation u
   assert.deepEqual(sent, [])
 })
 
-test('an attempt groups source, media readiness and recovery, and captures its context before each asynchronous send', async () => {
+test('only failures are sent, with the context captured when each one occurs', async () => {
   const sent = []
   globalThis.diagnosticsFixture = (command, args) => Promise.resolve(command === 'account_session' ? 'current-session' : sent.push(args))
   const trace = startDiagnosticTrace('playback', {bvid: 'BV1JX73ztEEo', cid: 9, engine: 'android-media-player'})
   trace.emit('recovery', 'started', {initialCode: 'android_media:100:1'})
+  trace.emit('recovery', 'failed', {code: 'track_missing', initialCode: 'android_media:100:1'})
   trace.update({source: 'cache', actualQuality: 30280, codec: 'mp4a.40.2'})
   trace.emit('source', 'succeeded')
-  trace.emit('media-ready', 'succeeded')
+  trace.emit('buffer', 'skipped')
+  trace.emit('quality-switch', 'cancelled')
+  trace.emit('decode', 'failed', {code: 'html_media:3'})
   await flushed()
   assert.deepEqual(
     sent.map(item => item.event.step),
-    ['recovery', 'source', 'media-ready']
+    ['recovery', 'decode']
   )
   assert.ok(sent.every(item => item.expectedAccountSession === 'current-session' && item.event.operation === trace.operation))
   assert.equal(sent[0].event.source, undefined)
   assert.equal(sent[0].event.initialCode, 'android_media:100:1')
-  assert.equal(sent[2].event.codec, 'mp4a.40.2')
-  assert.equal(sent[2].event.actualQuality, 30280)
+  assert.equal(sent[1].event.codec, 'mp4a.40.2')
+  assert.equal(sent[1].event.actualQuality, 30280)
 })
 
 test('a report fetched across an account change is discarded before it reaches the UI', async () => {

@@ -42,16 +42,3 @@ export function lyricSubtitleLanguages(lines: readonly LyricLine[]) {
   if (largest < 2) return new Set<string>()
   return new Set(scriptGroups.flatMap(({languages}, index) => (counts[index] === largest ? languages : [])))
 }
-
-export function displaySubtitleChoice(choices: readonly SubtitleChoice[], preference?: SubtitlePreference, languages?: ReadonlySet<string>) {
-  const exact = preference && choices.find(choice => choice.language === preference.language)
-  if (exact) return exact
-  if (preference?.languageKey) {
-    const sameLanguage = choices.filter(choice => choice.languageKey === preference.languageKey)
-    const closest = sameLanguage.find(choice => !choice.ai) ?? sameLanguage[0]
-    if (closest) return closest
-  }
-  const sameScript = choices.filter(choice => languages?.has(choice.languageKey))
-  const chinese = choices.filter(choice => choice.languageKey === 'zh')
-  return sameScript.find(choice => !choice.ai) ?? sameScript[0] ?? chinese.find(choice => !choice.ai) ?? chinese[0] ?? choices.find(choice => !choice.ai) ?? choices[0]
-}

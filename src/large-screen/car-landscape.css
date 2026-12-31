@@ -1,0 +1,204 @@
+:root[data-layout="large"]:not([data-android-tv]) .large-nav-items > button,
+:root[data-layout="large"]:not([data-android-tv]) .large-dock button,
+:root[data-layout="large"]:not([data-android-tv]) .large-player .large-controls button {
+  transition: transform 120ms ease-out, background-color 120ms ease-out;
+}
+
+:root[data-layout="large"]:not([data-android-tv]) .large-nav-items > button:active,
+:root[data-layout="large"]:not([data-android-tv]) .large-dock button:active,
+:root[data-layout="large"]:not([data-android-tv]) .large-player .large-controls button:active {
+  transform: var(--lite-nav-press);
+}
+
+@media (orientation: landscape) and (max-height: 760px) {
+  :root[data-layout="large"]:not([data-android-tv]) {
+    --large-target: calc(18px + 30px * var(--large-scale));
+  }
+
+  :root:not([data-android-tv]) .large-shell:not(.player-open) > .large-main { padding: 10px 18px 16px; }
+  :root:not([data-android-tv]) .large-topbar { margin: 0 0 4px; }
+  :root:not([data-android-tv]) .large-page-heading { margin: 0 0 10px; }
+  :root:not([data-android-tv]) .large-page-heading h1 { font-size: var(--text-23); }
+  :root:not([data-android-tv]) .large-section-heading { margin: 14px 0 8px; }
+  :root:not([data-android-tv]) .large-library-heading { margin-bottom: 8px; padding-bottom: 5px; }
+  :root:not([data-android-tv]) .large-library-tools { margin-bottom: 10px; }
+  :root:not([data-android-tv]) .large-tabs > button { min-width: 76px; padding: 6px 12px; }
+  :root:not([data-android-tv]) .large-search {
+    min-height: var(--large-target);
+    margin-bottom: 10px;
+    padding: 3px 5px 3px 12px;
+  }
+  :root[data-layout="large"]:not([data-android-tv]) .large-explore-top { margin-bottom: 8px; }
+  :root[data-layout="large"]:not([data-android-tv]) .large-search > .large-primary { padding: 5px 12px; }
+  :root:not([data-android-tv]) .large-grid { grid-gap: 14px 12px; gap: 14px 12px; }
+  :root:not([data-android-tv]) .large-card strong { margin-top: 6px; }
+  :root:not([data-android-tv]) .large-card small { margin-top: 3px; }
+  :root:not([data-android-tv]) .large-empty { min-height: 120px; }
+
+  :root[data-layout="large"]:not([data-android-tv]) .large-track-main {
+    --large-track-gap: 9px;
+    min-height: 62px;
+    padding: 6px 8px;
+  }
+  :root:not([data-android-tv]) .large-track-main strong { line-height: 1.35; }
+  :root:not([data-android-tv]) .large-track-copy small { margin-top: 3px; }
+  :root:not([data-android-tv]) .large-track-number { width: 20px; }
+  :root[data-layout="large"]:not([data-android-tv]) .large-catalog-entry > .large-catalog-row { min-height: 62px; padding: 5px 8px; }
+  :root:not([data-android-tv]) .large-catalog-row > .large-card-art { width: 84px; height: 48px; margin-right: 10px; }
+  :root:not([data-android-tv]) .large-catalog-copy > strong { margin-top: 0; }
+
+  :root:not([data-android-tv]) .large-settings {
+    --car-settings-row: var(--large-target);
+    min-width: 0;
+  }
+  :root:not([data-android-tv]) .large-settings-column { min-width: 0; }
+  :root:not([data-android-tv]) .large-settings-account-row { display: flex; align-items: flex-start; margin-bottom: 8px; }
+  :root:not([data-android-tv]) .large-settings-account-row > .large-topbar { flex: none; margin: 0 6px 0 0; }
+  :root:not([data-android-tv]) .large-settings-account { flex: 1; min-width: 0; }
+  :root:not([data-android-tv]) .large-settings .large-account {
+    min-height: calc(var(--car-settings-row) + 4px);
+    margin: 0;
+    padding: 6px 12px !important;
+  }
+  :root:not([data-android-tv]) .large-settings .large-account > img,
+  :root:not([data-android-tv]) .large-settings .large-account > span {
+    width: 34px;
+    height: 34px;
+    margin-right: 10px;
+  }
+  :root:not([data-android-tv]) .large-settings .large-account > div { grid-gap: 2px; margin-right: 8px; }
+  :root:not([data-android-tv]) .large-settings .large-account strong {
+    font-size: var(--text-rem-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :root:not([data-android-tv]) .large-settings .large-account small { font-size: var(--text-rem-0-8); }
+
+  :root:not([data-android-tv]) .large-settings .settings-card,
+  :root:not([data-android-tv]) .large-settings .large-disclosure {
+    margin: 0 0 5px;
+    border-radius: 12px;
+  }
+  :root:not([data-android-tv]) .large-settings-common > section.settings-card {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    grid-gap: 2px 10px;
+    padding: 3px 10px;
+  }
+  :root:not([data-android-tv]) .large-settings .settings-card > summary,
+  :root:not([data-android-tv]) .large-settings .large-disclosure > summary,
+  :root:not([data-android-tv]) .large-settings-common .settings-navigation {
+    min-height: var(--car-settings-row);
+    padding: 6px 10px;
+  }
+  :root:not([data-android-tv]) .large-settings .settings-icon,
+  :root:not([data-android-tv]) .large-settings .settings-icon > svg,
+  :root:not([data-android-tv]) .large-settings .large-disclosure > summary > svg { width: 22px; height: 22px; }
+  :root:not([data-android-tv]) .large-settings .large-disclosure > summary > svg,
+  :root:not([data-android-tv]) .large-settings summary > .settings-icon,
+  :root:not([data-android-tv]) .large-settings-common .settings-navigation > .settings-icon { margin-right: 10px; }
+  :root:not([data-android-tv]) .large-settings .large-disclosure > summary::after,
+  :root:not([data-android-tv]) .large-settings .settings-disclosure-chevron { margin-left: 8px; }
+  :root:not([data-android-tv]) .large-settings summary strong,
+  :root:not([data-android-tv]) .large-settings-common .settings-navigation strong,
+  :root:not([data-android-tv]) .large-settings-common > section.settings-card > .settings-icon + div > strong,
+  :root:not([data-android-tv]) .large-settings .large-disclosure > summary strong { font-size: var(--text-rem-1); }
+  :root:not([data-android-tv]) .large-settings summary small,
+  :root:not([data-android-tv]) .large-settings-common .settings-navigation small,
+  :root:not([data-android-tv]) .large-settings-common > section.settings-card > .settings-icon + div > small,
+  :root:not([data-android-tv]) .large-settings .large-disclosure > summary small {
+    margin: 2px 0 0;
+    font-size: var(--text-rem-0-8);
+    line-height: 1.35;
+  }
+  :root:not([data-android-tv]) .large-settings-common > section.settings-card > div:nth-child(2),
+  :root:not([data-android-tv]) .large-settings .settings-disclosure-heading { gap: 0; }
+  :root:not([data-android-tv]) .large-settings .settings-disclosure-heading,
+  :root:not([data-android-tv]) .large-settings .large-disclosure > summary > span {
+    display: flex;
+    align-items: baseline;
+  }
+  :root:not([data-android-tv]) .large-settings summary strong,
+  :root:not([data-android-tv]) .large-settings .large-disclosure > summary strong {
+    flex: none;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :root:not([data-android-tv]) .large-settings summary small,
+  :root:not([data-android-tv]) .large-settings .large-disclosure > summary small {
+    min-width: 0;
+    margin: 0 0 0 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :root:not([data-android-tv]) .large-settings .settings-disclosure-body,
+  :root:not([data-android-tv]) .large-settings-common .settings-disclosure.about-version > .settings-disclosure-body,
+  :root:not([data-android-tv]) .large-settings .large-disclosure > .playback-cache-settings { padding: 2px 12px 12px; }
+  :root:not([data-android-tv]) .large-settings .settings-disclosure-body .settings-card { margin-bottom: 0; }
+  :root:not([data-android-tv]) .large-settings .large-setting-section { margin: 0 0 10px; padding: 10px 12px; }
+  :root:not([data-android-tv]) .large-settings .large-setting-section h2 { margin: 0 0 4px; font-size: var(--text-rem-1-1); }
+  :root:not([data-android-tv]) .large-settings .large-setting-row { padding: 3px 0; }
+  :root:not([data-android-tv]) .large-settings .large-setting-row > span { margin-right: 6px; }
+  :root[data-layout="large"]:not([data-android-tv]) .large-settings .large-options button {
+    margin: 2px 0 2px 4px;
+    padding: 5px 8px;
+  }
+  :root:not([data-android-tv]) .large-settings .large-options button > svg { width: 18px; height: 18px; margin-right: 4px; }
+  :root[data-layout="large"]:not([data-android-tv]) .large-settings .large-setting-toggle { padding: 6px 0; }
+  :root:not([data-android-tv]) .large-settings .large-section-heading { margin: 10px 0 6px; }
+  :root:not([data-android-tv]) .large-settings .large-section-heading h2 { font-size: var(--text-rem-1-1); }
+
+  :root:not([data-android-tv]) .large-player { --large-player-gap: 22px; padding-left: 18px; padding-right: 18px; }
+}
+
+@media (orientation: landscape) and (min-width: 960px) and (max-height: 760px) {
+  :root:not([data-android-tv]) .large-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column-gap: 12px;
+    align-items: start;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 650px) {
+  :root:not([data-android-tv]) .large-shell:not(.player-open) { grid-template-rows: minmax(0, 1fr) 68px; }
+  :root:not([data-android-tv]) .large-nav { padding: 8px; }
+  :root[data-layout="large"]:not([data-android-tv]) .large-brand { min-height: 44px; margin-bottom: 6px !important; }
+  :root[data-layout="large"]:not([data-android-tv]) .large-nav-items > button { min-height: 48px !important; padding: 8px !important; }
+  :root:not([data-android-tv]) .large-dock { padding: 5px 14px; }
+  :root[data-layout="large"]:not([data-android-tv]) .large-dock .large-controls button {
+    width: 52px; min-width: 52px; height: 52px; min-height: 52px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  :root:not([data-android-tv]) .large-shell:not(.player-open) { grid-template-rows: minmax(0, 1fr) 60px; }
+  :root:not([data-android-tv]) .large-nav { padding: 5px 7px; }
+  :root:not([data-android-tv]) .large-dock { padding: 4px 10px; }
+  :root[data-layout="large"]:not([data-android-tv]) .large-dock-actions > button { min-width: 48px; }
+  :root[data-layout="large"]:not([data-android-tv]) .large-dock .large-controls button {
+    width: 48px; min-width: 48px; height: 48px; min-height: 48px;
+  }
+  :root:not([data-android-tv]) .large-player { --large-player-gap: 14px; padding-left: 12px; padding-right: 12px; }
+}
+
+@media (orientation: landscape) and (max-width: 700px) and (max-height: 540px) {
+  :root:not([data-android-tv]) .large-shell:not(.player-open) { grid-template-columns: 64px minmax(0, 1fr); }
+  :root[data-layout="large"]:not([data-android-tv]) .large-brand,
+  :root[data-layout="large"]:not([data-android-tv]) .large-nav-items > button { justify-content: center; }
+  :root:not([data-android-tv]) .large-brand .music-brand-name,
+  :root:not([data-android-tv]) .large-nav-items > button > span { display: none; }
+  :root:not([data-android-tv]) .large-brand .music-brand-icon,
+  :root:not([data-android-tv]) .large-nav-items > button > svg { margin-right: 0; }
+  :root:not([data-android-tv]) .large-shell:not(.player-open) > .large-main { padding-left: 10px; padding-right: 10px; }
+  :root:not([data-android-tv]) .large-dock-actions button > span:not(.theme-control-icon),
+  :root:not([data-android-tv]) .large-dock-actions button > small { display: none; }
+  :root:not([data-android-tv]) .large-dock-actions .theme-control-icon { margin-right: 0; }
+}
+
+@media (orientation: landscape) and (min-width: 520px) and (max-width: 600px) and (max-height: 540px) {
+  :root:not([data-android-tv]) .large-library-tools { grid-template-columns: minmax(0, 1fr) auto; }
+}

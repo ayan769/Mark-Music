@@ -36,7 +36,7 @@ import {setImmersiveWindow} from '../services/immersiveWindow'
 import {useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent} from 'react'
 import {useVisibilityRules} from '../services/contentVisibility'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {UserRound, X, ArrowLeft, ArrowDownUp, Check, ChevronDown, ChevronRight, Heart, Download, ListFilter, ListMusic, ListPlus, LoaderCircle, Trash2, Pause, Play, Plus, Search, SkipBack, SkipForward, Music2, Volume2, Captions, Sun, Moon} from '../shared/icons'
+import {UserRound, X, ArrowLeft, ArrowDownUp, Check, ChevronDown, ChevronRight, Heart, Download, ListFilter, ListMusic, ListPlus, LoaderCircle, Trash2, Pause, Play, Plus, Search, SkipBack, SkipForward, Volume2, Captions, Sun, Moon} from '../shared/icons'
 import {startPlaybackOnLaunch, usePlayerStore} from '../features/player/playerStore'
 import {installWindowShortcuts} from './windowShortcuts'
 import {connectMediaSession} from '../features/player/mediaSession'
@@ -64,7 +64,7 @@ import {themeActionLabel, themePreferenceLabel} from '../domain/theme'
 import {ThemeSystemIcon} from '../shared/ThemeSystemIcon'
 import {TrackActionsHost} from '../features/library/TrackActions'
 import {showTrackMenu} from '../features/library/trackActionStore'
-import {isMobile} from '../services/platform'
+import {isAndroid, isIOS, isMobile} from '../services/platform'
 import {PlayerProgress} from '../features/player/PlayerProgress'
 import {usePlaybackChapters} from '../features/chapters/usePlaybackChapters'
 import {ChapterTrigger} from '../features/chapters/ChapterTrigger'
@@ -137,11 +137,12 @@ export function App() {
   })
   useEffect(() => () => cancelCollectionScroll.current?.(), [])
   const [activeNav, setBaseNav] = useState(defaultNav)
+  const [searchFocused, setSearchFocused] = useState(false)
   const setActiveNav = useCallback((nav: string) => {
+    if (nav !== '探索') setSearchFocused(false)
     setBaseNav(nav)
   }, [])
   const [lyricsOpen, setLyricsOpen] = useState(false)
-  const [searchFocused, setSearchFocused] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [rematchPlaylist, setRematchPlaylist] = useState<Playlist>()
   const resetCollection = () => {
@@ -158,6 +159,7 @@ export function App() {
       collectionHistory.current = [{item: null, scroll: collectionHistory.current[0]?.scroll ?? scroll, lyrics: false, search: collectionSearch, preview: collectionHistory.current[0]?.preview ?? stagePreview()}]
     }
     if (origin === 'lyrics') setLyricsOpen(false)
+    setSearchFocused(false)
     setSelectedCollection(item)
     setCollectionResume(resume)
     setCollectionSearch('')
@@ -199,6 +201,7 @@ export function App() {
   // LyricsView and video element until full screen has been dismissed.
   const compactPlayer = isMobile && (fullscreenLayout ? fullscreenLayout === 'compact' : compact)
   const tabletPlayer = useTabletWidth() && isMobile
+  const phoneBrowse = (isAndroid || isIOS) && !tabletPlayer
   const setVideoFullscreen = useCallback(
     (enabled: boolean) => {
       setFullscreenLayout(enabled ? (compactPlayer ? 'compact' : 'wide') : null)
@@ -791,9 +794,7 @@ export function App() {
               setActiveNav(defaultNav)
             }}
           >
-            <span className="music-brand-icon">
-              <Music2 size={21} strokeWidth={2.5} aria-hidden="true" />
-            </span>
+            <img className="music-brand-icon" src="/app-icon.png" alt="" />
             <span className="music-brand-name">Mark Music</span>
           </button>
           <nav className="rail-nav">
@@ -902,38 +903,42 @@ export function App() {
 
         <main inert={browseInert || (queueSheet && queueOpen)} className="content-stage" data-stage-route={pageKey} data-edge-back={isMobile && backPreview ? '' : undefined}>
           {isMobile && <div className="stage-back-preview" ref={previewHost} aria-hidden="true" inert />}
-          <div ref={stageFrame} className="stage-route-frame" data-edge-track>
-            <form className={`topbar ${searchActive ? 'searching' : ''}${exploreLandingActive ? ' explore-topbar' : ''}${selectedCollection ? ' scoped-content-search' : ''}`} onSubmit={submitSearch}>
-              <div className="mobile-page-heading">
-                {(libraryDetail || selectedCollection) && (
-                  <button type="button" aria-label="返回上一页" onClick={selectedCollection ? closeCollection : closeLibraryPage}>
-                    <ArrowLeft size={18} />
-                  </button>
+          <div ref={stageFrame} className="stage-route-frame" data-edge-track data-phone-browse={phoneBrowse || undefined}>
+            {(!phoneBrowse || searchActive) && (
+              <form className={`topbar ${searchActive ? 'searching' : ''}${!phoneBrowse && exploreLandingActive ? ' explore-topbar' : ''}${selectedCollection ? ' scoped-content-search' : ''}`} onSubmit={submitSearch}>
+                {!phoneBrowse && (
+                  <>
+                    <div className="mobile-page-heading">
+                      {(libraryDetail || selectedCollection) && (
+                        <button type="button" aria-label="返回上一页" onClick={selectedCollection ? closeCollection : closeLibraryPage}>
+                          <ArrowLeft size={18} />
+                        </button>
+                      )}
+                      {browseTitle ? (
+                        <h1 className="compact-browse-title">{browseTitle}</h1>
+                      ) : (
+                        <strong>{selectedCollection ? (selectedCollection.bvid.startsWith('up:') ? 'UP 主详情' : '合集详情') : activePlaylist?.name || (activeCreatorFolder !== undefined ? '关注文件夹' : activeFolder !== undefined ? '收藏夹' : searchActive ? searchLabel : activeNav)}</strong>
+                      )}
+                    </div>
+                    {exploreLandingActive ? (
+                      <h1 className="explore-topbar-title">搜索</h1>
+                    ) : (
+                      <div className="history-buttons">
+                        <button
+                          type="button"
+                          disabled={!selectedCollection && !libraryDetail && activeNav === defaultNav}
+                          aria-label={libraryDetail || selectedCollection || (searchActive && submittedQuery) ? '返回上一页' : '返回收藏库'}
+                          onClick={selectedCollection ? closeCollection : libraryDetail ? closeLibraryPage : searchActive && submittedQuery ? () => openSearch('') : () => setActiveNav(defaultNav)}
+                        >
+                          <ArrowLeft size={18} />
+                        </button>
+                      </div>
+                    )}
+                  </>
                 )}
-                {browseTitle ? (
-                  <h1 className="compact-browse-title">{browseTitle}</h1>
+                {selectedCollection ? (
+                  <ScopedSearchField className="collection-topbar-search" creator={selectedCollection.bvid.startsWith('up:')} value={collectionSearch} onChange={setCollectionSearch} />
                 ) : (
-                  <strong>{selectedCollection ? (selectedCollection.bvid.startsWith('up:') ? 'UP 主详情' : '合集详情') : activePlaylist?.name || (activeCreatorFolder !== undefined ? '关注文件夹' : activeFolder !== undefined ? '收藏夹' : searchActive ? searchLabel : activeNav)}</strong>
-                )}
-              </div>
-              {exploreLandingActive ? (
-                <h1 className="explore-topbar-title">搜索</h1>
-              ) : (
-                <div className="history-buttons">
-                  <button
-                    type="button"
-                    disabled={!selectedCollection && !libraryDetail && activeNav === defaultNav}
-                    aria-label={libraryDetail || selectedCollection || (searchActive && submittedQuery) ? '返回上一页' : '返回收藏库'}
-                    onClick={selectedCollection ? closeCollection : libraryDetail ? closeLibraryPage : searchActive && submittedQuery ? () => openSearch('') : () => setActiveNav(defaultNav)}
-                  >
-                    <ArrowLeft size={18} />
-                  </button>
-                </div>
-              )}
-              {selectedCollection ? (
-                <ScopedSearchField className="collection-topbar-search" creator={selectedCollection.bvid.startsWith('up:')} value={collectionSearch} onChange={setCollectionSearch} />
-              ) : (
-                <>
                   <SearchField
                     inputRef={searchInput}
                     value={query}
@@ -953,26 +958,29 @@ export function App() {
                     onClear={() => openSearch('', true)}
                     onClearHistory={clearHistory}
                   />
-                </>
-              )}
-
-              {!selectedCollection && (
-                <button className="mobile-search-entry" type="button" aria-label="搜索歌曲" onClick={openSearchInput}>
-                  <Search size={20} />
-                </button>
-              )}
-              <div className="topbar-actions">
-                {miniPlayerSupported && (
-                  <button type="button" aria-label="迷你播放器" title="迷你播放器 · 置顶悬浮" disabled={miniBusy || !windowReady} onClick={() => void changeMiniMode(true)}>
-                    <PictureInPicture2 size={19} />
-                  </button>
                 )}
-                <button type="button" className="theme-toggle" aria-label={themeActionLabel(themePreference, systemSupported)} title={`${themeActionLabel(themePreference, systemSupported)}（当前${themePreferenceLabel(themePreference)}）`} onClick={() => cycleTheme()}>
-                  {themePreference === 'light' ? <Sun size={19} /> : themePreference === 'dark' ? <Moon size={19} /> : <ThemeSystemIcon size={19} />}
-                </button>
-                <AccountControl />
-              </div>
-            </form>
+                {!phoneBrowse && (
+                  <>
+                    {!selectedCollection && (
+                      <button className="mobile-search-entry" type="button" aria-label="搜索歌曲" onClick={openSearchInput}>
+                        <Search size={20} />
+                      </button>
+                    )}
+                    <div className="topbar-actions">
+                      {miniPlayerSupported && (
+                        <button type="button" aria-label="迷你播放器" title="迷你播放器 · 置顶悬浮" disabled={miniBusy || !windowReady} onClick={() => void changeMiniMode(true)}>
+                          <PictureInPicture2 size={19} />
+                        </button>
+                      )}
+                      <button type="button" className="theme-toggle" aria-label={themeActionLabel(themePreference, systemSupported)} title={`${themeActionLabel(themePreference, systemSupported)}（当前${themePreferenceLabel(themePreference)}）`} onClick={() => cycleTheme()}>
+                        {themePreference === 'light' ? <Sun size={19} /> : themePreference === 'dark' ? <Moon size={19} /> : <ThemeSystemIcon size={19} />}
+                      </button>
+                      <AccountControl />
+                    </div>
+                  </>
+                )}
+              </form>
+            )}
 
             <div className="stage-scroll" ref={searchScroll} hidden={!searchActive}>
               <ListActivity.Provider value={searchActive}>
@@ -990,7 +998,7 @@ export function App() {
                       hideBack
                       active={item.bvid === selectedCollection?.bvid}
                       resumeRequest={item.bvid === selectedCollection?.bvid ? collectionResume : undefined}
-                      searchQuery={item.bvid === selectedCollection?.bvid ? collectionSearch : collectionHistory.current.find(entry => entry.item?.bvid === item.bvid)?.search}
+                      searchQuery={phoneBrowse ? undefined : item.bvid === selectedCollection?.bvid ? collectionSearch : collectionHistory.current.find(entry => entry.item?.bvid === item.bvid)?.search}
                       onOpenCollection={(item, resume) => openCollection(item, 'collection', resume)}
                     />
                   </ListActivity.Provider>

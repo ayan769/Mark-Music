@@ -10,7 +10,7 @@ import {CopyPlaybackDiagnostics, PlaybackErrorText} from '../features/player/Pla
 import {LargeDownloadDialogHost} from './DownloadDialog'
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {useQueryClient} from '@tanstack/react-query'
-import {ArrowLeft, Download, ListMusic, Music2, Search, Settings, Trash2, UserRound} from '../shared/icons'
+import {ArrowLeft, Download, ListMusic, Search, Settings, Trash2} from '../shared/icons'
 import type {Track} from '../domain/track'
 import {Artwork} from '../shared/Artwork'
 import {captureBookmark, restoreView, type FocusBookmark} from './navigation'
@@ -20,7 +20,7 @@ import {accountEpoch} from '../services/accountScope'
 import {startPlaybackOnLaunch, usePlayerStore} from '../features/player/playerStore'
 import {connectMediaSession} from '../features/player/mediaSession'
 import {controlMobileAudio} from '../features/player/mobileAudio'
-import {isAndroid} from '../services/platform'
+import {isAndroid, isAndroidTv} from '../services/platform'
 import {LargeSleep} from './Sleep'
 import {hydrateSourceTitles} from '../features/player/sourceTitles'
 import {installDirectionalFocus} from './focus'
@@ -43,7 +43,7 @@ export function LargeScreenApp() {
     main = useRef<HTMLElement>(null),
     restore = useRef<ReturnPoint | undefined>(undefined),
     initialFocus = useRef(false)
-  const pageMotion = useRef<'back' | 'player' | undefined>(undefined)
+  const pageMotion = useRef<'fade' | 'player' | undefined>(undefined)
   const pageKey = route.kind === 'creator' || route.kind === 'collection' ? `${route.kind}:${route.item.bvid}` : route.kind === 'folder' ? `folder:${route.id}` : route.kind === 'playlist' ? `playlist:${route.playlist.id}` : route.kind
   const pageDepth = ['creator', 'collection', 'folder', 'playlist', 'player'].includes(route.kind) ? 1 : 0
   usePageMotion(main, pageKey, pageDepth, false, pageMotion)
@@ -62,7 +62,7 @@ export function LargeScreenApp() {
     (next: Route) => {
       const shell = main.current?.closest<HTMLElement>('.large-shell')
       history.current.push({route, scroll: main.current?.scrollTop || 0, focus: shell ? captureBookmark(shell) : undefined})
-      pageMotion.current = next.kind === 'player' ? 'player' : undefined
+      pageMotion.current = next.kind === 'player' ? 'player' : 'fade'
       restore.current = undefined
       initialFocus.current = true
       setRoute(next)
@@ -76,7 +76,7 @@ export function LargeScreenApp() {
       return true
     }
     const previous = history.current.pop()
-    if (previous || route.kind !== 'library') pageMotion.current = 'back'
+    if (previous || route.kind !== 'library') pageMotion.current = 'fade'
     if (previous) {
       restore.current = previous
       setRoute(previous.route)
@@ -223,10 +223,8 @@ export function LargeScreenApp() {
               if (route.kind !== 'library') navigate({kind: 'library'})
             }}
           >
-            <span className="music-brand-icon">
-              <Music2 size={20} strokeWidth={2.5} aria-hidden="true" />
-            </span>
-            <span className="music-brand-name">Mark Music</span>
+            <img className="music-brand-icon" src="/app-icon.png" alt="" />
+            <span className="music-brand-name">{isAndroidTv ? 'Mark Music TV' : 'Mark Music'}</span>
           </button>
           <div className="large-nav-items">
             {(
@@ -239,6 +237,7 @@ export function LargeScreenApp() {
             ).map(({kind, title, Icon}) => (
               <button
                 data-focus={`nav-${kind}`}
+                aria-label={title}
                 key={kind}
                 aria-current={active === kind ? 'page' : undefined}
                 onClick={() => {
@@ -252,14 +251,10 @@ export function LargeScreenApp() {
           </div>
         </nav>
         <main ref={main} className="large-main" aria-label="内容区">
-          {route.kind !== 'player' && route.kind !== 'search' && (
+          {route.kind !== 'player' && route.kind !== 'search' && route.kind !== 'playlist' && route.kind !== 'settings' && (route.kind !== 'library' || history.current.length > 0) && (
             <div className="large-topbar">
-              <button className="large-icon" aria-label="返回上一页" disabled={route.kind === 'library' && !history.current.length} onClick={() => back()}>
+              <button type="button" className="large-icon" aria-label="返回上一页" data-focus="browse-back" onClick={back}>
                 <ArrowLeft />
-              </button>
-              <button className="large-sync" onClick={() => navigate({kind: 'settings'})}>
-                <UserRound />
-                <span>账号设置</span>
               </button>
             </div>
           )}
@@ -274,6 +269,7 @@ export function LargeScreenApp() {
                 previewing={route.kind === 'player'}
                 onFavorite={track => void favorite(track).catch(e => setActionError(commandErrorMessage(e)))}
                 onMore={(track, replaceVideo, linked) => setMenu({track, replaceVideo, linked, playlistId: activePlaylist.biliFolderId ? undefined : activePlaylist.id})}
+                onBack={back}
                 navigate={navigate}
               />
             </div>
@@ -282,7 +278,7 @@ export function LargeScreenApp() {
           {route.kind === 'creator' && <LargeCreator route={route} navigate={navigate} replace={setRoute} />}
           {route.kind === 'search' && <LargeSearch kind={searchKind} setKind={setSearchKind} query={query} setQuery={setQuery} navigate={navigate} onBack={back} />}
           {route.kind === 'offline' && <LargeOffline />}
-          {route.kind === 'settings' && <LargeSettings />}
+          {route.kind === 'settings' && <LargeSettings onBack={back} />}
           {route.kind === 'player' && <LargePlayer duplicatePreview={Boolean(route.previewFrom)} onSleep={() => setSleep(true)} onBack={() => back()} onQueue={() => setQueueOpen(true)} onFavorite={favoriteCurrent} onMore={showMenu} navigate={navigate} />}
         </main>
         {route.kind !== 'player' && (

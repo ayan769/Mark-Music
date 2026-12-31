@@ -66,12 +66,3 @@ test('late AI cues retain their absolute time through native LRC export and inde
   assert.equal(lyricAt(lines, 620010000, false), -1)
   assert.match(systemLrc(lines, 0).split('\n').at(-1), /^\[10333:20\.000\]字幕 40000$/)
 })
-
-const {subtitleCoverageEnd} = await moduleAt('src/domain/subtitleCoverage.ts')
-test('missing subtitle tail is identified without mistaking short outros or cue gaps for missing data', () => {
-  assert.equal(subtitleCoverageEnd([{timeMs: 3200000, endTimeMs: 3236920, text: 'end'}], 8563), 3236.92)
-  assert.equal(subtitleCoverageEnd([{timeMs: 200000, endTimeMs: 211200, text: 'end'}], 214), undefined)
-  assert.equal(subtitleCoverageEnd([{timeMs: 200000, endTimeMs: 211200, text: 'end'}], 260), undefined)
-  assert.equal(subtitleCoverageEnd([], 8563), undefined)
-  assert.equal(subtitleCoverageEnd(undefined, 8563), undefined)
-})

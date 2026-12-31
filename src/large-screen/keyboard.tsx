@@ -1,8 +1,9 @@
 import {createPortal} from 'react-dom'
-import {useEffect, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import {Check} from '../shared/icons'
-import {isAndroid} from '../services/platform'
+import {isAndroid, isAndroidTv} from '../services/platform'
 import {controlMobileAudio} from '../features/player/mobileAudio'
+import {isVoiceField, TvVoiceInput, type VoiceField} from './TvVoiceInput'
 
 export function dismissLargeKeyboard() {
   const active = document.activeElement
@@ -20,11 +21,17 @@ export function dismissLargeKeyboard() {
 
 export function LargeKeyboardBar() {
   const [open, setOpen] = useState(false)
+  const [canDictate, setCanDictate] = useState(false)
+  const field = useRef<VoiceField | null>(null)
   useEffect(() => {
     const observer = new MutationObserver(() => setOpen(Boolean(document.documentElement.dataset.keyboardOpen)))
     observer.observe(document.documentElement, {attributes: true, attributeFilter: ['data-keyboard-open']})
     const focus = (event: FocusEvent) => {
       const target = event.target as HTMLElement
+      if (isAndroidTv && !target.closest('.large-keyboard-bar')) {
+        field.current = isVoiceField(target) && !target.parentElement?.querySelector('.tv-voice-control') ? target : null
+        setCanDictate(Boolean(field.current))
+      }
       if (isAndroid && document.documentElement.dataset.keyboardOpen && target.matches('button,summary') && !target.closest('.large-keyboard-bar')) void controlMobileAudio('keyboard', 0).catch(() => undefined)
     }
     document.addEventListener('focusin', focus)
@@ -37,10 +44,13 @@ export function LargeKeyboardBar() {
     ? createPortal(
         <div className="large-keyboard-bar">
           <span>正在输入</span>
-          <button onPointerDown={e => e.preventDefault()} onClick={dismissLargeKeyboard}>
-            <Check size={20} />
-            完成输入
-          </button>
+          <div className="large-keyboard-actions" onPointerDown={event => event.preventDefault()}>
+            {canDictate && <TvVoiceInput input={field} insert />}
+            <button type="button" onClick={dismissLargeKeyboard}>
+              <Check size={20} />
+              完成输入
+            </button>
+          </div>
         </div>,
         document.body
       )

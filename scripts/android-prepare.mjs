@@ -5,18 +5,19 @@ import {createRequire} from 'node:module'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {appLabelResources, editionManifest} from './android-manifest.mjs'
+import {appLabelResources, editionManifest, tvPackage} from './android-manifest.mjs'
 import {checkAndroidTemplate, jniKeepRules, patchRustWebViewFile} from './android-glue.mjs'
 const generated = new URL('../src-tauri/gen/android/', import.meta.url)
 const base = new URL('app/src/main/', generated)
-const largeScreen = process.argv.includes('--large-screen')
-const appPackage = largeScreen ? 'app.bilimusic.large' : 'app.bilimusic.mobile'
+const tv = process.argv.includes('--tv')
+const largeScreen = tv || process.argv.includes('--large-screen')
+const appPackage = tv ? tvPackage : largeScreen ? 'app.bilimusic.large' : 'app.bilimusic.mobile'
 const generatedWebView = `java/${appPackage.replaceAll('.', '/')}/generated/RustWebView.kt`
 
 await checkAndroidTemplate(generated, appPackage)
 
 // Existing generated projects retain the names copied at `tauri android init`.
-const editionConfig = new URL(largeScreen ? '../src-tauri/tauri.large-screen.conf.json' : '../src-tauri/tauri.android.conf.json', import.meta.url)
+const editionConfig = new URL(largeScreen && !tv ? '../src-tauri/tauri.large-screen.conf.json' : '../src-tauri/tauri.android.conf.json', import.meta.url)
 const {productName = JSON.parse(await readFile(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8')).productName} = JSON.parse(await readFile(editionConfig, 'utf8'))
 const labelResources = new URL('res/values/strings.xml', base)
 const labels = await readFile(labelResources, 'utf8')
@@ -71,7 +72,7 @@ tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.c
 console.log('Android: the Kotlin glue is patched before it compiles.')
 const manifest = new URL('AndroidManifest.xml', base)
 let xml = await readFile(manifest, 'utf8')
-xml = editionManifest(xml, largeScreen)
+xml = editionManifest(xml, largeScreen, tv)
 xml = xml.replace(/ android:networkSecurityConfig="[^"]*"/g, '')
 xml = xml.replace(/<application\b/, '<application android:networkSecurityConfig="@xml/bilimusic_network_security"')
 // Keep the current WebView and video when the app requests landscape.
@@ -112,8 +113,10 @@ await writeFile(new URL('res/mipmap-anydpi-v26/ic_launcher_round.xml', base), ad
 
 if (largeScreen) {
   await mkdir(new URL('res/drawable/', base), {recursive: true})
-  await cp(new URL('../assets/android/tv_banner.png', import.meta.url), new URL('res/drawable/tv_banner.png', base))
+  await cp(new URL(`../assets/android/${tv ? 'mark_music_tv_banner' : 'tv_banner'}.png`, import.meta.url), new URL('res/drawable/tv_banner.png', base))
   const startup = new URL('../src-tauri/android/large-screen/', import.meta.url)
-  await cp(new URL('MainActivity.kt', startup), new URL('java/app/bilimusic/large/MainActivity.kt', base))
-  await cp(new URL('webview_preflight.xml', startup), new URL('res/values/webview_preflight.xml', base))
+  const activity = await readFile(new URL('MainActivity.kt', startup), 'utf8')
+  await writeFile(new URL(`java/${appPackage.replaceAll('.', '/')}/MainActivity.kt`, base), activity.replace('package app.bilimusic.large', `package ${appPackage}`))
+  const preflight = await readFile(new URL('webview_preflight.xml', startup), 'utf8')
+  await writeFile(new URL('res/values/webview_preflight.xml', base), tv ? preflight.replaceAll('车机', '电视').replace('Mark Music', 'Mark Music TV') : preflight)
 }

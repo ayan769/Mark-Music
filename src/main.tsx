@@ -3,7 +3,6 @@ import {retryOnceUnlessBiliPaused} from './services/biliRequestStatus'
 import './styles/components/content-visibility.css'
 import {installAccountQueryScope} from './services/queryKeys'
 import {FloatingLyricsUnlockWindow} from './features/lyrics/FloatingLyricsUnlockWindow'
-import {SubtitleController} from './features/lyrics/useBiliSubtitles'
 import {FloatingLyricsWindow} from './features/lyrics/FloatingLyricsWindow'
 import {installTextScale} from './services/textScale'
 import {installMainWindowRuntime} from './app/mainWindowRuntime'
@@ -76,7 +75,6 @@ function mount() {
           )
         ) : (
           <>
-            <SubtitleController />
             <App />
             <DiagnosticBoot />
           </>

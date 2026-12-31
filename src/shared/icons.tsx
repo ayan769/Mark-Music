@@ -88,6 +88,7 @@ import {
   Monitor as LucideMonitor,
   MonitorPlay as LucideMonitorPlay,
   Moon as LucideMoon,
+  Mic as LucideMic,
   MoreHorizontal as LucideMoreHorizontal,
   MoreVertical as LucideMoreVertical,
   Move as LucideMove,
@@ -235,6 +236,7 @@ export const Minus = LucideMinus
 export const Monitor = LucideMonitor
 export const MonitorPlay = LucideMonitorPlay
 export const Moon = LucideMoon
+export const Mic = LucideMic
 export const MoreHorizontal = LucideMoreHorizontal
 export const MoreVertical = LucideMoreVertical
 export const Move = LucideMove

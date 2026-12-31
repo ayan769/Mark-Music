@@ -660,7 +660,7 @@ pub async fn bili_video_source_v2(
             quality.video_height,
             compatible.unwrap_or(false)
                 || (cfg!(target_os = "android")
-                    && app.config().identifier == "app.bilimusic.large"
+                    && matches!(app.config().identifier.as_str(), "app.bilimusic.large" | "app.bilimusic.tv")
                     && quality.video_height == 0),
         )
         .await

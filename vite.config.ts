@@ -71,14 +71,16 @@ const androidWebViewPreflight: Plugin = {
 }
 
 export default defineConfig(({mode}) => {
+  const tv = mode === 'android-tv'
+  const largeScreen = mode === 'large-screen' || tv
   // Tauri reports the Rust target's androideabi suffix for ARMv7.
   const tauriPlatform = process.env.TAURI_ENV_PLATFORM === 'androideabi' ? 'android' : process.env.TAURI_ENV_PLATFORM
   const platform = tauriPlatform || process.env.VITE_BILIMUSIC_PLATFORM || 'shared'
   return {
     plugins: [
       react(),
-      frontendProvenance(mode === 'large-screen' ? 'large-screen' : 'standard', platform),
-      ...(mode === 'large-screen'
+      frontendProvenance(largeScreen ? 'large-screen' : 'standard', platform),
+      ...(largeScreen
         ? [
             {
               name: 'bilimusic-large-screen-entry',
@@ -90,7 +92,8 @@ export default defineConfig(({mode}) => {
           : [])
     ],
     define: {
-      'import.meta.env.VITE_BILIMUSIC_EDITION': JSON.stringify(mode === 'large-screen' ? 'large-screen' : 'standard'),
+      'import.meta.env.VITE_BILIMUSIC_EDITION': JSON.stringify(largeScreen ? 'large-screen' : 'standard'),
+      'import.meta.env.VITE_BILIMUSIC_TV': JSON.stringify(tv ? 'true' : ''),
       __BILIMUSIC_BUILD_NUMBER__: platformBuildNumber()
     },
     clearScreen: false,
@@ -105,9 +108,9 @@ export default defineConfig(({mode}) => {
     },
     envPrefix: ['VITE_', 'TAURI_'],
     build: {
-      outDir: mode === 'large-screen' ? 'dist-large-screen' : 'dist',
+      outDir: largeScreen ? 'dist-large-screen' : 'dist',
       // Many car head units have a vendor-pinned Android WebView.
-      target: mode === 'large-screen' ? 'chrome66' : tauriPlatform === 'android' ? 'chrome91' : tauriPlatform === 'windows' ? 'chrome105' : 'safari13',
+      target: largeScreen ? 'chrome66' : tauriPlatform === 'android' ? 'chrome91' : tauriPlatform === 'windows' ? 'chrome105' : 'safari13',
       minify: process.env.TAURI_ENV_DEBUG ? false : 'esbuild',
       sourcemap: Boolean(process.env.TAURI_ENV_DEBUG)
     }

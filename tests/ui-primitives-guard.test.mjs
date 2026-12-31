@@ -19,7 +19,7 @@ const whiteExceptions = new Map([
   ['src/styles/global.css', ['.qr-login>svg|qr quiet zone']],
   ['src/styles/controls.css', ['.qr-frame|qr quiet zone']],
   ['src/styles/components/imports.css', ['.bili-copy-switch>span|switch thumb']],
-  ['src/styles/media-features.css', ['.auto-resume-switch > span::after|switch thumb', '.playback-setting-switch i|switch thumb']],
+  ['src/styles/media-features.css', ['.auto-resume-switch > span::after|switch thumb']],
   ['src/large-screen/large-screen.css', ['.large-qr>svg|qr quiet zone']]
 ])
 

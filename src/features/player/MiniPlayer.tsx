@@ -12,7 +12,6 @@ import {Artwork} from '../../shared/Artwork'
 import {RangeControl} from '../../shared/RangeControl'
 import {useMarquee} from '../../shared/useMarquee'
 import {formatDuration, formatTrackDuration} from '../../shared/time'
-import {useBiliSubtitles} from '../lyrics/useBiliSubtitles'
 import {usePlayerStore} from './playerStore'
 
 type Props = {readonly busy: boolean; readonly onRestore: (lyrics?: boolean, queue?: boolean) => void; readonly onFavorite: () => void; readonly favoritePending: boolean; readonly onError: (cause: unknown) => void}
@@ -151,7 +150,6 @@ function MiniQueue() {
 function MiniLyric({visible}: {readonly visible: boolean}) {
   const track = usePlayerStore(state => state.current)
   const position = usePlayerStore(state => state.progressSeconds)
-  const subtitles = useBiliSubtitles()
   const client = useQueryClient()
   const stored = useQuery({queryKey: accountQueryKey('mini-lyrics', track?.id), queryFn: () => getStoredLyrics(track!.id), enabled: visible && !!track && inDesktopShell, networkMode: 'always', staleTime: 60000})
   useEffect(() => {
@@ -162,10 +160,8 @@ function MiniLyric({visible}: {readonly visible: boolean}) {
     window.addEventListener('bilimusic-lyrics-updated', update)
     return () => window.removeEventListener('bilimusic-lyrics-updated', update)
   }, [track?.id, client])
-  const matched = useMemo(() => (stored.data ? parseLrc(stored.data.rawText) : []), [stored.data])
-  const captions = subtitles.active ? subtitles.lines : undefined
-  const lines = captions ?? matched
-  const bias = captions ? 0 : (stored.data?.biasMs ?? 0)
+  const lines = useMemo(() => (stored.data ? parseLrc(stored.data.rawText) : []), [stored.data])
+  const bias = stored.data?.biasMs ?? 0
   const line = visible ? lines[lyricAt(lines, position * 1000 - bias)]?.text : undefined
   return <MarqueeText text={line || (track ? track.artist || '歌手未知' : '选择歌曲，开始聆听')} />
 }

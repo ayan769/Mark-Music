@@ -103,6 +103,10 @@ pub fn run() {
             });
             tauri::async_runtime::block_on(bilibili.set_session_cookie(saved_cookie));
             app.manage(database);
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            app.manage(library_data::local_data::lan::LanSync::default());
+            #[cfg(target_os = "windows")]
+            app.manage(library_data::local_data::lan::WindowsDiscovery::default());
             app.manage(interface::downloads::ActiveDownloads::default());
             app.manage(library_data::source_titles::Hydration::default());
             app.manage(media_proxy);
@@ -215,6 +219,24 @@ pub fn run() {
             library_data::local_data::local_data_preview_import_payload,
             library_data::local_data::local_data_import_directory,
             library_data::local_data::local_data_import_payload,
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            library_data::local_data::lan::lan_sync_start,
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            library_data::local_data::lan::lan_sync_poll,
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            library_data::local_data::lan::lan_sync_cancel,
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            library_data::local_data::lan::lan_sync_import,
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            library_data::local_data::lan::lan_sync_pair,
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            library_data::local_data::lan::lan_sync_send,
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            library_data::local_data::lan::lan_sync_request_pairing,
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            library_data::local_data::lan::lan_sync_answer_pairing,
+            #[cfg(target_os = "windows")]
+            library_data::local_data::lan::lan_sync_discovery,
             interface::commands::app_health,
             interface::diagnostics::diagnostic_environment,
             interface::diagnostics::diagnostics_record,

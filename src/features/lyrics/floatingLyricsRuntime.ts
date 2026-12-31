@@ -1,7 +1,7 @@
 import {invoke} from '@tauri-apps/api/core'
 import {listen} from '@tauri-apps/api/event'
 import {lyricDisplayText} from '../../domain/lyricDisplay'
-import {storedLyricLines, systemLrc, floatingTimeline} from '../../domain/lyricTimeline'
+import {storedLyricLines, systemLrc} from '../../domain/lyricTimeline'
 import {parseLrc} from '../../domain/lrc'
 import {lyricsWereCleared, type LyricLine, type StoredLyrics} from '../../domain/lyrics'
 import {accountEpoch} from '../../services/accountScope'
@@ -12,7 +12,6 @@ import {isAndroid, isMobile, isIOS, isOHOS} from '../../services/platform'
 import {readSubtitlePreference} from '../../services/subtitlePreference'
 import {useThemeStore} from '../../services/theme'
 import {usePlayerStore, playbackClock, nativeLyricPlaybackSession} from '../player/playerStore'
-import {subtitleScope, useSubtitleState} from './useBiliSubtitles'
 
 export function startFloatingLyrics() {
   if (!inDesktopShell) return
@@ -53,14 +52,11 @@ export function startFloatingLyrics() {
     const state = usePlayerStore.getState(),
       current = state.current,
       style = useFloatingPreferences.getState()
-    const captions = useSubtitleState.getState()
-    const sourceTimeline = floatingTimeline(lines, stored?.biasMs || 0, subtitleScope(current?.source), captions)
-    if (sourceTimeline.lines !== displaySource) {
-      displaySource = sourceTimeline.lines
+    if (lines !== displaySource) {
+      displaySource = lines
       timelineRevision++
       displayLines = displaySource.map(line => ({...line, text: lyricDisplayText(line.text), words: line.words?.map(word => ({...word, text: lyricDisplayText(word.text)}))}))
     }
-    const timeline = {...sourceTimeline, lines: displayLines}
     const frame: FloatingFrame = {
       id: current?.id || '',
       title: current?.title || 'Mark Music',
@@ -69,7 +65,8 @@ export function startFloatingLyrics() {
       rate: state.rate,
       playing: state.status === 'playing',
       theme: useThemeStore.getState().theme,
-      ...timeline,
+      lines: displayLines,
+      biasMs: stored?.biasMs || 0,
       fontSize: style.fontSize,
       locked: style.locked,
       activeColor: style.activeColor,
@@ -85,14 +82,14 @@ export function startFloatingLyrics() {
       // publish a resolved timeline for the same playing session from the WebView.
       const cleared = lyricsWereCleared(stored) && !frame.lines.length
       if (isAndroid && (!session || (!frame.lines.length && !cleared))) return
-      const signature = JSON.stringify([session, frame.id, frame.title, timelineRevision, frame.biasMs, frame.subtitles, cleared, useFloatingPreferences.getState().fontSize])
+      const signature = JSON.stringify([session, frame.id, frame.title, timelineRevision, frame.biasMs, cleared, useFloatingPreferences.getState().fontSize])
       if (signature === lastNative) return
       lastNative = signature
       pending = true
       try {
         if (isIOS) {
           const lines = frame.lines.map(({timeMs, endTimeMs, text}) => ({timeMs, endTimeMs, text}))
-          await nativeLyrics({action: 'update', id: frame.id, lines, biasMs: frame.biasMs, subtitles: frame.subtitles})
+          await nativeLyrics({action: 'update', id: frame.id, lines, biasMs: frame.biasMs})
         } else {
           await nativeLyrics({action: 'update', session, ...frame, cleared, lrc: systemLrc(frame.lines, frame.biasMs)})
         }
@@ -215,11 +212,6 @@ export function startFloatingLyrics() {
       void publish()
     })
   )
-  stop.push(
-    useSubtitleState.subscribe(() => {
-      void publish()
-    })
-  )
   onWindow('bilimusic-lyrics-updated', updated)
   onWindow('bilimusic-lyric-bias', updated)
   onWindow('bilimusic-floating-style', event => {
@@ -259,19 +251,10 @@ export function startFloatingLyrics() {
     stop.push(() => window.clearInterval(timer))
   }
   if (isMobile && !isIOS) void setSystemTitleLyrics(localStorage.getItem('system-title-lyrics') === 'true').catch(() => undefined)
-  let pendingSubtitles = Promise.resolve<unknown>(undefined)
-  const syncSubtitles = () => {
-    const enabled = localStorage.getItem('lyrics-subtitles') === 'true'
-    const language = readSubtitlePreference()?.language ?? ''
-    pendingSubtitles = pendingSubtitles
-      .then(() => {
-        if (disposed) return
-        return Promise.allSettled([invoke('media_set_subtitle_preference', {language}), ...(isMobile ? [nativeLyrics({action: 'subtitle-preference', enabled, language})] : [])])
-      })
-      .catch(() => undefined)
-  }
-  onWindow('bilimusic-subtitle-preference', syncSubtitles)
-  syncSubtitles()
+  const alignmentLanguage = readSubtitlePreference()?.language
+  if (alignmentLanguage) void invoke('media_set_subtitle_preference', {language: alignmentLanguage}).catch(() => undefined)
+  // Clear the native preference saved by older Android versions of the app.
+  if (isAndroid) void nativeLyrics({action: 'subtitle-preference', enabled: false, language: ''}).catch(() => undefined)
   onDesktop<string>('offline-media-lyrics-saved', id => {
     if (id !== usePlayerStore.getState().current?.id) return
     const key = currentKey()

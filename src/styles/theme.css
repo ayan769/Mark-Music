@@ -237,15 +237,11 @@ img { -webkit-user-drag: none; }
 .update-settings button[aria-disabled="true"] { opacity:.55;cursor:default; }
 
 .music-brand-icon {
-  display: inline-grid;
+  display: block;
   flex: none;
-  place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
-  color: var(--mark-icon-ink);
-  background: linear-gradient(150deg, #f95378, #c51749);
-  --mark-icon-ink: #fff;
+  object-fit: contain;
 }
 
 .music-brand-name {

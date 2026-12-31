@@ -16,7 +16,7 @@
 .large-library-import-dialog .import-inline-status,
 .large-library-import-dialog .import-empty p,
 .large-library-import-dialog .import-error { font-size:var(--text-rem-0-9); }
-[data-layout="large"] .large-library-import-dialog .import-primary { background:var(--cyan);color:var(--base); }
+[data-layout="large"] .large-library-import-dialog .import-primary { background:var(--brand-accent);color:var(--on-accent); }
 [data-layout="large"] .large-library-import-dialog .import-secondary { border:1px solid var(--line);background:var(--panel-raised);color:var(--ink); }
 [data-layout="large"] .large-library-import-dialog .import-primary,
 [data-layout="large"] .large-library-import-dialog .import-secondary,

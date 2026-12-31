@@ -1,5 +1,7 @@
 //! Portable backups for the active profile.
 mod files;
+#[cfg(any(target_os = "android", target_os = "windows", test))]
+pub(crate) mod lan;
 mod library;
 #[cfg(test)]
 mod tests;

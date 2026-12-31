@@ -49,3 +49,42 @@
 .large-dialog.local-data-dialog > footer { display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line); }
 .large-dialog.local-data-dialog > footer > button { min-height:var(--large-target);margin:0; }
 [data-layout="large"] .local-data-actions > button { min-height:var(--large-target);background:var(--panel-raised);color:var(--ink); }
+.lan-sync-entry { margin-top:8px; }
+.lan-sync-send > p:first-child { margin-top:0;line-height:1.5; }
+.large-dialog.lan-sync-receive-dialog { width:620px; }
+.lan-sync-receive { display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 12px; }
+.lan-sync-receive > svg { display:block;flex:none;width:224px;max-width:100%;height:auto;border-radius:8px; }
+.lan-sync-receive-info { max-width:36em;min-width:0;line-height:1.5; }
+.lan-sync-receive-info > p:first-child { margin:12px 0 0; }
+@media (max-height:500px) {
+  .large-dialog.lan-sync-receive-dialog { padding:12px 16px; }
+  .large-dialog.lan-sync-receive-dialog > header { margin-bottom:8px; }
+  .lan-sync-receive { padding:4px; }
+  .lan-sync-receive > svg { width:36vh;max-width:224px; }
+}
+@media (min-width:460px) and (max-height:500px) {
+  .lan-sync-receive { flex-direction:row;justify-content:center;text-align:left; }
+  .lan-sync-receive > svg { width:calc(100vh - 124px);margin-right:16px; }
+  .lan-sync-receive-info > p:first-child { margin-top:0; }
+}
+.lan-sync-camera { display:block;width:100%;max-height:34vh;margin-top:12px;border-radius:12px;background:#000;object-fit:contain; }
+.lan-sync-camera-status { margin:8px 0 0;color:var(--muted);line-height:1.5; }
+.lan-sync-devices { display:grid;grid-gap:6px;margin:12px 0; }
+.local-data-dialog .lan-sync-devices > button {
+  display:flex;align-items:center;justify-content:flex-start;min-height:44px;padding:8px 12px;
+  text-align:left;overflow-wrap:anywhere;background:var(--panel-raised);color:var(--ink);border:1px solid var(--line);
+}
+.large-dialog .lan-sync-send .local-data-actions > button + button { margin-left:6px; }
+.lan-sync-connection { margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere; }
+.lan-sync-connection > p { margin:0 0 8px; }
+.lan-sync-verification > strong { display:inline-block;letter-spacing:.06em;font-variant-numeric:tabular-nums;white-space:nowrap; }
+.lan-sync-receive-info .lan-sync-verification { margin:8px 0 0; }
+.large-dialog.lan-sync-request-dialog { width:440px; }
+.lan-sync-request { line-height:1.5;overflow-wrap:anywhere; }
+.lan-sync-request > p { margin:0 0 8px; }
+.local-data-dialog .lan-sync-verify-button { display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;min-height:44px; }
+.lan-sync-verify-button > strong { margin-left:8px; }
+.large-dialog.lan-sync-request-dialog > footer > .collection-primary-button,
+.large-dialog .lan-sync-verify-button {
+  color:var(--on-accent);background:var(--brand-accent);font-weight:650;
+}
